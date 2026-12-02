@@ -44,7 +44,15 @@ const deflockApiKeySecret = defineSecret('DEFLOCK_API_KEY');
 function isUsableSecret(val: unknown): val is string {
   if (typeof val !== 'string') return false;
   const trimmed = val.trim();
-  return trimmed.length > 0 && !trimmed.toLowerCase().startsWith('placeholder');
+  const lower = trimmed.toLowerCase();
+  return (
+    trimmed.length > 0 &&
+    !lower.includes('placeholder') &&
+    !lower.startsWith('replace') &&
+    !lower.startsWith('your_') &&
+    lower !== 'unset' &&
+    lower !== 'none'
+  );
 }
 
 function readSecretOrEnv(

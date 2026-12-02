@@ -263,6 +263,7 @@ describe('crime feed adapters', () => {
 
     const url = adapter.buildUrl(new Date('2026-04-01T00:00:00.000Z'));
     expect(url).toContain('orderByFields=REPORT_DATE+DESC');
+    expect(url).not.toContain('token=');
     const records = await adapter.fetchRecords(new Date('2026-04-01T00:00:00.000Z'));
     expect(records).toHaveLength(1);
     expect(records[0].provider).toBe('arcgis');

@@ -127,6 +127,8 @@ export class SocrataCrimeFeedAdapter implements CrimeFeedAdapter {
 export interface ArcGisFeedConfig extends BaseFeedConfig {
   /** Full layer URL, e.g. https://services.arcgis.com/.../FeatureServer/0 */
   layerUrl: string;
+  /** Set true only for private/token-gated ArcGIS layers; public open-data layers reject unused tokens (code 498). */
+  requiresToken?: boolean;
 }
 
 export class ArcGisCrimeFeedAdapter implements CrimeFeedAdapter {
@@ -152,7 +154,9 @@ export class ArcGisCrimeFeedAdapter implements CrimeFeedAdapter {
       f: 'json',
       resultRecordCount: String(this.config.limit ?? DEFAULT_LIMIT),
     });
-    if (this.token !== undefined && this.token.length > 0) params.set('token', this.token);
+    if (this.config.requiresToken === true && this.token !== undefined && this.token.length > 0) {
+      params.set('token', this.token);
+    }
     return `${this.config.layerUrl.replace(/\/+$/, '')}/query?${params.toString()}`;
   }
 
