@@ -97,6 +97,14 @@ class MapController extends _$MapController {
       latitude: 40.7128,
       longitude: -74.0060,
     ),
+    CityPreset(
+      citySlug: 'miami',
+      cityName: 'Miami',
+      stateCode: 'FL',
+      zipCode: '33127',
+      latitude: 25.7617,
+      longitude: -80.1918,
+    ),
   ];
 
   @override
@@ -124,6 +132,30 @@ class MapController extends _$MapController {
       activeZipCode: preset.zipCode,
       zoom: _zoomForScope(state.scope),
       tilt: _tiltForScope(state.scope, carFollowMode: state.carFollowMode),
+      searchQuery: '',
+    );
+  }
+
+  /// Flies the map viewport to any arbitrary U.S. landmark or memorial site
+  /// (disabling car-follow so GPS does not pull the camera back immediately).
+  void jumpToLocation({
+    required double latitude,
+    required double longitude,
+    required String citySlug,
+    required String cityName,
+    required String stateCode,
+    double zoom = 15.5,
+  }) {
+    state = state.copyWith(
+      centerLat: latitude,
+      centerLng: longitude,
+      activeCitySlug: citySlug,
+      activeCityName: cityName,
+      activeStateCode: stateCode,
+      scope: MapScope.city,
+      carFollowMode: false,
+      zoom: zoom,
+      tilt: 35.0,
       searchQuery: '',
     );
   }

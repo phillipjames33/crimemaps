@@ -28,6 +28,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Memorials'), findsOneWidget);
     expect(find.text('Map'), findsOneWidget);
     expect(find.text('Geo-Radio'), findsOneWidget);
     expect(find.text('Radar'), findsOneWidget);

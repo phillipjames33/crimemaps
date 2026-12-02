@@ -9,6 +9,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/config/app_env.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../map/presentation/widgets/street_view_3d_screen.dart';
+import '../../../monetization/presentation/monetization_controller.dart';
+import '../../../monetization/presentation/paywall_screen.dart';
 import '../../domain/incident_model.dart';
 import '../saved_incidents_controller.dart';
 import 'alleged_offender_card.dart';
@@ -129,7 +131,26 @@ class IncidentDetailSheet extends ConsumerWidget {
     }
   }
 
-  void _open3dInspection(BuildContext context) {
+  void _open3dInspection(BuildContext context, bool isPro) {
+    if (!isPro) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text(
+            '3D Photorealistic Flyover is included with Crime Maps Pro.',
+          ),
+        ),
+      );
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (BuildContext routeContext) => const PaywallScreen(),
+          ),
+        ),
+      );
+      return;
+    }
+
     unawaited(
       Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -156,6 +177,11 @@ class IncidentDetailSheet extends ConsumerWidget {
     final isSaved = ref.watch(
       savedIncidentsControllerProvider.select(
         (Set<String> ids) => ids.contains(incident.id),
+      ),
+    );
+    final isPro = ref.watch(
+      monetizationControllerProvider.select(
+        (asyncState) => asyncState.valueOrNull?.isPro ?? false,
       ),
     );
 
@@ -339,9 +365,13 @@ class IncidentDetailSheet extends ConsumerWidget {
               children: <Widget>[
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _open3dInspection(context),
-                    icon: const Icon(Icons.view_in_ar_rounded, size: 18),
-                    label: const Text('Inspect in 3D'),
+                    key: const Key('incident_inspect_3d_button'),
+                    onPressed: () => _open3dInspection(context, isPro),
+                    icon: Icon(
+                      isPro ? Icons.view_in_ar_rounded : Icons.lock_outline,
+                      size: 18,
+                    ),
+                    label: Text(isPro ? 'Inspect in 3D' : '3D Flyover • PRO'),
                   ),
                 ),
                 const SizedBox(width: 10),

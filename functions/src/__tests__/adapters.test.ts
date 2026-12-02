@@ -10,6 +10,7 @@ import {
   ArcGisCrimeFeedAdapter,
   createCrimeFeedAdapters,
   InterpolRedNoticeAdapter,
+  MiamiDadeJailBookingAdapter,
   MockCrimeFeedAdapter,
   parseSpotCrimeDate,
   SocrataCrimeFeedAdapter,
@@ -192,6 +193,39 @@ describe('crime feed adapters', () => {
       'https://ws-public.interpol.int/notices/v1/red/1999-46299/images/12345',
     );
     expect(records[0].booking?.charges).toEqual(['Murder', 'Armed Robbery']);
+  });
+
+  test('MiamiDadeJailBookingAdapter maps official county jail bookings with Presumed Innocent fields', async () => {
+    const fetcher = mockJsonFetcher({
+      features: [
+        {
+          attributes: {
+            ObjectId: 521328,
+            Defendant: 'SAMPLE PERSON MIAMI',
+            BookDate: 1796101200000,
+            Address: '307 NW 37TH ST',
+            Zip: '33127',
+            Charge1: 'GRAND THEFT',
+            Code2: 'RESIST OFFICER',
+            Charge3: null,
+          },
+        },
+      ],
+    });
+
+    const adapter = new MiamiDadeJailBookingAdapter(
+      { id: 'miami_dade_jail_arcgis', limit: 10 },
+      fetcher,
+      () => new Date('2026-12-01T20:00:00.000Z'),
+    );
+
+    const records = await adapter.fetchRecords(new Date('2026-11-15T00:00:00.000Z'));
+    expect(records).toHaveLength(1);
+    expect(records[0].provider).toBe('miami_dade_bookings');
+    expect(records[0].citySlug).toBe('miami');
+    expect(records[0].stateCode).toBe('FL');
+    expect(records[0].booking?.name).toBe('SAMPLE PERSON MIAMI');
+    expect(records[0].booking?.charges).toEqual(['GRAND THEFT', 'RESIST OFFICER']);
   });
 
   test('ArcGisCrimeFeedAdapter maps FeatureServer attributes + geometry', async () => {

@@ -19,6 +19,8 @@ import '../../features/incidents/domain/incident_model.dart';
 import '../../features/incidents/presentation/incident_providers.dart';
 import '../../features/map/presentation/crime_map_screen.dart';
 import '../../features/map/presentation/map_controller.dart';
+import '../../features/memorials/domain/memorial_model.dart';
+import '../../features/memorials/presentation/memorials_screen.dart';
 import '../../features/monetization/presentation/ad_service.dart';
 import '../../features/monetization/presentation/paywall_screen.dart';
 import '../theme/app_theme.dart';
@@ -86,7 +88,7 @@ Future<void> openDmcaReportDialog(
 GoRouter appRouter(Ref ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/map',
+    initialLocation: '/memorials',
     routes: <RouteBase>[
       StatefulShellRoute.indexedStack(
         builder: (
@@ -97,6 +99,17 @@ GoRouter appRouter(Ref ref) {
           return _CrimeMapsShellScaffold(navigationShell: navigationShell);
         },
         branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/memorials',
+                name: 'memorials',
+                builder: (BuildContext context, GoRouterState state) {
+                  return const _MemorialsBranchView();
+                },
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
@@ -196,7 +209,7 @@ class _CrimeMapsShellScaffold extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           FreeTierAdBanner(
-            onUpgradePressed: () => navigationShell.goBranch(4),
+            onUpgradePressed: () => navigationShell.goBranch(5),
           ),
           PersistentMiniPlayer(
             onReportDmca: (IndieTrack track) {
@@ -212,6 +225,11 @@ class _CrimeMapsShellScaffold extends ConsumerWidget {
               );
             },
             destinations: const <NavigationDestination>[
+              NavigationDestination(
+                icon: Icon(Icons.auto_stories_outlined),
+                selectedIcon: Icon(Icons.auto_stories),
+                label: 'Memorials',
+              ),
               NavigationDestination(
                 icon: Icon(Icons.map_outlined),
                 selectedIcon: Icon(Icons.map),
@@ -241,6 +259,27 @@ class _CrimeMapsShellScaffold extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MemorialsBranchView extends ConsumerWidget {
+  const _MemorialsBranchView();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MemorialsScreen(
+      onJumpToMap: (HipHopMemorial memorial) {
+        ref.read(mapControllerProvider.notifier).jumpToLocation(
+              latitude: memorial.latitude,
+              longitude: memorial.longitude,
+              citySlug: memorial.citySlug,
+              cityName: memorial.cityName,
+              stateCode: memorial.stateCode,
+            );
+        context.go('/map');
+      },
+      onUpgradeToPro: () => context.go('/pro'),
     );
   }
 }

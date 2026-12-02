@@ -356,6 +356,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               proTier: 'Offline High-Speed Cache',
             ),
             _buildComparisonRow(
+              feature: '3D Street Flyover',
+              freeTier: '2D Map + Street View Link',
+              proTier: 'Photorealistic 3D Tiles',
+            ),
+            _buildComparisonRow(
               feature: 'Indie Geo-Radio',
               freeTier: 'Free + Sponsor Bar',
               proTier: '100% Ad-Free Audio Stream',

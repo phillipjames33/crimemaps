@@ -337,6 +337,14 @@ const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     longitude: -74.0060,
     pattern: /\b(new york|brooklyn|bronx|queens|manhattan|rochester)\b/i,
   },
+  {
+    citySlug: 'miami',
+    cityName: 'Miami',
+    stateCode: 'FL',
+    latitude: 25.7617,
+    longitude: -80.1918,
+    pattern: /\b(miami|florida|broward|fort lauderdale|orlando|tampa|deerfield)\b/i,
+  },
 ];
 
 function resolveUsMetroAnchor(placeOfBirth: string): UsMetroAnchor | null {
@@ -484,6 +492,138 @@ export class InterpolRedNoticeAdapter implements CrimeFeedAdapter {
   }
 }
 
+// ─────────────── Miami-Dade County Jail Bookings (Official ArcGIS) ───────────────
+
+export interface MiamiDadeBookingsConfig {
+  id: string;
+  layerUrl?: string;
+  limit?: number;
+}
+
+const MIAMI_DADE_JAIL_DEFAULT_URL =
+  'https://services.arcgis.com/8Pc9XBTAsYuxx9Ny/arcgis/rest/services/miamidade_jail_data/FeatureServer/0';
+
+const MIAMI_ZIP_COORDS: Readonly<Record<string, { lat: number; lng: number }>> = {
+  '33125': { lat: 25.7815, lng: -80.2361 },
+  '33127': { lat: 25.8142, lng: -80.1981 },
+  '33128': { lat: 25.7785, lng: -80.2007 },
+  '33130': { lat: 25.7676, lng: -80.2043 },
+  '33131': { lat: 25.7652, lng: -80.1897 },
+  '33132': { lat: 25.7824, lng: -80.1886 },
+  '33136': { lat: 25.7885, lng: -80.2041 },
+  '33137': { lat: 25.8140, lng: -80.1892 },
+  '33138': { lat: 25.8548, lng: -80.1802 },
+  '33139': { lat: 25.7826, lng: -80.1355 },
+  '33142': { lat: 25.8105, lng: -80.2368 },
+  '33147': { lat: 25.8470, lng: -80.2389 },
+  '33150': { lat: 25.8617, lng: -80.2031 },
+  '33161': { lat: 25.8965, lng: -80.1815 },
+  '33169': { lat: 25.9410, lng: -80.2155 },
+  '33010': { lat: 25.8295, lng: -80.2784 },
+  '33012': { lat: 25.8664, lng: -80.2995 },
+  '33015': { lat: 25.9420, lng: -80.3237 },
+  '33030': { lat: 25.4754, lng: -80.4776 },
+  '33054': { lat: 25.9023, lng: -80.2503 },
+  '33056': { lat: 25.9501, lng: -80.2446 },
+};
+
+/**
+ * Fetches live official daily county jail booking records from the Miami-Dade
+ * County Corrections & Rehabilitation ArcGIS Open Data FeatureServer.
+ * Every record automatically receives the mandatory Presumed Innocent notice,
+ * 45-day automatic TTL, and 100% free record removal support.
+ */
+export class MiamiDadeJailBookingAdapter implements CrimeFeedAdapter {
+  readonly provider: CrimeFeedProvider = 'miami_dade_bookings';
+
+  constructor(
+    private readonly config: MiamiDadeBookingsConfig,
+    private readonly fetcher: HttpFetcher = defaultFetcher,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
+
+  get id(): string {
+    return this.config.id;
+  }
+
+  buildUrl(): string {
+    const base = (this.config.layerUrl ?? MIAMI_DADE_JAIL_DEFAULT_URL).replace(/\/+$/, '');
+    const params = new URLSearchParams({
+      where: '1=1',
+      outFields: '*',
+      orderByFields: 'OBJECTID DESC',
+      resultRecordCount: String(this.config.limit ?? 60),
+      f: 'json',
+    });
+    return `${base}/query?${params.toString()}`;
+  }
+
+  async fetchRecords(_since: Date): Promise<RawCrimeRecord[]> {
+    const payload = asRecord(
+      await fetchJson(this.fetcher, this.buildUrl(), {
+        Accept: 'application/json',
+        'User-Agent': 'CrimeMapsCivicSafety/1.0',
+      }),
+    );
+    if (payload === null) return [];
+
+    const now = this.clock();
+    const out: RawCrimeRecord[] = [];
+    for (const feature of asArray(payload['features'])) {
+      const feat = asRecord(feature);
+      const attr = feat !== null ? asRecord(feat['attributes']) : null;
+      if (attr === null) continue;
+
+      const objectId = readString(attr, 'ObjectId') ?? readString(attr, 'OBJECTID');
+      const defendant = readString(attr, 'Defendant');
+      const bookDate = readDate(attr, 'BookDate') ?? now;
+      if (objectId === null || defendant === null) continue;
+
+      const charges = [
+        readString(attr, 'Charge1'),
+        readString(attr, 'Code2'),
+        readString(attr, 'Charge3'),
+      ].filter((c): c is string => c !== null && c.length > 0);
+      if (charges.length === 0) charges.push('Public County Booking (Alleged)');
+
+      const zip = (readString(attr, 'Zip') ?? '').slice(0, 5);
+      const anchor = MIAMI_ZIP_COORDS[zip] ?? { lat: 25.7617, lng: -80.1918 };
+      const { dLat, dLng } = deterministicCoordOffset(`miami_${objectId}`);
+      const address = readString(attr, 'Address') ?? `Miami-Dade County, FL ${zip}`.trim();
+
+      // Keep occurredAt > 24h ago for bulk daily bookings so FCM alerts don't flood.
+      const occurredAt = new Date(
+        Math.min(bookDate.getTime(), now.getTime() - 26 * 60 * 60 * 1000),
+      );
+
+      out.push({
+        provider: 'miami_dade_bookings',
+        externalId: `md_${objectId}`,
+        title: `County Booking: ${charges[0]}`,
+        description: charges.join(' • '),
+        address: `${address}, Miami, FL ${zip}`.trim(),
+        placeName: `Miami-Dade County Booking (${zip || 'Miami'})`,
+        placeType: 'county_booking',
+        latitude: anchor.lat + dLat,
+        longitude: anchor.lng + dLng,
+        cityName: 'Miami',
+        citySlug: 'miami',
+        stateCode: 'FL',
+        occurredAt,
+        sourceAgency: 'Miami-Dade County Corrections & Rehabilitation Open Data',
+        booking: {
+          name: defendant,
+          bookingPhotoUrl: null,
+          charges,
+          bookingDate: bookDate,
+          sourceAgency: 'Miami-Dade County Corrections & Rehabilitation Open Data',
+        },
+      });
+    }
+    return out;
+  }
+}
+
 // ───────────────────────────── Mock (seeded) ─────────────────────────────
 
 export class MockCrimeFeedAdapter implements CrimeFeedAdapter {
@@ -503,7 +643,8 @@ export type CrimeFeedSourceConfig =
   | ({ type: 'socrata' } & SocrataFeedConfig)
   | ({ type: 'arcgis' } & ArcGisFeedConfig)
   | ({ type: 'spotcrime' } & SpotCrimeFeedConfig)
-  | ({ type: 'interpol' } & InterpolFeedConfig);
+  | ({ type: 'interpol' } & InterpolFeedConfig)
+  | ({ type: 'miami_dade_bookings' } & MiamiDadeBookingsConfig);
 
 export interface CrimeFeedSecrets {
   spotCrimeApiKey?: string;
@@ -525,7 +666,11 @@ function isSourceConfig(value: unknown): value is CrimeFeedSourceConfig {
   if (r === null) return false;
   const type = r['type'];
   return (
-    (type === 'socrata' || type === 'arcgis' || type === 'spotcrime' || type === 'interpol') &&
+    (type === 'socrata' ||
+      type === 'arcgis' ||
+      type === 'spotcrime' ||
+      type === 'interpol' ||
+      type === 'miami_dade_bookings') &&
     typeof r['id'] === 'string'
   );
 }
@@ -567,6 +712,9 @@ export function createCrimeFeedAdapters(options: CrimeFeedFactoryOptions): Crime
       }
       case 'interpol':
         adapters.push(new InterpolRedNoticeAdapter(source, fetcher, options.clock));
+        break;
+      case 'miami_dade_bookings':
+        adapters.push(new MiamiDadeJailBookingAdapter(source, fetcher, options.clock));
         break;
     }
   }

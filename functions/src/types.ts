@@ -37,7 +37,13 @@ export interface AllegedOffender {
   redactedAt?: Date | null;
 }
 
-export type CrimeFeedProvider = 'socrata' | 'arcgis' | 'spotcrime' | 'interpol' | 'mock';
+export type CrimeFeedProvider =
+  | 'socrata'
+  | 'arcgis'
+  | 'spotcrime'
+  | 'interpol'
+  | 'miami_dade_bookings'
+  | 'mock';
 
 export interface IncidentSourceRef {
   provider: CrimeFeedProvider;
