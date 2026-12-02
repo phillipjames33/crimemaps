@@ -75,13 +75,13 @@ Initial launch of Crime Maps:
 
 Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_maps`) and **App Store Connect** (`com.crimemaps.crimeMaps`):
 
-| Product ID | Type | Entitlement / Purpose | Suggested Price | Display Title |
+| Product ID | Type | Play Base Plan / Option | Suggested Price | Display Title |
 | :--- | :--- | :--- | :--- | :--- |
-| `pro_monthly` | Auto-Renewing Subscription | `pro_access` (Offering `default` / `$rc_monthly`) | `$6.99 / month` | Crime Maps Pro (Monthly) |
-| `pro_annual` | Auto-Renewing Subscription | `pro_access` (Offering `default` / `$rc_annual`) | `$49.99 / year` | Crime Maps Pro (Annual) |
-| `boost_24h_zip` | Consumable IAP | 24-Hour ZIP Geo-Radio Creator Boost | `$4.99` | 24-Hour ZIP Code Boost |
-| `boost_7d_city` | Consumable IAP | 7-Day City Geo-Radio Creator Boost | `$19.99` | 7-Day Citywide Boost |
-| `boost_30d_metro` | Consumable IAP | 30-Day Metro Geo-Radio Creator Boost | `$49.99` | 30-Day Metro Area Boost |
+| `pro_monthly` | Auto-Renewing Subscription | `monthly-base` (**Active**) | `$6.99 / month` | Crime Maps Pro (Monthly) |
+| `pro_annual` | Auto-Renewing Subscription | `annual-base` (**Active**) | `$49.99 / year` | Crime Maps Pro (Annual) |
+| `boost_24h_zip` | Consumable IAP | `buy-default` (**Active**) | `$4.99` | 24-Hour ZIP Code Boost |
+| `boost_7d_city` | Consumable IAP | `buy-default` (**Active**) | `$19.99` | 7-Day Citywide Boost |
+| `boost_30d_metro` | Consumable IAP | `buy-default` (**Active**) | `$49.99` | 30-Day Metro Area Boost |
 
 ---
 

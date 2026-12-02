@@ -45,14 +45,16 @@
 
 ---
 
-## Step 3.3 — Set Up Google Payments Merchant Profile & Unlock the 5 SKUs
-1. Open Payments Settings:
-   `https://play.google.com/console/u/0/developers/6782521364678333368/paymentssettings`
-2. Complete your **Google Payments merchant profile** (bank/payout details so Play Console unlocks **Monetize with Play**).
-3. As soon as that's active, tell Antigravity **"Payments profile is active — create the 5 SKUs"** and it will automatically create all 5 RevenueCat-matched products for you:
-   - Subscription `pro_monthly` (`$6.99/mo`)
-   - Subscription `pro_annual` (`$49.99/yr`)
-   - One-time product `boost_24h_zip` (`$4.99`)
-   - One-time product `boost_7d_city` (`$19.99`)
-   - One-time product `boost_30d_metro` (`$49.99`)
-4. Finally, upload your Google Play Service Account JSON to **RevenueCat → `CrimeMapsAi` (`proj3c8fa1e5`) → `Crime Maps Android` (`app4470811710`)** to connect live Google Play purchase verification.
+## Step 3.3 — Google Payments Merchant Profile & All 5 Play Console SKUs (**COMPLETED**)
+- [x] Google Payments merchant profile active.
+- [x] All 5 SKUs created, priced across all countries/regions, and **Active** in Google Play Console:
+  - Subscription `pro_monthly` → Base plan `monthly-base` (`$6.99/mo`, **Active**)
+  - Subscription `pro_annual` → Base plan `annual-base` (`$49.99/yr`, **Active**)
+  - One-time product `boost_24h_zip` → Purchase option `buy-default` (`$4.99`, **Active**)
+  - One-time product `boost_7d_city` → Purchase option `buy-default` (`$19.99`, **Active**)
+  - One-time product `boost_30d_metro` → Purchase option `buy-default` (`$49.99`, **Active**)
+
+## Final Post-Internal-Test Items Before Public Production
+1. **RevenueCat Android Credentials & Base Plan Sync:** Upload your Google Play Service Account JSON to **RevenueCat → `CrimeMapsAi` (`proj3c8fa1e5`) → `Crime Maps Android` (`app4470811710`)** and verify `pro_monthly:monthly-base` and `pro_annual:annual-base` are attached to `pro_access` / `default` Offering.
+2. **Closed Testing (12 Testers × 14 Days):** Promote release `1.0.0 (1)` to **Closed testing - Alpha** (178 countries & feedback email already configured) and enroll 12 testers for 14 continuous days to unlock Google Play Production.
+3. **Production AdMob IDs:** Replace Google's test AdMob IDs in local `.env` (and iOS `Secrets.xcconfig`), bump `version: 1.0.0+2` in `pubspec.yaml`, and rebuild `app-release.aab` before Production launch.

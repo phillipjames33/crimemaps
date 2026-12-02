@@ -105,9 +105,14 @@
 Everything buildable and verifiable in code, tests, Cloud Functions, security rules, and release artifacts is **complete**. The remaining checklist items require store console accounts, signing keys, or optional paid subscriptions owned by you:
 
 1. **Google Play Console (`com.crimemaps.crime_maps`, App ID `4972632198261277290`, Account `6782521364678333368`):**
-   - [x] Created **Crime Maps** in Play Console (`phillip@crimemapsai.com`), completed all 11 App Content & Policy declarations (Privacy Policy, App Access, Ads, IARC Content Rating `Teen`, Target Audience `18+`, Advertising ID, Trader Status, Data Safety + Account Deletion URL), saved Store Settings (`Maps & Navigation`), saved Main Store Listing copy draft, and created Internal Testing draft release `1.0.0 (1)`.
-   - [ ] In Play Console browser pane: drag-and-drop `build/app/outputs/bundle/release/app-release.aab` (`54.0 MB`) into the open Internal Testing release `1.0.0 (1)` and upload `assets/store/app_icon_512x512.png`, `assets/store/feature_graphic_1024x500.png`, and the 5 fresh PNGs from `assets/store/screenshots/` into Main Store Listing.
-   - [ ] Set up your **Google Payments merchant profile** (`paymentssettings`) to unlock Monetize with Play, create the 5 SKUs (`pro_monthly`, `pro_annual`, `boost_24h_zip`, `boost_7d_city`, `boost_30d_metro`) matching RevenueCat `CrimeMapsAi`, and upload your Google Play Service Account JSON to RevenueCat `Crime Maps Android` (`app4470811710`).
+   - [x] Created **Crime Maps** in Play Console (`phillip@crimemapsai.com`), completed all 11 App Content & Policy declarations, saved Store Settings (`Maps & Navigation`), uploaded custom app icon, feature graphic & 5 QA-verified `1080×2100` 24-bit RGB screenshots, rolled out Internal Testing release `1.0.0 (1)` with signed `app-release.aab`, and configured Closed Testing - Alpha (178 countries + testers + feedback email).
+   - [x] Activated **Google Payments merchant profile** and created & activated all **5 RevenueCat-matched Play Console SKUs** across all countries/regions:
+     - `pro_monthly` (base plan `monthly-base`, `$6.99/mo`, **Active**)
+     - `pro_annual` (base plan `annual-base`, `$49.99/yr`, **Active**)
+     - `boost_24h_zip` (purchase option `buy-default`, `$4.99`, **Active**)
+     - `boost_7d_city` (purchase option `buy-default`, `$19.99`, **Active**)
+     - `boost_30d_metro` (purchase option `buy-default`, `$49.99`, **Active**)
+   - [ ] Connect your Google Play Service Account JSON in **RevenueCat → `CrimeMapsAi` (`proj3c8fa1e5`) → `Crime Maps Android` (`app4470811710`)** (and map Android subscription base plans `pro_monthly:monthly-base` & `pro_annual:annual-base` in RevenueCat), complete the 12-tester / 14-day Closed Testing requirement, and swap test AdMob IDs before public Production rollout.
 2. **Google AdMob Production IDs:**
    - [ ] Complete AdMob reactivation review (`phillipojames@gmail.com`), create production Android & iOS AdMob apps + Banner Ad Unit, and replace Google's test IDs in release `.env`.
 3. **Optional Paid Feeds & App Check (Before Public Store Launch):**
