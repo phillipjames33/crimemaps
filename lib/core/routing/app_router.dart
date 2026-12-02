@@ -146,17 +146,6 @@ GoRouter appRouter(Ref ref) {
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
-                path: '/creator',
-                name: 'creator',
-                builder: (BuildContext context, GoRouterState state) {
-                  return const _CreatorBranchView();
-                },
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: <RouteBase>[
-              GoRoute(
                 path: '/pro',
                 name: 'pro',
                 builder: (BuildContext context, GoRouterState state) {
@@ -166,6 +155,14 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/creator',
+        name: 'creator',
+        builder: (BuildContext context, GoRouterState state) {
+          return const _CreatorBranchView();
+        },
       ),
     ],
   );
@@ -209,53 +206,55 @@ class _CrimeMapsShellScaffold extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           FreeTierAdBanner(
-            onUpgradePressed: () => navigationShell.goBranch(5),
+            onUpgradePressed: () => navigationShell.goBranch(4),
           ),
           PersistentMiniPlayer(
             onReportDmca: (IndieTrack track) {
               unawaited(openDmcaReportDialog(context, ref, track));
             },
           ),
-          NavigationBar(
-            selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: (int index) {
-              navigationShell.goBranch(
-                index,
-                initialLocation: index == navigationShell.currentIndex,
-              );
-            },
-            destinations: const <NavigationDestination>[
-              NavigationDestination(
-                icon: Icon(Icons.auto_stories_outlined),
-                selectedIcon: Icon(Icons.auto_stories),
-                label: 'Memorials',
+          Container(
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppTheme.borderSubtle, width: 0.8),
               ),
-              NavigationDestination(
-                icon: Icon(Icons.map_outlined),
-                selectedIcon: Icon(Icons.map),
-                label: 'Map',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.radio_outlined),
-                selectedIcon: Icon(Icons.radio),
-                label: 'Geo-Radio',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.videocam_outlined),
-                selectedIcon: Icon(Icons.videocam),
-                label: 'Radar',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.cloud_upload_outlined),
-                selectedIcon: Icon(Icons.cloud_upload),
-                label: 'Creator',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.workspace_premium_outlined),
-                selectedIcon: Icon(Icons.workspace_premium),
-                label: 'Pro',
-              ),
-            ],
+            ),
+            child: NavigationBar(
+              selectedIndex: navigationShell.currentIndex,
+              onDestinationSelected: (int index) {
+                navigationShell.goBranch(
+                  index,
+                  initialLocation: index == navigationShell.currentIndex,
+                );
+              },
+              destinations: const <NavigationDestination>[
+                NavigationDestination(
+                  icon: Icon(Icons.auto_stories_outlined),
+                  selectedIcon: Icon(Icons.auto_stories),
+                  label: 'Memorials',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.map_outlined),
+                  selectedIcon: Icon(Icons.map),
+                  label: 'Map',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.radio_outlined),
+                  selectedIcon: Icon(Icons.radio),
+                  label: 'Geo-Radio',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.videocam_outlined),
+                  selectedIcon: Icon(Icons.videocam),
+                  label: 'Radar',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.workspace_premium_outlined),
+                  selectedIcon: Icon(Icons.workspace_premium),
+                  label: 'Pro',
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -269,6 +268,7 @@ class _MemorialsBranchView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MemorialsScreen(
+      onOpenLiveMap: () => context.go('/map'),
       onJumpToMap: (HipHopMemorial memorial) {
         ref.read(mapControllerProvider.notifier).jumpToLocation(
               latitude: memorial.latitude,
@@ -312,6 +312,7 @@ class _RadioBranchView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return GeoRadioScreen(
+      onOpenCreatorPortal: () => context.push('/creator'),
       onReportDmca: (IndieTrack track) {
         unawaited(openDmcaReportDialog(context, ref, track));
       },

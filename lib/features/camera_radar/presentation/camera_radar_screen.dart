@@ -37,21 +37,26 @@ class _CameraRadarBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: const <Widget>[
-        _TransparencyHeader(),
-        SizedBox(height: 12),
-        _SettingsCard(),
-        SizedBox(height: 12),
-        _SimulateButton(),
-        SizedBox(height: 16),
-        _NearbyCamerasSection(),
-        SizedBox(height: 16),
-        _DensitySection(),
-        SizedBox(height: 16),
-        ReportPublicCameraForm(),
-      ],
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 860),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: const <Widget>[
+            _TransparencyHeader(),
+            SizedBox(height: 12),
+            _SettingsCard(),
+            SizedBox(height: 12),
+            _SimulateButton(),
+            SizedBox(height: 16),
+            _NearbyCamerasSection(),
+            SizedBox(height: 16),
+            _DensitySection(),
+            SizedBox(height: 16),
+            ReportPublicCameraForm(),
+          ],
+        ),
+      ),
     );
   }
 }

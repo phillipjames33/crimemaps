@@ -22,10 +22,12 @@ class MemorialsScreen extends ConsumerStatefulWidget {
     super.key,
     required this.onJumpToMap,
     required this.onUpgradeToPro,
+    this.onOpenLiveMap,
   });
 
   final void Function(HipHopMemorial memorial) onJumpToMap;
   final VoidCallback onUpgradeToPro;
+  final VoidCallback? onOpenLiveMap;
 
   @override
   ConsumerState<MemorialsScreen> createState() => _MemorialsScreenState();
@@ -130,14 +132,42 @@ class _MemorialsScreenState extends ConsumerState<MemorialsScreen> {
             ),
           ],
         ),
-        actions: const <Widget>[
-          AccountActionChip(),
+        actions: <Widget>[
+          if (widget.onOpenLiveMap != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: TextButton.icon(
+                key: const Key('memorials_open_live_map_btn'),
+                onPressed: widget.onOpenLiveMap,
+                style: TextButton.styleFrom(
+                  backgroundColor: AppTheme.accentCyan.withValues(alpha: 0.14),
+                  foregroundColor: AppTheme.accentCyan,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(
+                      color: AppTheme.accentCyan.withValues(alpha: 0.45),
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.map_rounded, size: 15),
+                label: const Text(
+                  'Live Map',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          const AccountActionChip(),
         ],
       ),
       body: Column(
         children: <Widget>[
-          // Search & Coast-to-Coast Region Filters
+          // Search & Coast-to-Coast Region Filters (centered on desktop Web)
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
             decoration: const BoxDecoration(
               color: AppTheme.surfaceDark,
@@ -145,8 +175,11 @@ class _MemorialsScreenState extends ConsumerState<MemorialsScreen> {
                 bottom: BorderSide(color: AppTheme.borderSubtle),
               ),
             ),
-            child: Column(
-              children: <Widget>[
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1240),
+                child: Column(
+                  children: <Widget>[
                 SizedBox(
                   height: 40,
                   child: TextField(
@@ -254,11 +287,13 @@ class _MemorialsScreenState extends ConsumerState<MemorialsScreen> {
                     }).toList(),
                   ),
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
 
-          // Memorials Feed
+          // Memorials Responsive Editorial Feed (1 col phone, 2 col tablet, 3 col web)
           Expanded(
             child: memorialsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -278,21 +313,85 @@ class _MemorialsScreenState extends ConsumerState<MemorialsScreen> {
                   );
                 }
 
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
-                  itemCount: items.length,
-                  separatorBuilder: (BuildContext context, int index) =>
-                      const SizedBox(height: 14),
-                  itemBuilder: (BuildContext context, int index) {
-                    final memorial = items[index];
-                    return _MemorialCard(
-                      memorial: memorial,
-                      regionLabel: _regionLabel(memorial.region),
-                      regionColor: _regionColor(memorial.region),
-                      isPro: isPro,
-                      onJumpToMap: () => widget.onJumpToMap(memorial),
-                      onOpenStreetView: () => _openFreeStreetView(memorial),
-                      onOpen3d: () => _open3dOrPaywall(memorial, isPro),
+                return LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    final int columns = constraints.maxWidth >= 1120
+                        ? 3
+                        : constraints.maxWidth >= 760
+                            ? 2
+                            : 1;
+
+                    if (columns == 1) {
+                      return ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+                        itemCount: items.length,
+                        separatorBuilder: (BuildContext context, int index) =>
+                            const SizedBox(height: 14),
+                        itemBuilder: (BuildContext context, int index) {
+                          final memorial = items[index];
+                          return _MemorialCard(
+                            memorial: memorial,
+                            regionLabel: _regionLabel(memorial.region),
+                            regionColor: _regionColor(memorial.region),
+                            isPro: isPro,
+                            onJumpToMap: () => widget.onJumpToMap(memorial),
+                            onOpenStreetView: () =>
+                                _openFreeStreetView(memorial),
+                            onOpen3d: () => _open3dOrPaywall(memorial, isPro),
+                          );
+                        },
+                      );
+                    }
+
+                    final int rowCount = (items.length / columns).ceil();
+                    return Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1268),
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                          itemCount: rowCount,
+                          separatorBuilder:
+                              (BuildContext context, int index) =>
+                                  const SizedBox(height: 16),
+                          itemBuilder: (BuildContext context, int rowIndex) {
+                            final int start = rowIndex * columns;
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: List<Widget>.generate(columns, (int c) {
+                                final int idx = start + c;
+                                return Expanded(
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
+                                      left: c == 0 ? 0 : 8,
+                                      right: c == columns - 1 ? 0 : 8,
+                                    ),
+                                    child: idx < items.length
+                                        ? _MemorialCard(
+                                            memorial: items[idx],
+                                            regionLabel: _regionLabel(
+                                              items[idx].region,
+                                            ),
+                                            regionColor: _regionColor(
+                                              items[idx].region,
+                                            ),
+                                            isPro: isPro,
+                                            onJumpToMap: () =>
+                                                widget.onJumpToMap(items[idx]),
+                                            onOpenStreetView: () =>
+                                                _openFreeStreetView(items[idx]),
+                                            onOpen3d: () => _open3dOrPaywall(
+                                              items[idx],
+                                              isPro,
+                                            ),
+                                          )
+                                        : const SizedBox.shrink(),
+                                  ),
+                                );
+                              }),
+                            );
+                          },
+                        ),
+                      ),
                     );
                   },
                 );
@@ -411,17 +510,39 @@ class _MemorialCard extends StatelessWidget {
     return Container(
       key: Key('memorial_card_${memorial.id}'),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceDark,
+        color: const Color(0xFF111826),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.borderSubtle),
+        border: Border.all(
+          color: AppTheme.borderSubtle.withValues(alpha: 0.9),
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.32),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // Subtle region accent hairline along top edge
+          Container(
+            height: 2.5,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: <Color>[
+                  regionColor.withValues(alpha: 0.95),
+                  regionColor.withValues(alpha: 0.2),
+                ],
+              ),
+            ),
+          ),
           // Non-graphic public street landmark photo header + Artist Portrait
           SizedBox(
-            height: 186,
+            height: 190,
             width: double.infinity,
             child: Stack(
               fit: StackFit.expand,

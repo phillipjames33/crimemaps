@@ -17,9 +17,11 @@ class GeoRadioScreen extends ConsumerWidget {
   const GeoRadioScreen({
     super.key,
     this.onReportDmca,
+    this.onOpenCreatorPortal,
   });
 
   final void Function(IndieTrack track)? onReportDmca;
+  final VoidCallback? onOpenCreatorPortal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,6 +49,33 @@ class GeoRadioScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Indie Geo-Radio'),
         actions: <Widget>[
+          if (onOpenCreatorPortal != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: TextButton.icon(
+                key: const Key('geo_radio_open_creator_btn'),
+                onPressed: onOpenCreatorPortal,
+                style: TextButton.styleFrom(
+                  backgroundColor: AppTheme.accentPurple.withValues(alpha: 0.18),
+                  foregroundColor: AppTheme.accentPurple,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(
+                      color: AppTheme.accentPurple.withValues(alpha: 0.5),
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.cloud_upload_rounded, size: 15),
+                label: const Text(
+                  'Upload',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
           IconButton(
             tooltip: 'Refresh queue',
             onPressed: () => unawaited(controller.refreshQueue()),
@@ -54,10 +83,13 @@ class GeoRadioScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: <Widget>[
-          const _GeoRadioHeaderCard(),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 920),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: <Widget>[
+              _GeoRadioHeaderCard(onOpenCreatorPortal: onOpenCreatorPortal),
           const SizedBox(height: 12),
           _CitySelectorBar(
             activeCitySlug: activeCitySlug,
@@ -99,7 +131,7 @@ class GeoRadioScreen extends ConsumerWidget {
                       unawaited(controller.toggleLike(track.id)),
                   onOpenArtistProfile: () =>
                       _showArtistProfileModal(context, track),
-                  onReportDmca: () {
+                    onReportDmca: () {
                     final callback = onReportDmca;
                     if (callback != null) {
                       callback(track);
@@ -109,7 +141,9 @@ class GeoRadioScreen extends ConsumerWidget {
                   },
                 ),
               ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -238,17 +272,34 @@ class GeoRadioScreen extends ConsumerWidget {
 }
 
 class _GeoRadioHeaderCard extends StatelessWidget {
-  const _GeoRadioHeaderCard();
+  const _GeoRadioHeaderCard({this.onOpenCreatorPortal});
+
+  final VoidCallback? onOpenCreatorPortal;
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            AppTheme.accentPurple.withValues(alpha: 0.16),
+            AppTheme.surfaceDark,
+            AppTheme.accentCyan.withValues(alpha: 0.08),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppTheme.accentPurple.withValues(alpha: 0.35),
+        ),
+      ),
       child: Padding(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
+            const Row(
               children: <Widget>[
                 Icon(Icons.radio_rounded, color: AppTheme.accentPurple),
                 SizedBox(width: 10),
@@ -264,13 +315,30 @@ class _GeoRadioHeaderCard extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: 6),
-            Text(
+            const SizedBox(height: 6),
+            const Text(
               'Streaming 100% artist-owned independent tracks prioritized by '
               'your current ZIP code and city. Every track includes a signed '
               '100% ownership warranty and instant DMCA Safe Harbor reporting.',
               style: TextStyle(color: AppTheme.textSecondary, height: 1.35),
             ),
+            if (onOpenCreatorPortal != null) ...<Widget>[
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: onOpenCreatorPortal,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.accentPurple,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                ),
+                icon: const Icon(Icons.cloud_upload_rounded, size: 17),
+                label: const Text('Submit Your Track (Creator Portal)'),
+              ),
+            ],
           ],
         ),
       ),

@@ -202,23 +202,28 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                _buildHeroBanner(isPro, state),
-                const SizedBox(height: 20),
-                _buildComparisonCard(),
-                const SizedBox(height: 20),
-                if (!isPro) ...<Widget>[
-                  _buildPricingPlans(),
-                  const SizedBox(height: 20),
-                  _buildUpgradeButton(),
-                  const SizedBox(height: 24),
-                ],
-                _buildCustomGeofenceSection(state),
-                const SizedBox(height: 24),
-                _buildSubscriptionLegalFooter(),
-              ],
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    _buildHeroBanner(isPro, state),
+                    const SizedBox(height: 20),
+                    _buildComparisonCard(),
+                    const SizedBox(height: 20),
+                    if (!isPro) ...<Widget>[
+                      _buildPricingPlans(),
+                      const SizedBox(height: 20),
+                      _buildUpgradeButton(),
+                      const SizedBox(height: 24),
+                    ],
+                    _buildCustomGeofenceSection(state),
+                    const SizedBox(height: 24),
+                    _buildSubscriptionLegalFooter(),
+                  ],
+                ),
+              ),
             ),
           );
         },

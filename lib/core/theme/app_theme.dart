@@ -78,12 +78,22 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surfaceDark,
-        indicatorColor: accentCyan.withValues(alpha: 0.18),
+        height: 66,
+        backgroundColor: const Color(0xFF0E1522),
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: accentCyan.withValues(alpha: 0.16),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 22,
+            color: isSelected ? accentCyan : textSecondary,
+          );
+        }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return TextStyle(
             fontSize: 11,
+            letterSpacing: 0.1,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             color: isSelected ? accentCyan : textSecondary,
           );

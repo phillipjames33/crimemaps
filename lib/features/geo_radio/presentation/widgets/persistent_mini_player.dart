@@ -36,13 +36,29 @@ class PersistentMiniPlayer extends ConsumerWidget {
     final controller = ref.read(geoRadioControllerProvider.notifier);
 
     return Material(
-      color: AppTheme.surfaceElevated,
+      color: const Color(0xFF101828),
       child: Container(
-        decoration: const BoxDecoration(
-          color: AppTheme.surfaceElevated,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: isPlaying
+                ? <Color>[
+                    AppTheme.accentCyan.withValues(alpha: 0.14),
+                    const Color(0xFF121C2E),
+                    AppTheme.accentPurple.withValues(alpha: 0.12),
+                  ]
+                : const <Color>[
+                    Color(0xFF121A2A),
+                    Color(0xFF162033),
+                  ],
+          ),
           border: Border(
-            top: BorderSide(color: AppTheme.borderSubtle),
-            bottom: BorderSide(color: AppTheme.borderSubtle),
+            top: BorderSide(
+              color: isPlaying
+                  ? AppTheme.accentCyan.withValues(alpha: 0.55)
+                  : AppTheme.borderSubtle,
+            ),
           ),
         ),
         child: Column(

@@ -32,7 +32,6 @@ void main() {
     expect(find.text('Map'), findsOneWidget);
     expect(find.text('Geo-Radio'), findsOneWidget);
     expect(find.text('Radar'), findsOneWidget);
-    expect(find.text('Creator'), findsOneWidget);
     expect(find.text('Pro'), findsOneWidget);
   });
 }
