@@ -28,10 +28,13 @@ crime map,public safety,neighborhood safety,civic cameras,alpr map,local radio,i
 ```text
 Navigate your city with real-time public safety intelligence, civic infrastructure transparency, and 100% independent local music — all in one dark-mode car-navigation interface.
 
+COAST-TO-COAST HIP-HOP MEMORIALS
+• Explore 16 publicly documented cultural history landmarks across the West Coast, South, East Coast, and Midwest with verified addresses, non-graphic Street View landmark headers, free-licensed archival artist portraits & memorial murals, neutral documentary summaries, and 1-tap jump to the live map.
+
 LIVE PUBLIC SAFETY MAP
-• Switch seamlessly between My Area (5 mi), City, and State views with zoom-aware incident clustering, category & severity filters, local incident bookmarks, and instant city quick-jump presets (Atlanta, Chicago, San Francisco, Dallas, Los Angeles, Houston, New York, and Savannah).
-• Inspect incident details with Street View imagery, Photorealistic 3D contextual views, and 1-tap Mugshots / Public Warrant filtering.
-• Powered by publicly available municipal open-data portals (including Chicago PD, San Francisco PD, and Dallas PD live feeds) and official public U.S. arrest warrant notices (INTERPOL).
+• Switch seamlessly between My Area (5 mi), City, and State views with zoom-aware incident clustering, category & severity filters, local incident bookmarks, and instant city quick-jump presets (Atlanta, Chicago, San Francisco, Dallas, Los Angeles, Houston, New York, Miami, and Savannah).
+• Inspect incident details with free Street View links, Pro-gated Photorealistic 3D contextual flyovers, and 1-tap Mugshots / Public Warrant filtering.
+• Powered by publicly available municipal & county open-data portals (including Chicago PD, San Francisco PD, Dallas PD, and Miami-Dade County Corrections daily jail bookings) and official public U.S. arrest warrant notices (INTERPOL).
 
 CIVIC CAMERA TRANSPARENCY & PRIVACY AWARENESS
 • Visualize publicly documented civic infrastructure cameras (municipal ALPR / Flock poles, DOT traffic cameras, and public intersection monitoring) sourced from open civic datasets (OpenStreetMap).
@@ -51,14 +54,15 @@ PRESUMPTION OF INNOCENCE & 100% FREE RECORD REMOVAL
 • Record removal and expungement requests are ALWAYS 100% free — accessible with one tap inside the app or online, with no account or subscription required.
 
 CRIME MAPS PRO (OPTIONAL SUBSCRIPTION)
-• Upgrade to Crime Maps Pro (Monthly or Annual) for ad-free Geo-Radio, extended historical heatmaps, unlimited custom geofence push alert zones, and offline camera cache sync.
+• Upgrade to Crime Maps Pro (Monthly or Annual) for ad-free Geo-Radio, Photorealistic 3D Street Flyovers, extended historical heatmaps, unlimited custom geofence push alert zones, and offline camera cache sync.
 • Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period in your App Store or Google Play account settings.
 ```
 
 ### Release Notes (v1.0.0)
 ```text
 Initial launch of Crime Maps:
-• Live dark-mode car-nav public safety map with municipal open-data feeds
+• Coast-to-Coast Hip-Hop Memorials tab with 16 documented landmarks & open-licensed portraits
+• Live dark-mode car-nav public safety map with municipal & county open-data feeds
 • Civic Camera Transparency layer with 100% on-device spatial caching
 • Historical neighborhood context overlays with source citations
 • Persistent 100% indie Geo-Radio and Creator Upload Portal
@@ -106,7 +110,7 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 
 ## 5. App Reviewer Testing Guide (Copy-Paste into Review Notes)
 
-1. **No Account Required:** Launch the app and browse live public safety incidents immediately in guest mode across Atlanta, Chicago, San Francisco, and Dallas.
+1. **No Account Required:** Launch the app directly onto the **Hip-Hop Memorials** tab (16 coast-to-coast landmarks with open-licensed artist portraits & attributions; tap **View on Map** on any card) and browse live public safety incidents in guest mode across Atlanta, Chicago, San Francisco, Dallas, and Miami.
 2. **Test 100% Free Record Removal:** Tap any booking/arrest record card to verify the visible *"Presumed innocent until proven guilty"* notice and tap **Request Record Removal / Expungement** — confirm it works with zero login and zero fee.
 3. **Test Civic Camera Transparency:** Open the **Radar** tab to inspect publicly mapped civic infrastructure cameras (OpenStreetMap). Note that private residential camera submissions are rejected across client, Firestore rules, and Cloud Functions.
 4. **Test Account Creation & Permanent Deletion (Guideline 5.1.1(v)):** Tap the **Account** chip in the top-right corner of the Map screen, create a test email account, then tap **Delete Account Permanently** to confirm immediate deletion of the account and profile document.

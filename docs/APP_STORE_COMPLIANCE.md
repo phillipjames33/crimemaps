@@ -53,5 +53,14 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
   - Privacy Policy URL (App Store Connect & Google Play Data Safety): `https://crimemaps-515702.web.app/privacy.html`
   - Terms of Service & DMCA Policy URL: `https://crimemaps-515702.web.app/terms.html`
   - 100% Free Record Removal & Web Account Deletion URL (Google Play Account Deletion): `https://crimemaps-515702.web.app/removal.html`
+- **Public Contact & Compliance Email:** `phillip@crimemapsai.com`
 - **In-App Permanent Account Deletion (Apple Guideline 5.1.1(v)):** Signed-in users can permanently delete their Firebase Auth account and `users/{uid}` Firestore profile directly inside the **Account** sheet (`AuthSheet` -> **Delete Account Permanently** with confirmation dialog). Guest browsing and 100% free record removal never require an account.
-- **Paywall Legal Disclosures (Apple Guideline 3.1.2(c)):** `PaywallScreen` displays auto-renewal cancellation terms alongside clickable **Privacy Policy**, **Terms of Service**, and **Free Record Removal** links.
+- **Paywall Legal Disclosures (Apple Guideline 3.1.2(c)):** `PaywallScreen` displays auto-renewal cancellation terms alongside clickable **Privacy Policy**, **Terms of Service**, and **Free Record Removal** links. Paid Photorealistic 3D Tiles flyover (`StreetView3dScreen`) is gated to Crime Maps Pro while standard Maps SDK navigation and external Street View remain free.
+
+---
+
+## 7. Coast-to-Coast Hip-Hop Memorials — Documentary Framing & Open-License Photography
+
+- **Neutral Documentary Content:** The **Hip-Hop Memorials** tab presents 16 publicly documented U.S. cultural history locations using neutral journalistic summaries, verified public intersections/addresses, non-graphic Google Street View landmark views, and public police/court/press citations.
+- **Commercial-Safe Free-Licensed Photos & Visible Attribution:** All 16 bundled images in `assets/memorials/` are verified Public Domain, CC BY, CC BY-SA, or Wikimedia Attribution photographs (zero copyrighted press agency photos, zero Wikipedia non-free fair use, zero Non-Commercial `NC` licenses). Every card displays visible creator and license attribution on-screen and inside the tap-to-view portrait dialog, backed by the full source registry in [assets/memorials/ATTRIBUTION.md](../assets/memorials/ATTRIBUTION.md).
+- **Official Open-Data Arrest & Warrant Sources:** Public booking and warrant entries come strictly from official open municipal/county/international government feeds (Chicago PD, San Francisco PD, Dallas PD Socrata open data, Miami-Dade County Corrections ArcGIS FeatureServer, and INTERPOL Public Red Notices API) — never unauthorized web scraping.
