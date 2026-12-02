@@ -64,6 +64,10 @@ void main() {
           find.byKey(const Key('memorial_portrait_mem-tupac-vegas')),
           findsOneWidget,
         );
+        expect(
+          find.byKey(const Key('memorial_copy_addr_mem-tupac-vegas')),
+          findsOneWidget,
+        );
 
         // Tap portrait -> opens full artist photo + license credit dialog
         await tester.tap(

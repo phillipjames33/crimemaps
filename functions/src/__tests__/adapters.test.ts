@@ -234,9 +234,9 @@ describe('crime feed adapters', () => {
         {
           attributes: {
             OBJECTID: 42,
-            OFFENSE: 'Motor Vehicle Theft',
+            OFFENSE: '  Motor Vehicle Theft   ',
             REPORT_DATE: 1777636800000,
-            BLOCK_ADDR: '500 Cherry St',
+            BLOCK_ADDR: ' 500 Cherry St ',
           },
           geometry: { x: -83.6283, y: 32.8365 },
         },
@@ -261,9 +261,13 @@ describe('crime feed adapters', () => {
       fetcher,
     );
 
+    const url = adapter.buildUrl(new Date('2026-04-01T00:00:00.000Z'));
+    expect(url).toContain('orderByFields=REPORT_DATE+DESC');
     const records = await adapter.fetchRecords(new Date('2026-04-01T00:00:00.000Z'));
     expect(records).toHaveLength(1);
     expect(records[0].provider).toBe('arcgis');
+    expect(records[0].title).toBe('Motor Vehicle Theft');
+    expect(records[0].address).toBe('500 Cherry St');
     expect(records[0].latitude).toBeCloseTo(32.8365);
     expect(records[0].longitude).toBeCloseTo(-83.6283);
   });

@@ -55,16 +55,20 @@ function mapRecord(
   coords?: { latitude: number | null; longitude: number | null },
 ): RawCrimeRecord | null {
   const f = config.fieldMap;
-  const externalId = readString(row, f.id);
-  const title = readString(row, f.title);
+  const externalId = readString(row, f.id)?.trim() ?? null;
+  const title = readString(row, f.title)?.trim() ?? null;
   const occurredAt = readDate(row, f.occurredAt);
-  if (externalId === null || title === null || occurredAt === null) return null;
+  if (externalId === null || externalId.length === 0 || title === null || title.length === 0 || occurredAt === null) {
+    return null;
+  }
+  const rawDesc = f.description !== undefined ? readString(row, f.description)?.trim() : undefined;
+  const rawAddr = f.address !== undefined ? readString(row, f.address)?.trim() : undefined;
   return {
     provider,
     externalId,
     title,
-    description: f.description !== undefined ? readString(row, f.description) ?? undefined : undefined,
-    address: (f.address !== undefined ? readString(row, f.address) : null) ?? `${config.cityName}, ${config.stateCode}`,
+    description: rawDesc !== undefined && rawDesc.length > 0 ? rawDesc : undefined,
+    address: rawAddr !== undefined && rawAddr.length > 0 ? rawAddr : `${config.cityName}, ${config.stateCode}`,
     latitude: coords?.latitude ?? (f.latitude !== undefined ? readNumber(row, f.latitude) : null),
     longitude: coords?.longitude ?? (f.longitude !== undefined ? readNumber(row, f.longitude) : null),
     cityName: config.cityName,
@@ -142,6 +146,7 @@ export class ArcGisCrimeFeedAdapter implements CrimeFeedAdapter {
     const ts = since.toISOString().substring(0, 19).replace('T', ' ');
     const params = new URLSearchParams({
       where: `${this.config.fieldMap.occurredAt} >= TIMESTAMP '${ts}'`,
+      orderByFields: `${this.config.fieldMap.occurredAt} DESC`,
       outFields: '*',
       outSR: '4326',
       f: 'json',

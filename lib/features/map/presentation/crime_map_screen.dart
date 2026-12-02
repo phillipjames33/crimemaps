@@ -452,7 +452,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       myLocationEnabled: false,
       myLocationButtonEnabled: false,
       zoomControlsEnabled: false,
-      compassEnabled: true,
+      compassEnabled: false,
       buildingsEnabled: true,
       tiltGesturesEnabled: true,
       rotateGesturesEnabled: true,

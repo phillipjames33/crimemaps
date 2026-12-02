@@ -105,6 +105,22 @@ class MapController extends _$MapController {
       latitude: 25.7617,
       longitude: -80.1918,
     ),
+    CityPreset(
+      citySlug: 'detroit',
+      cityName: 'Detroit',
+      stateCode: 'MI',
+      zipCode: '48201',
+      latitude: 42.3314,
+      longitude: -83.0458,
+    ),
+    CityPreset(
+      citySlug: 'memphis',
+      cityName: 'Memphis',
+      stateCode: 'TN',
+      zipCode: '38114',
+      latitude: 35.1495,
+      longitude: -90.0490,
+    ),
   ];
 
   @override

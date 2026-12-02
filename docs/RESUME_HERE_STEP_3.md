@@ -1,0 +1,51 @@
+# Crime Maps — Resume Here (Step 3: Final Google Play Console Actions)
+
+> **Where We Left Off:** Everything automatable in code, live Cloud Functions, Firebase Hosting, QA-verified screenshots, signed AAB/APK builds, and Google Play Console app/policy/listing/release drafts is **DONE**. Only the 3 manual browser uploads & Google Payments merchant profile setup below require your hands in Play Console.
+
+- **Google Play Account:** `phillip@crimemapsai.com` (Personal Account `CrimeMaps`, Account ID `6782521364678333368`)
+- **Play Console App Created:** **Crime Maps** (`com.crimemaps.crime_maps`, **App ID `4972632198261277290`**)
+- **Already Completed & Saved in Play Console:**
+  - App Created (`Crime Maps`, Free, English US, Play App Signing accepted & Automatic protection enabled)
+  - All 11 App Content & Policy Declarations (Privacy Policy, App Access, Ads, IARC Content Rating `Teen`, Target Audience `18+`, Government/Financial/Health = No, Advertising ID, App-level Trader Status, **Data Safety** with Account/Data Deletion URL `https://crimemaps-515702.web.app/removal.html`)
+  - Store Settings (`Maps & Navigation`, `phillip@crimemapsai.com`, `https://crimemaps-515702.web.app/`)
+  - Main Store Listing Copy Draft (`App name`, `Short description`, `Full description`)
+  - Internal Testing Draft Release `1.0.0 (1)` with `en-US` Release Notes
+
+---
+
+## Step 3.1 — Upload the Signed App Bundle (`app-release.aab`)
+1. Open Internal Testing Release `1.0.0 (1)`:
+   `https://play.google.com/console/u/0/developers/6782521364678333368/app/4972632198261277290/tracks/4699352920812930320/releases/1/prepare`
+2. Drag and drop this newly rebuilt, `jarsigner`-verified signed AAB onto **Drop app bundles here to upload**:
+   - `c:\Users\phill\Downloads\crimemaps\build\app\outputs\bundle\release\app-release.aab`
+3. Click **Next** → **Save** → **Start rollout to Internal testing** (add your test Gmail / `phillip@crimemapsai.com` email list so you can install right from the Play Store opt-in link!).
+
+---
+
+## Step 3.2 — Upload Icon, Feature Graphic & 5 QA-Verified Screenshots
+1. Open **Main store listing**:
+   `https://play.google.com/console/u/0/developers/6782521364678333368/app/4972632198261277290/main-store-listing`
+2. Upload these exact files:
+   - **App icon (`512×512`):** `c:\Users\phill\Downloads\crimemaps\assets\store\app_icon_512x512.png`
+   - **Feature graphic (`1024×500`):** `c:\Users\phill\Downloads\crimemaps\assets\store\feature_graphic_1024x500.png`
+   - **Phone screenshots (`1080×2400`, upload in numbered order 01 → 05):**
+     1. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\01_hiphop_memorials.png`
+     2. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\02_crime_map.png`
+     3. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\03_geo_radio.png`
+     4. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\04_camera_radar.png`
+     5. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\05_pro_paywall.png`
+3. Click **Save** at the bottom right.
+
+---
+
+## Step 3.3 — Set Up Google Payments Merchant Profile & Unlock the 5 SKUs
+1. Open Payments Settings:
+   `https://play.google.com/console/u/0/developers/6782521364678333368/paymentssettings`
+2. Complete your **Google Payments merchant profile** (bank/payout details so Play Console unlocks **Monetize with Play**).
+3. As soon as that's active, tell Antigravity **"Payments profile is active — create the 5 SKUs"** and it will automatically create all 5 RevenueCat-matched products for you:
+   - Subscription `pro_monthly` (`$6.99/mo`)
+   - Subscription `pro_annual` (`$49.99/yr`)
+   - One-time product `boost_24h_zip` (`$4.99`)
+   - One-time product `boost_7d_city` (`$19.99`)
+   - One-time product `boost_30d_metro` (`$49.99`)
+4. Finally, upload your Google Play Service Account JSON to **RevenueCat → `CrimeMapsAi` (`proj3c8fa1e5`) → `Crime Maps Android` (`app4470811710`)** to connect live Google Play purchase verification.

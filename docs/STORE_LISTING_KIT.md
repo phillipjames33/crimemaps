@@ -32,9 +32,9 @@ COAST-TO-COAST HIP-HOP MEMORIALS
 • Explore 16 publicly documented cultural history landmarks across the West Coast, South, East Coast, and Midwest with verified addresses, non-graphic Street View landmark headers, free-licensed archival artist portraits & memorial murals, neutral documentary summaries, and 1-tap jump to the live map.
 
 LIVE PUBLIC SAFETY MAP
-• Switch seamlessly between My Area (5 mi), City, and State views with zoom-aware incident clustering, category & severity filters, local incident bookmarks, and instant city quick-jump presets (Atlanta, Chicago, San Francisco, Dallas, Los Angeles, Houston, New York, Miami, and Savannah).
+• Switch seamlessly between My Area (5 mi), City, and State views with zoom-aware incident clustering, category & severity filters, local incident bookmarks, and instant city quick-jump presets (Atlanta, Chicago, San Francisco, Dallas, Los Angeles, Houston, New York, Miami, Detroit, Memphis, and Savannah).
 • Inspect incident details with free Street View links, Pro-gated Photorealistic 3D contextual flyovers, and 1-tap Mugshots / Public Warrant filtering.
-• Powered by publicly available municipal & county open-data portals (including Chicago PD, San Francisco PD, Dallas PD, and Miami-Dade County Corrections daily jail bookings) and official public U.S. arrest warrant notices (INTERPOL).
+• Powered by publicly available municipal & county open-data portals (including Chicago PD, San Francisco PD, Dallas PD, Detroit PD, Memphis PD, and Miami-Dade County Corrections daily jail bookings) and official public U.S. arrest warrant notices (INTERPOL).
 
 CIVIC CAMERA TRANSPARENCY & PRIVACY AWARENESS
 • Visualize publicly documented civic infrastructure cameras (municipal ALPR / Flock poles, DOT traffic cameras, and public intersection monitoring) sourced from open civic datasets (OpenStreetMap).

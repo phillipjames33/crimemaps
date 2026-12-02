@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -763,6 +764,36 @@ class _MemorialCard extends StatelessWidget {
                             color: AppTheme.textPrimary,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        key: Key('memorial_copy_addr_${memorial.id}'),
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () {
+                          unawaited(
+                            Clipboard.setData(
+                              ClipboardData(
+                                text:
+                                    '${memorial.artistName} — ${memorial.address}',
+                              ),
+                            ),
+                          );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              duration: const Duration(seconds: 2),
+                              content: Text(
+                                'Copied address: ${memorial.address}',
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.only(left: 6, top: 1),
+                          child: Icon(
+                            Icons.copy_rounded,
+                            size: 15,
+                            color: AppTheme.textSecondary,
                           ),
                         ),
                       ),
