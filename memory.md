@@ -69,7 +69,7 @@
 - [x] **GitHub Actions CI/CD Verification Pipeline (`.github/workflows/ci.yml`):** Automated 3-job workflow (`flutter-verify`, `functions-verify`, `compliance-and-security-scan`) enforcing the 4-Step Pre-Commit Verification Gate on every push and pull request to `main`.
 - [x] **Store Launch Assets & Submission Kit (`assets/store/` + `docs/STORE_LISTING_KIT.md`):**
   - Generated official **Google Play Feature Graphic (`1024x500`)** at `assets/store/feature_graphic_1024x500.png`.
-  - Captured and visually verified **5 live production dark-mode Android phone screenshots (`1080x2400`)** across all 5 tabs (`assets/store/screenshots/01_crime_map.png` through `05_pro_paywall.png`).
+  - Captured and QA-verified **5 fresh live production dark-mode Android 16 phone screenshots (`1080x2400`)** across all 5 polished tabs (`assets/store/screenshots/01_hiphop_memorials.png`, `02_crime_map.png`, `03_geo_radio.png`, `04_camera_radar.png`, `05_pro_paywall.png`).
   - Fixed Android/iOS dark car-navigation map rendering (`_darkMapStyle`) across both Light and Dark OS themes and fixed Creator Portal narrow-screen audio button wrapping (`Wrap`).
   - Authored complete copy-paste **Google Play Console & Apple App Store Connect Submission Kit** (`docs/STORE_LISTING_KIT.md`) covering metadata, keywords, SKU tables, Data Safety / App Privacy matrices, and reviewer test steps.
 - [x] **Documentation & Store Review Materials:** Authored comprehensive `README.md`, `docs/APP_STORE_COMPLIANCE.md`, and `docs/STORE_LISTING_KIT.md` including live Hosting legal URLs.
@@ -103,9 +103,10 @@
 
 Everything buildable and verifiable in code, tests, Cloud Functions, security rules, and release artifacts is **complete**. The remaining checklist items require store console accounts, signing keys, or optional paid subscriptions owned by you:
 
-1. **Google Play Console & App Store Connect Store Sync:**
-   - [ ] Complete the 3 Google Play Developer onboarding verifications on **`phillip@crimemapsai.com`** (Account ID `6782521364678333368` — trader status, real Android device check via Play Console app, phone/ID verification), then upload `build/app/outputs/bundle/release/app-release.aab` to Google Play Console (Internal Testing / Production track) using review notes from `docs/APP_STORE_COMPLIANCE.md` and `docs/STORE_LISTING_KIT.md`.
-   - [ ] Create matching subscription/IAP SKUs (`pro_monthly`, `pro_annual`, `boost_24h_zip`, `boost_7d_city`, `boost_30d_metro`) in Google Play Console & App Store Connect, and upload your Google Play Service Account JSON to RevenueCat `Crime Maps Android` (`app4470811710`).
+1. **Google Play Console (`com.crimemaps.crime_maps`, App ID `4972632198261277290`, Account `6782521364678333368`):**
+   - [x] Created **Crime Maps** in Play Console (`phillip@crimemapsai.com`), completed all 11 App Content & Policy declarations (Privacy Policy, App Access, Ads, IARC Content Rating `Teen`, Target Audience `18+`, Advertising ID, Trader Status, Data Safety + Account Deletion URL), saved Store Settings (`Maps & Navigation`), saved Main Store Listing copy draft, and created Internal Testing draft release `1.0.0 (1)`.
+   - [ ] In Play Console browser pane: drag-and-drop `build/app/outputs/bundle/release/app-release.aab` (`54.0 MB`) into the open Internal Testing release `1.0.0 (1)` and upload `assets/store/app_icon_512x512.png`, `assets/store/feature_graphic_1024x500.png`, and the 5 fresh PNGs from `assets/store/screenshots/` into Main Store Listing.
+   - [ ] Set up your **Google Payments merchant profile** (`paymentssettings`) to unlock Monetize with Play, create the 5 SKUs (`pro_monthly`, `pro_annual`, `boost_24h_zip`, `boost_7d_city`, `boost_30d_metro`) matching RevenueCat `CrimeMapsAi`, and upload your Google Play Service Account JSON to RevenueCat `Crime Maps Android` (`app4470811710`).
 2. **Google AdMob Production IDs:**
    - [ ] Complete AdMob reactivation review (`phillipojames@gmail.com`), create production Android & iOS AdMob apps + Banner Ad Unit, and replace Google's test IDs in release `.env`.
 3. **Optional Paid Feeds & App Check (Before Public Store Launch):**
