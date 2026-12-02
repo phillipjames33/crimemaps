@@ -8,7 +8,8 @@ part 'curated_memorial_repository.g.dart';
 
 /// Curated coast-to-coast catalog of publicly documented hip-hop memorial
 /// locations with verified public intersections/addresses, neutral journalistic
-/// descriptions, and public-record / press citations.
+/// descriptions, public-record / press citations, and verified commercial-safe
+/// free-licensed artist/mural/venue photographs (see assets/memorials/ATTRIBUTION.md).
 class CuratedMemorialRepository implements MemorialRepository {
   static const List<HipHopMemorial> _catalog = <HipHopMemorial>[
     // ─────────────────────────── WEST COAST ───────────────────────────
@@ -27,7 +28,10 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -115.1636,
       summary:
           'Following the Bruce Seldon vs. Mike Tyson bout at MGM Grand, Tupac Shakur was fatally shot at a stoplight at the intersection of East Flamingo Road and Koval Lane on September 7, 1996, passing away six days later at University Medical Center.',
-      sourceCitation: 'Las Vegas Metropolitan Police Dept. & Associated Press Archives (1996–2023)',
+      sourceCitation:
+          'Las Vegas Metropolitan Police Dept. & Associated Press Archives (1996–2023)',
+      artistPhotoAsset: 'assets/memorials/tupac.jpg',
+      artistPhotoCredit: 'Portrait: Public Domain • Wikimedia Commons',
     ),
     HipHopMemorial(
       id: 'mem-biggie-la',
@@ -39,12 +43,17 @@ class CuratedMemorialRepository implements MemorialRepository {
       stateCode: 'CA',
       region: MemorialRegion.westCoast,
       landmarkName: 'Petersen Automotive Museum Corner',
-      address: '6060 Wilshire Blvd (Wilshire & S Fairfax Ave), Los Angeles, CA 90036',
+      address:
+          '6060 Wilshire Blvd (Wilshire & S Fairfax Ave), Los Angeles, CA 90036',
       latitude: 34.0622,
       longitude: -118.3614,
       summary:
           'Brooklyn icon Christopher Wallace (The Notorious B.I.G.) was fatally shot while leaving a Soul Train Music Awards after-party outside the Petersen Automotive Museum at Wilshire Boulevard and South Fairfax Avenue.',
-      sourceCitation: 'Los Angeles Police Dept. Public Case Summary & Los Angeles Times (1997)',
+      sourceCitation:
+          'Los Angeles Police Dept. Public Case Summary & Los Angeles Times (1997)',
+      artistPhotoAsset: 'assets/memorials/biggie.jpg',
+      artistPhotoCredit:
+          'Brooklyn Mural: whatsdownthatstreet • CC BY-SA 2.0 (Flickr)',
     ),
     HipHopMemorial(
       id: 'mem-nipsey-la',
@@ -61,7 +70,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -118.3310,
       summary:
           'Grammy-winning artist and neighborhood entrepreneur Ermias Asghedom was killed outside his Marathon Clothing storefront in Hyde Park. The intersection of Slauson Avenue and Crenshaw Boulevard was officially named Ermias "Nipsey Hussle" Asghedom Square in his honor.',
-      sourceCitation: 'City of Los Angeles Council Resolution & L.A. County Superior Court Records',
+      sourceCitation:
+          'City of Los Angeles Council Resolution & L.A. County Superior Court Records',
+      artistPhotoAsset: 'assets/memorials/nipsey.jpg',
+      artistPhotoCredit:
+          'Portrait: Soundtrack Beat Battle • CC BY 2.5 (Wikimedia Commons)',
     ),
     HipHopMemorial(
       id: 'mem-popsmoke-la',
@@ -78,7 +91,10 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -118.3694,
       summary:
           'Brooklyn drill pioneer Bashar Barakah Jackson (Pop Smoke) was fatally shot during an early-morning home-invasion robbery at a short-term rental residence in the Hollywood Hills while visiting Los Angeles.',
-      sourceCitation: 'Los Angeles Police Dept. & L.A. County District Attorney Filings (2020–2023)',
+      sourceCitation:
+          'Los Angeles Police Dept. & L.A. County District Attorney Filings (2020–2023)',
+      artistPhotoAsset: 'assets/memorials/popsmoke.jpg',
+      artistPhotoCredit: 'Portrait: E-Trill • Attribution (Wikimedia Commons)',
     ),
     HipHopMemorial(
       id: 'mem-pnbrock-la',
@@ -95,7 +111,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -118.2738,
       summary:
           'Philadelphia melodic rapper Rakim Allen (PnB Rock) was fatally shot during an armed robbery inside a restaurant at the corner of West Manchester Avenue and Main Street in South Los Angeles.',
-      sourceCitation: 'Los Angeles County District Attorney Public Press Release (2022–2024)',
+      sourceCitation:
+          'Los Angeles County District Attorney Public Press Release (2022–2024)',
+      artistPhotoAsset: 'assets/memorials/pnbrock.jpg',
+      artistPhotoCredit:
+          'Portrait: Eliasinhere • CC BY 3.0 (Wikimedia Commons)',
     ),
     HipHopMemorial(
       id: 'mem-drakeo-la',
@@ -112,7 +132,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -118.2852,
       summary:
           'Influential Los Angeles rapper Darrell Caldwell (Drakeo the Ruler) died following a backstage altercation during the Once Upon a Time in LA music festival at Exposition Park.',
-      sourceCitation: 'California Highway Patrol & Los Angeles Times Reporting (2021)',
+      sourceCitation:
+          'California Highway Patrol & Los Angeles Times Reporting (2021)',
+      artistPhotoAsset: 'assets/memorials/drakeo_venue.jpg',
+      artistPhotoCredit:
+          'Exposition Park Venue: Seauton • CC BY-SA 4.0 (Wikimedia Commons)',
     ),
 
     // ───────────────────────────── SOUTH ─────────────────────────────
@@ -131,7 +155,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -95.3652,
       summary:
           'Atlanta-born Migos member Kirsnick Khari Ball (Takeoff) was fatally shot outside a private gathering on the third-floor patio of 810 Billiards & Bowling in Downtown Houston. Investigators noted he was an innocent bystander.',
-      sourceCitation: 'Houston Police Department & Harris County District Attorney (2022–2023)',
+      sourceCitation:
+          'Houston Police Department & Harris County District Attorney (2022–2023)',
+      artistPhotoAsset: 'assets/memorials/takeoff.jpg',
+      artistPhotoCredit:
+          'Portrait: The Come Up Show • CC BY 2.0 (Wikimedia Commons)',
     ),
     HipHopMemorial(
       id: 'mem-youngdolph-memphis',
@@ -148,7 +176,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -89.9927,
       summary:
           'Independent Paper Route Empire founder Adolph Robert Thornton Jr. (Young Dolph) was fatally shot while visiting a local neighborhood bakery on Airways Boulevard in Memphis. The city later dedicated an honorary street sign in his memory.',
-      sourceCitation: 'Memphis Police Dept. & Shelby County Criminal Court Records (2021–2024)',
+      sourceCitation:
+          'Memphis Police Dept. & Shelby County Criminal Court Records (2021–2024)',
+      artistPhotoAsset: 'assets/memorials/youngdolph.jpg',
+      artistPhotoCredit:
+          'Portrait: Brandon Dull Films • CC BY 3.0 (Wikimedia Commons)',
     ),
     HipHopMemorial(
       id: 'mem-kingvon-atlanta',
@@ -165,7 +197,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -84.3958,
       summary:
           'Chicago storyteller Dayvon Daquan Bennett (King Von) was fatally shot during an early-morning altercation outside a lounge on Trinity Avenue SW in Downtown Atlanta.',
-      sourceCitation: 'Atlanta Police Department & Georgia Bureau of Investigation Reports (2020)',
+      sourceCitation:
+          'Atlanta Police Department & Georgia Bureau of Investigation Reports (2020)',
+      artistPhotoAsset: 'assets/memorials/kingvon.jpg',
+      artistPhotoCredit:
+          'Portrait: Danny Rome • CC BY 3.0 (Wikimedia Commons)',
     ),
     HipHopMemorial(
       id: 'mem-bankrollfresh-atlanta',
@@ -182,7 +218,10 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -84.4328,
       summary:
           'Atlanta artist Trentavious Zamon White Sr. (Bankroll Fresh) was fatally shot outside Street Execs Studios on Defoor Place NW in Atlanta, leaving an enduring legacy across Atlanta independent hip-hop.',
-      sourceCitation: 'Atlanta Police Department Public Report & Atlanta Journal-Constitution (2016)',
+      sourceCitation:
+          'Atlanta Police Department Public Report & Atlanta Journal-Constitution (2016)',
+      artistPhotoAsset: 'assets/memorials/bankrollfresh.jpg',
+      artistPhotoCredit: 'Portrait: 7EVENIQS • CC BY 3.0 (Wikimedia Commons)',
     ),
     HipHopMemorial(
       id: 'mem-xxxtentacion-fl',
@@ -199,7 +238,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -80.1072,
       summary:
           'South Florida chart-topping artist Jahseh Dwayne Ricardo Onfroy (XXXTentacion) was fatally shot during a daytime armed robbery while exiting RIVA Motorsports on North Dixie Highway.',
-      sourceCitation: 'Broward County Sheriff’s Office & 17th Judicial Circuit Court Verdict (2023)',
+      sourceCitation:
+          'Broward County Sheriff’s Office & 17th Judicial Circuit Court Verdict (2023)',
+      artistPhotoAsset: 'assets/memorials/xxxtentacion.jpg',
+      artistPhotoCredit:
+          'Portrait: State of Florida • Public Domain (Wikimedia Commons)',
     ),
     HipHopMemorial(
       id: 'mem-mo3-dallas',
@@ -216,7 +259,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -96.8141,
       summary:
           'Dallas hip-hop vocalist Melvin Noble (MO3) was fatally shot in broad daylight on Interstate 35E near Clarendon Drive in Oak Cliff, Dallas.',
-      sourceCitation: 'Dallas Police Department & U.S. Attorney Northern District of Texas (2020–2024)',
+      sourceCitation:
+          'Dallas Police Department & U.S. Attorney Northern District of Texas (2020–2024)',
+      artistPhotoAsset: 'assets/memorials/mo3.jpg',
+      artistPhotoCredit:
+          'Portrait: Next Up Online • CC BY 3.0 (Wikimedia Commons)',
     ),
 
     // ─────────────────────────── EAST COAST ───────────────────────────
@@ -235,7 +282,10 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -73.9383,
       summary:
           'D.I.T.C. lyricist Lamont Coleman (Big L) was fatally shot on West 139th Street near Lenox Avenue in his native Harlem neighborhood, where a prominent memorial mural honors his influence on East Coast lyricism.',
-      sourceCitation: 'New York Police Dept. & New York Times Historical Archive (1999)',
+      sourceCitation:
+          'New York Police Dept. & New York Times Historical Archive (1999)',
+      artistPhotoAsset: 'assets/memorials/bigl.jpg',
+      artistPhotoCredit: 'Harlem Mural: edenpictures • CC BY 2.0 (Flickr)',
     ),
     HipHopMemorial(
       id: 'mem-jammasterjay-nyc',
@@ -252,7 +302,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -73.7554,
       summary:
           'Run-D.M.C. turntablist and Rock & Roll Hall of Fame pioneer Jason Mizell (Jam Master Jay) was fatally shot inside his 24/7 Recording Studio on Merrick Boulevard / Hollis Avenue in Queens.',
-      sourceCitation: 'U.S. Department of Justice Eastern District of New York (2020–2024)',
+      sourceCitation:
+          'U.S. Department of Justice Eastern District of New York (2020–2024)',
+      artistPhotoAsset: 'assets/memorials/jammasterjay.jpg',
+      artistPhotoCredit:
+          'Portrait: Jeff Pinilla • CC BY 3.0 (Wikimedia Commons)',
     ),
 
     // ──────────────────────────── MIDWEST ────────────────────────────
@@ -271,7 +325,11 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -82.9841,
       summary:
           'Detroit hip-hop architect and D12 co-founder DeShaun Dupree Holton (Proof) died following a shooting inside the CCC club on East 8 Mile Road, sparking citywide tributes across Detroit’s music community.',
-      sourceCitation: 'Detroit Police Department & Detroit Free Press Archives (2006)',
+      sourceCitation:
+          'Detroit Police Department & Detroit Free Press Archives (2006)',
+      artistPhotoAsset: 'assets/memorials/proof.jpg',
+      artistPhotoCredit:
+          'Portrait: Timothy M. Moore • CC BY 3.0 (Wikimedia Commons)',
     ),
     HipHopMemorial(
       id: 'mem-macdre-kc',
@@ -288,7 +346,10 @@ class CuratedMemorialRepository implements MemorialRepository {
       longitude: -94.5579,
       summary:
           'Vallejo, California hyphy movement pioneer Andre Hicks (Mac Dre) was fatally shot while riding in a van on U.S. Highway 71 in Kansas City following a concert performance.',
-      sourceCitation: 'Kansas City Police Department & San Francisco Chronicle Archives (2004)',
+      sourceCitation:
+          'Kansas City Police Department & San Francisco Chronicle Archives (2004)',
+      artistPhotoAsset: 'assets/memorials/macdre.jpg',
+      artistPhotoCredit: 'Memorial Mural: Tom Verre • CC BY 2.0 (Flickr)',
     ),
   ];
 

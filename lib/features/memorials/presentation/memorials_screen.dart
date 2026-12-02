@@ -324,6 +324,80 @@ class _MemorialCard extends StatelessWidget {
   final VoidCallback onOpenStreetView;
   final VoidCallback onOpen3d;
 
+  void _showArtistPhotoDialog(BuildContext context) {
+    final asset = memorial.artistPhotoAsset;
+    if (asset == null) return;
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext ctx) => Dialog(
+        backgroundColor: AppTheme.surfaceDark,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppTheme.borderSubtle),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                SizedBox(
+                  height: 280,
+                  child: Image.asset(asset, fit: BoxFit.cover),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        memorial.artistName,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        memorial.subtitle,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                      if (memorial.artistPhotoCredit.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Text(
+                          memorial.artistPhotoCredit,
+                          style: const TextStyle(
+                            color: AppTheme.accentCyan,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: const Text('Close'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final String? photoUrl = memorial.customPhotoUrl ??
@@ -345,9 +419,9 @@ class _MemorialCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Non-graphic public street landmark photo header
+          // Non-graphic public street landmark photo header + Artist Portrait
           SizedBox(
-            height: 172,
+            height: 186,
             width: double.infinity,
             child: Stack(
               fit: StackFit.expand,
@@ -386,8 +460,8 @@ class _MemorialCard extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: <Color>[
-                        Colors.black.withValues(alpha: 0.25),
-                        Colors.black.withValues(alpha: 0.82),
+                        Colors.black.withValues(alpha: 0.22),
+                        Colors.black.withValues(alpha: 0.86),
                       ],
                     ),
                   ),
@@ -444,31 +518,85 @@ class _MemorialCard extends StatelessWidget {
                   ),
                 ),
 
-                // Bottom Artist Name & City
+                // Bottom Artist Portrait + Name & City
                 Positioned(
-                  left: 14,
-                  right: 14,
+                  left: 12,
+                  right: 12,
                   bottom: 12,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
-                      Text(
-                        memorial.artistName,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                      if (memorial.artistPhotoAsset != null) ...<Widget>[
+                        GestureDetector(
+                          key: Key('memorial_portrait_${memorial.id}'),
+                          onTap: () => _showArtistPhotoDialog(context),
+                          child: Container(
+                            width: 76,
+                            height: 76,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: regionColor.withValues(alpha: 0.9),
+                                width: 2,
+                              ),
+                              boxShadow: <BoxShadow>[
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.asset(
+                              memorial.artistPhotoAsset!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (
+                                BuildContext context,
+                                Object error,
+                                StackTrace? stackTrace,
+                              ) =>
+                                  Container(
+                                color: AppTheme.surfaceElevated,
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  color: AppTheme.textSecondary,
+                                  size: 32,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${memorial.cityName}, ${memorial.stateCode} • ${memorial.landmarkName}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFFD5E1F2),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              memorial.artistName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 17.5,
+                                height: 1.15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${memorial.cityName}, ${memorial.stateCode} • ${memorial.landmarkName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFFD5E1F2),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -537,6 +665,16 @@ class _MemorialCard extends StatelessWidget {
                     fontSize: 10.5,
                   ),
                 ),
+                if (memorial.artistPhotoCredit.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 3),
+                  Text(
+                    '${memorial.artistPhotoCredit} • ${memorial.photoAttribution}',
+                    style: const TextStyle(
+                      color: Color(0xFF64758F),
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,

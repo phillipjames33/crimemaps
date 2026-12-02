@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:crime_maps/core/theme/app_theme.dart';
 import 'package:crime_maps/features/memorials/data/curated_memorial_repository.dart';
 import 'package:crime_maps/features/memorials/domain/memorial_model.dart';
@@ -23,6 +25,14 @@ void main() {
       final nipsey = await repo.fetchMemorials(searchQuery: 'Slauson');
       expect(nipsey, hasLength(1));
       expect(nipsey.first.artistName, contains('Nipsey Hussle'));
+
+      // Every memorial entry must bundle a verified legal free photo and credit
+      for (final memorial in all) {
+        expect(memorial.artistPhotoAsset, isNotNull);
+        expect(memorial.artistPhotoAsset, startsWith('assets/memorials/'));
+        expect(File(memorial.artistPhotoAsset!).existsSync(), isTrue);
+        expect(memorial.artistPhotoCredit.trim(), isNotEmpty);
+      }
     });
 
     testWidgets(
@@ -50,10 +60,31 @@ void main() {
           find.text('E Flamingo Rd & Koval Ln, Las Vegas, NV 89109'),
           findsOneWidget,
         );
+        expect(
+          find.byKey(const Key('memorial_portrait_mem-tupac-vegas')),
+          findsOneWidget,
+        );
 
-        // Tap View on Map on first card
+        // Tap portrait -> opens full artist photo + license credit dialog
+        await tester.tap(
+          find.byKey(const Key('memorial_portrait_mem-tupac-vegas')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Portrait: Public Domain • Wikimedia Commons'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+
+        // Scroll down slightly so action buttons are inside the 800x600 test viewport
         final jumpBtn = find.byKey(const Key('memorial_jump_map_mem-tupac-vegas'));
-        await tester.ensureVisible(jumpBtn);
+        await tester.scrollUntilVisible(
+          jumpBtn,
+          120,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pumpAndSettle();
         await tester.tap(jumpBtn);
         await tester.pumpAndSettle();
         expect(jumpedMemorial?.id, equals('mem-tupac-vegas'));
@@ -61,6 +92,7 @@ void main() {
         // Tap Pro-gated 3D button on Free tier -> triggers upgrade callback
         final btn3d = find.byKey(const Key('memorial_3d_btn_mem-tupac-vegas'));
         await tester.ensureVisible(btn3d);
+        await tester.pumpAndSettle();
         await tester.tap(btn3d);
         await tester.pumpAndSettle();
         expect(upgradeCalled, isTrue);

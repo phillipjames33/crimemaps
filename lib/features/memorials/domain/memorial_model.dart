@@ -36,6 +36,8 @@ abstract class HipHopMemorial with _$HipHopMemorial {
     required String summary,
     required String sourceCitation,
     String? customPhotoUrl,
+    String? artistPhotoAsset,
+    @Default('') String artistPhotoCredit,
     @Default('Google Street View / Public Landmark') String photoAttribution,
     @Default('Historical / Publicly Documented Cultural Landmark')
     String historicalLabel,

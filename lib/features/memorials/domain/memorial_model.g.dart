@@ -23,6 +23,8 @@ _HipHopMemorial _$HipHopMemorialFromJson(Map<String, dynamic> json) =>
       summary: json['summary'] as String,
       sourceCitation: json['sourceCitation'] as String,
       customPhotoUrl: json['customPhotoUrl'] as String?,
+      artistPhotoAsset: json['artistPhotoAsset'] as String?,
+      artistPhotoCredit: json['artistPhotoCredit'] as String? ?? '',
       photoAttribution:
           json['photoAttribution'] as String? ??
           'Google Street View / Public Landmark',
@@ -48,6 +50,8 @@ Map<String, dynamic> _$HipHopMemorialToJson(_HipHopMemorial instance) =>
       'summary': instance.summary,
       'sourceCitation': instance.sourceCitation,
       'customPhotoUrl': instance.customPhotoUrl,
+      'artistPhotoAsset': instance.artistPhotoAsset,
+      'artistPhotoCredit': instance.artistPhotoCredit,
       'photoAttribution': instance.photoAttribution,
       'historicalLabel': instance.historicalLabel,
     };

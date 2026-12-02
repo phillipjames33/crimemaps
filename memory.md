@@ -2,7 +2,7 @@
 
 > **Living Document:** Update this file whenever a feature, integration, verification step, or deployment milestone is completed, or when new work / blockers are identified. Never store API keys, tokens, or secrets in this file.
 
-- **Last Updated:** 2026-11-24
+- **Last Updated:** 2026-12-01
 - **GitHub Repository:** https://github.com/phillipjames33/crimemaps (`origin/main`)
 - **Default Branch:** `main`
 - **Google Cloud / Firebase Project:** `crimemaps-515702` (Project Number `864680228535`, Blaze Active)
@@ -83,6 +83,7 @@
   - Built production **Android Release APK** (`build/app/outputs/flutter-apk/app-release.apk`, `60.8 MB`) and **Flutter Web Release Bundle** (`build/web/`).
 - [x] **Coast-to-Coast Hip-Hop Memorials Tab & Cost Controls (`lib/features/memorials/`):**
   - Built prominent landing tab (**`Memorials`** as Branch 0 / `initialLocation: '/memorials'`) featuring **16 documented coast-to-coast hip-hop memorial locations** across West Coast, South, East Coast, and Midwest with non-graphic Street View landmark imagery, verified public addresses/intersections, neutral documentary summaries, source citations, region filters, search, and 1-tap **`View on Map`** (`MapController.jumpToLocation`) navigation.
+  - Bundled **16 verified commercial-safe free-licensed photographs** (`assets/memorials/*.jpg`, `578 KB` total, full license/source audit in `assets/memorials/ATTRIBUTION.md`) — 15 Wikimedia Commons / Flickr Public Domain, CC BY, CC BY-SA & Attribution artist portraits and official memorial murals plus a CC BY-SA 4.0 Exposition Park venue photo for Drakeo the Ruler — displayed as tappable framed portraits with visible on-card and full-dialog license attributions.
   - Implemented Google Maps Platform cost controls: kept native Android/iOS Maps SDK (\$0 unlimited) and external Street View links (\$0 free) open to all users, while gating **Photorealistic 3D Tiles Flyover** (`StreetView3dScreen`) to **Crime Maps Pro** subscribers on both `IncidentDetailSheet` and `MemorialsScreen` (with `PaywallScreen` feature comparison row).
 - [x] **Pre-Commit Verification Gate:** `build_runner` (0 errors), `flutter analyze --fatal-infos` (0 issues), `flutter test` (**42/42 passed**), `functions` build & Jest (**28/28 passed**), and Compliance/Secret/Architecture scans (**0 hardcoded secrets, 0 banned Apple 1.4.4 strings, 0 layer violations, 0 tracked secret files**).
 
