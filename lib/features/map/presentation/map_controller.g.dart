@@ -6,7 +6,7 @@ part of 'map_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$mapControllerHash() => r'659ae4b2f9453791c8749ed1c08028936e6a98be';
+String _$mapControllerHash() => r'1297e9724d894b8655db752fc797780b902b9207';
 
 /// Manages car-navigation map viewport state, scope switching (`area`/`city`/`state`),
 /// city quick-jump presets, search filtering, and overlay layer toggles.
