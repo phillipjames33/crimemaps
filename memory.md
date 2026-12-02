@@ -2,7 +2,7 @@
 
 > **Living Document:** Update this file whenever a feature, integration, verification step, or deployment milestone is completed, or when new work / blockers are identified. Never store API keys, tokens, or secrets in this file.
 
-- **Last Updated:** 2026-12-01
+- **Last Updated:** 2026-12-02
 - **GitHub Repository:** https://github.com/phillipjames33/crimemaps (`origin/main`)
 - **Default Branch:** `main`
 - **Google Cloud / Firebase Project:** `crimemaps-515702` (Project Number `864680228535`, Blaze Active)
@@ -69,7 +69,8 @@
 - [x] **GitHub Actions CI/CD Verification Pipeline (`.github/workflows/ci.yml`):** Automated 3-job workflow (`flutter-verify`, `functions-verify`, `compliance-and-security-scan`) enforcing the 4-Step Pre-Commit Verification Gate on every push and pull request to `main`.
 - [x] **Store Launch Assets & Submission Kit (`assets/store/` + `docs/STORE_LISTING_KIT.md`):**
   - Generated official **Google Play Feature Graphic (`1024x500`)** at `assets/store/feature_graphic_1024x500.png`.
-  - Captured and QA-verified **5 fresh live production dark-mode Android 16 phone screenshots (`1080x2400`)** across all 5 polished tabs (`assets/store/screenshots/01_hiphop_memorials.png`, `02_crime_map.png`, `03_geo_radio.png`, `04_camera_radar.png`, `05_pro_paywall.png`).
+  - Captured and QA-verified **5 fresh live production dark-mode Android 16 phone screenshots (`1080x2100`, 24-bit RGB PNG, aspect ratio `1.944 <= 2.0`, zero alpha)** across all 5 polished tabs (`assets/store/screenshots/01_hiphop_memorials.png`, `02_crime_map.png`, `03_geo_radio.png`, `04_camera_radar.png`, `05_pro_paywall.png`).
+  - Hardened Android & iOS store manifests: stripped unused `ACCESS_BACKGROUND_LOCATION` & `FOREGROUND_SERVICE_LOCATION` permissions (keeping `GeolocatorLocationService` bound without FGS type and `AudioService` `mediaPlayback` FGS + explicit `AD_ID`), and added Apple's mandatory `ios/Runner/PrivacyInfo.xcprivacy`, `ios/Runner/Runner.entitlements` (`aps-environment`), 50 Google `SKAdNetworkItems`, `ITSAppUsesNonExemptEncryption=false`, and iOS 15.0 alignment.
   - Fixed Android/iOS dark car-navigation map rendering (`_darkMapStyle`) across both Light and Dark OS themes and fixed Creator Portal narrow-screen audio button wrapping (`Wrap`).
   - Authored complete copy-paste **Google Play Console & Apple App Store Connect Submission Kit** (`docs/STORE_LISTING_KIT.md`) covering metadata, keywords, SKU tables, Data Safety / App Privacy matrices, and reviewer test steps.
 - [x] **Documentation & Store Review Materials:** Authored comprehensive `README.md`, `docs/APP_STORE_COMPLIANCE.md`, and `docs/STORE_LISTING_KIT.md` including live Hosting legal URLs.

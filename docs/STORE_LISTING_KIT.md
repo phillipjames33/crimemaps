@@ -104,7 +104,7 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 
 - **Google Play Hi-Res App Icon (`512 x 512`):** [assets/store/app_icon_512x512.png](../assets/store/app_icon_512x512.png) (plus Android `mipmap-*`, all 15 opaque iOS `AppIcon.appiconset` PNGs including `1024x1024`, and Web `icons/`)
 - **Google Play Feature Graphic (`1024 x 500`):** [assets/store/feature_graphic_1024x500.png](../assets/store/feature_graphic_1024x500.png) (also hosted as OpenGraph preview at `https://crimemaps-515702.web.app/og-card.png`)
-- **Live Android Phone Screenshots (`1080 x 2400`):** [assets/store/screenshots/](../assets/store/screenshots/)
+- **Live Android Phone Screenshots (`1080 x 2100`, 24-bit RGB PNG, ratio `1.94 <= 2.0`):** [assets/store/screenshots/](../assets/store/screenshots/)
 
 ---
 

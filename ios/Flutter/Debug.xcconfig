@@ -1,2 +1,8 @@
 #include "Generated.xcconfig"
+
+// Safe defaults so the app builds and launches without Secrets.xcconfig.
+// Secrets.xcconfig (gitignored, optional) overrides these.
+GOOGLE_MAPS_API_KEY =
+ADMOB_IOS_APP_ID = ca-app-pub-3940256099942544~1458002511
+
 #include? "Secrets.xcconfig"
