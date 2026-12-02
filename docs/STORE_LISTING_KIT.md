@@ -16,7 +16,7 @@ Use this copy-paste kit together with [APP_STORE_COMPLIANCE.md](./APP_STORE_COMP
 | **Privacy Policy URL** | Required | Required | `https://crimemaps-515702.web.app/privacy.html` |
 | **Terms of Service / EULA URL** | Recommended | Required (Subscriptions) | `https://crimemaps-515702.web.app/terms.html` |
 | **Account Deletion & Free Removal URL** | Required (Data Safety) | Recommended | `https://crimemaps-515702.web.app/removal.html` |
-| **Contact Email** | Required | Required | `phillipojames@gmail.com` |
+| **Contact Email** | Required | Required | `phillip@crimemapsai.com` |
 | **Bundle / Package ID** | `com.crimemaps.crime_maps` | `com.crimemaps.crimeMaps` | Matches Firebase & RevenueCat (`CrimeMapsAi`) |
 
 ### Apple App Store Keywords (97 / 100 chars)
