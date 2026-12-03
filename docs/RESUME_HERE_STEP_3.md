@@ -54,7 +54,12 @@
   - One-time product `boost_7d_city` → Purchase option `buy-default` (`$19.99`, **Active**)
   - One-time product `boost_30d_metro` → Purchase option `buy-default` (`$49.99`, **Active**)
 
-## Final Post-Internal-Test Items Before Public Production
-1. **RevenueCat Android Credentials & Base Plan Sync:** Upload your Google Play Service Account JSON to **RevenueCat → `CrimeMapsAi` (`proj3c8fa1e5`) → `Crime Maps Android` (`app4470811710`)** and verify `pro_monthly:monthly-base` and `pro_annual:annual-base` are attached to `pro_access` / `default` Offering.
-2. **Closed Testing (12 Testers × 14 Days):** Promote release `1.0.0 (1)` to **Closed testing - Alpha** (178 countries & feedback email already configured) and enroll 12 testers for 14 continuous days to unlock Google Play Production.
-3. **Production AdMob IDs:** Replace Google's test AdMob IDs in local `.env` (and iOS `Secrets.xcconfig`), bump `version: 1.0.0+2` in `pubspec.yaml`, and rebuild `app-release.aab` before Production launch.
+## Final Launch Status — Nearly 100% Complete!
+- [x] **Internal Testing (`1.0.0 (1)`): LIVE** — Opt-in link: `https://play.google.com/apps/internaltest/4699352920812930320`
+- [x] **Closed Testing - Alpha (`1.0.0 (1)`): SUBMITTED & IN REVIEW** (178 countries, **12 of 12** setup complete, zero errors) — Web opt-in link: `https://play.google.com/apps/testing/com.crimemaps.crime_maps`
+- [x] **All 5 Google Play SKUs Active & RevenueCat Base Plans Synced:** `pro_monthly:monthly-base`, `pro_annual:annual-base`, `boost_24h_zip`, `boost_7d_city`, `boost_30d_metro` linked to `pro_access` & `default` Offering in RevenueCat (`CrimeMapsAi`).
+- [x] **Live Production AdMob (`phillip@crimemapsai.com`) & Signed `1.0.0+2` AAB Ready:** Real Android & iOS AdMob apps + Banner units created, real `google_mobile_ads` `BannerAd` integrated, `https://crimemaps-515702.web.app/app-ads.txt` deployed, local `.env` & `ios/Flutter/Secrets.xcconfig` updated, and signed **`1.0.0 (2)`** `build/app/outputs/bundle/release/app-release.aab` (`54.0 MB`, zero test IDs) built & verified!
+
+## Only 2 Remaining Items
+1. **Google Cloud Service Account for RevenueCat Android Receipt Verification:** Sign into `console.cloud.google.com` (`crimemaps-515702`) in the open browser tab and tell Antigravity `"signed in to GCP"` so it can enable the 3 Play/PubSub APIs, create `revenuecat-play@crimemaps-515702.iam.gserviceaccount.com`, invite it in Play Console **Users and permissions**, and upload its JSON key directly to RevenueCat (`app4470811710`).
+2. **Closed Testing (12 Testers × 14 Days) + Upload `1.0.0 (2)` Live-AdMob AAB:** Share `https://play.google.com/apps/testing/com.crimemaps.crime_maps` with 12 testers for 14 continuous days once Closed Alpha review approves, and drop in the newly built `1.0.0 (2)` `app-release.aab` (with live production AdMob IDs) before promoting to public Production!

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Runtime environment configuration supplied via `--dart-define` or
 /// `--dart-define-from-file=.env`. Zero secrets are ever hardcoded.
 class AppEnv {
@@ -27,9 +29,47 @@ class AppEnv {
     'REVENUECAT_ANDROID_KEY',
   );
 
-  static const String admobBannerUnitId = String.fromEnvironment(
+  /// Shared/legacy AdMob banner unit id used when no platform-specific id is
+  /// supplied.
+  static const String admobBannerUnitIdFallback = String.fromEnvironment(
     'ADMOB_BANNER_UNIT_ID',
   );
+
+  static const String admobAndroidBannerUnitId = String.fromEnvironment(
+    'ADMOB_ANDROID_BANNER_UNIT_ID',
+  );
+
+  static const String admobIosBannerUnitId = String.fromEnvironment(
+    'ADMOB_IOS_BANNER_UNIT_ID',
+  );
+
+  /// Resolves the AdMob banner unit id for the current platform, preferring
+  /// `ADMOB_ANDROID_BANNER_UNIT_ID` / `ADMOB_IOS_BANNER_UNIT_ID` and falling
+  /// back to `ADMOB_BANNER_UNIT_ID`. Returns an empty string on Web, desktop,
+  /// or when no usable id is configured.
+  static String get admobBannerUnitId {
+    if (kIsWeb) return '';
+    final String platformId;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        platformId = admobAndroidBannerUnitId;
+      case TargetPlatform.iOS:
+        platformId = admobIosBannerUnitId;
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+        return '';
+    }
+    final String resolved =
+        _isUsableId(platformId) ? platformId : admobBannerUnitIdFallback;
+    return _isUsableId(resolved) ? resolved : '';
+  }
+
+  static bool get hasAdmobBannerUnitId => admobBannerUnitId.isNotEmpty;
+
+  static bool _isUsableId(String value) =>
+      value.isNotEmpty && !value.startsWith('your_');
 
   static const String firebaseApiKey = String.fromEnvironment(
     'FIREBASE_API_KEY',
