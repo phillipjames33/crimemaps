@@ -64,3 +64,21 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
 - **Neutral Documentary Content:** The **Hip-Hop Memorials** tab presents 16 publicly documented U.S. cultural history locations using neutral journalistic summaries, verified public intersections/addresses, non-graphic Google Street View landmark views, and public police/court/press citations.
 - **Commercial-Safe Free-Licensed Photos & Visible Attribution:** All 16 bundled images in `assets/memorials/` are verified Public Domain, CC BY, CC BY-SA, or Wikimedia Attribution photographs (zero copyrighted press agency photos, zero Wikipedia non-free fair use, zero Non-Commercial `NC` licenses). Every card displays visible creator and license attribution on-screen and inside the tap-to-view portrait dialog, backed by the full source registry in [assets/memorials/ATTRIBUTION.md](../assets/memorials/ATTRIBUTION.md).
 - **Official Open-Data Arrest & Warrant Sources:** Public booking and warrant entries come strictly from official open municipal/county/international government feeds (Chicago PD, San Francisco PD, Dallas PD Socrata open data, Detroit PD & Memphis PD ArcGIS open data, Miami-Dade County Corrections ArcGIS FeatureServer, and INTERPOL Public Red Notices API) — never unauthorized web scraping.
+
+---
+
+## 8. Google Play Misleading Claims Policy — Non-Government Disclaimer & Official Source Links
+
+- **Prominent Non-Government Disclaimer:** Crime Maps is an independent private application and is **not affiliated with, endorsed by, or representing any government entity, police department, or law enforcement agency**. This disclaimer is displayed prominently at the top of:
+  1. The Google Play Store **Default store listing → Full description** (resubmitted cleanly under Submission #2).
+  2. The in-app upper-left **`☰` Navigation Drawer** footer and interactive **"Data Sources & Disclaimer"** dialog (`ComplianceConstants.nonGovernmentDisclaimer` + `ComplianceConstants.officialDataSources`).
+  3. The live public web portal (`https://crimemaps-515702.web.app/`).
+- **Direct Official Source URLs Listed Across Store, App & Web:**
+  - Chicago Police Department Open Data: `https://data.cityofchicago.org/`
+  - San Francisco Police Department Open Data: `https://data.sfgov.org/`
+  - Dallas Police Department Open Data: `https://www.dallasopendata.com/`
+  - Detroit Police Department Open Data: `https://data.detroitmi.gov/`
+  - Memphis Police Department Open Data: `https://data.memphistn.gov/`
+  - Miami-Dade County Open Data Hub: `https://gis-mdc.opendata.arcgis.com/`
+  - INTERPOL Public Red Notices: `https://www.interpol.int/`
+  - OpenStreetMap Civic Infrastructure Data: `https://www.openstreetmap.org/`

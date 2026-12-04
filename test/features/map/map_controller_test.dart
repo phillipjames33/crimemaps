@@ -33,7 +33,7 @@ void main() {
 
       notifier.setScope(MapScope.area);
       expect(container.read(mapControllerProvider).scope, equals(MapScope.area));
-      expect(container.read(mapControllerProvider).zoom, equals(13.5));
+      expect(container.read(mapControllerProvider).zoom, equals(12.6));
       expect(container.read(mapControllerProvider).tilt, equals(45.0));
     });
 
@@ -113,9 +113,26 @@ void main() {
       notifier.toggleIncidentsLayer();
       expect(container.read(mapControllerProvider).showIncidentsLayer, isFalse);
 
+      expect(container.read(mapControllerProvider).showMemorialsLayer, isTrue);
+      notifier.toggleMemorialsLayer();
+      expect(container.read(mapControllerProvider).showMemorialsLayer, isFalse);
+
+      expect(container.read(mapControllerProvider).showMugshotsOnly, isFalse);
+      notifier.toggleMugshotsOnly();
+      expect(container.read(mapControllerProvider).showMugshotsOnly, isTrue);
+
+      expect(container.read(mapControllerProvider).showSavedOnly, isFalse);
+      notifier.toggleSavedOnly();
+      expect(container.read(mapControllerProvider).showSavedOnly, isTrue);
+
       expect(container.read(mapControllerProvider).carFollowMode, isTrue);
       notifier.toggleCarFollowMode();
       expect(container.read(mapControllerProvider).carFollowMode, isFalse);
+      expect(container.read(mapControllerProvider).tilt, equals(0.0));
+
+      notifier.toggleTilt3d();
+      expect(container.read(mapControllerProvider).tilt, equals(45.0));
+      notifier.toggleTilt3d();
       expect(container.read(mapControllerProvider).tilt, equals(0.0));
     });
 
@@ -151,10 +168,14 @@ void main() {
         isTrue,
       );
 
+      notifier.toggleMugshotsOnly();
+      notifier.toggleSavedOnly();
       notifier.clearIncidentFilters();
       final reset = container.read(mapControllerProvider);
       expect(reset.selectedCategory, isNull);
       expect(reset.highSeverityOnly, isFalse);
+      expect(reset.showMugshotsOnly, isFalse);
+      expect(reset.showSavedOnly, isFalse);
       expect(reset.searchQuery, isEmpty);
     });
   });

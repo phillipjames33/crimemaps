@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_env.dart';
+import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_sheet.dart';
 import '../../map/presentation/widgets/street_view_3d_screen.dart';
@@ -118,6 +119,7 @@ class _MemorialsScreenState extends ConsumerState<MemorialsScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.bgDark,
+      drawer: const CrimeMapsNavDrawer(),
       appBar: AppBar(
         backgroundColor: AppTheme.bgDark,
         title: const Column(

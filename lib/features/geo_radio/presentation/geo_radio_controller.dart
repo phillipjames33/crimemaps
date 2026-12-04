@@ -70,6 +70,7 @@ class GeoRadioState {
     this.position = Duration.zero,
     this.duration = Duration.zero,
     this.isPlaying = false,
+    this.hasUserStartedPlayback = false,
     this.likedTrackIds = const <String>{},
     this.isLoading = false,
   });
@@ -84,6 +85,10 @@ class GeoRadioState {
   final Duration position;
   final Duration duration;
   final bool isPlaying;
+
+  /// Becomes `true` once the user explicitly starts playback or picks a track,
+  /// allowing the shell mini-player to remain hidden on initial map launch.
+  final bool hasUserStartedPlayback;
   final Set<String> likedTrackIds;
   final bool isLoading;
 
@@ -100,6 +105,7 @@ class GeoRadioState {
     Duration? position,
     Duration? duration,
     bool? isPlaying,
+    bool? hasUserStartedPlayback,
     Set<String>? likedTrackIds,
     bool? isLoading,
   }) {
@@ -113,6 +119,8 @@ class GeoRadioState {
       position: position ?? this.position,
       duration: duration ?? this.duration,
       isPlaying: isPlaying ?? this.isPlaying,
+      hasUserStartedPlayback:
+          hasUserStartedPlayback ?? this.hasUserStartedPlayback,
       likedTrackIds: likedTrackIds ?? this.likedTrackIds,
       isLoading: isLoading ?? this.isLoading,
     );
@@ -248,6 +256,7 @@ class GeoRadioController extends _$GeoRadioController {
       position: Duration.zero,
       duration: Duration(seconds: track.durationSec),
       isPlaying: true,
+      hasUserStartedPlayback: true,
     );
     await _audio.playTrack(track);
     unawaited(_repository.incrementPlayCount(track.id));
@@ -263,7 +272,10 @@ class GeoRadioController extends _$GeoRadioController {
       state = state.copyWith(isPlaying: false);
       await _audio.pause();
     } else {
-      state = state.copyWith(isPlaying: true);
+      state = state.copyWith(
+        isPlaying: true,
+        hasUserStartedPlayback: true,
+      );
       await _audio.resume();
     }
   }

@@ -1,0 +1,723 @@
+import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/config/app_env.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../map/presentation/widgets/street_view_3d_screen.dart';
+import '../../../monetization/presentation/monetization_controller.dart';
+import '../../../monetization/presentation/paywall_screen.dart';
+import '../../domain/memorial_model.dart';
+
+/// Dark modal bottom sheet displayed when tapping a Hip-Hop Memorial portrait
+/// pin on the live map.
+///
+/// Presents the verified public Street View landmark header, tappable artist
+/// portrait with full license attribution dialog, verified public address with
+/// one-tap clipboard copy, neutral documentary summary, source citation, and
+/// Street View / Pro 3D Flyover launchers.
+class MemorialDetailSheet extends ConsumerWidget {
+  const MemorialDetailSheet({
+    super.key,
+    required this.memorial,
+    this.onUpgradeToPro,
+    this.scrollController,
+  });
+
+  final HipHopMemorial memorial;
+  final VoidCallback? onUpgradeToPro;
+  final ScrollController? scrollController;
+
+  static Future<void> show(
+    BuildContext context, {
+    required HipHopMemorial memorial,
+    VoidCallback? onUpgradeToPro,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext sheetContext) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.74,
+          minChildSize: 0.44,
+          maxChildSize: 0.94,
+          expand: false,
+          builder: (BuildContext context, ScrollController scrollController) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: AppTheme.surfaceDark,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border(
+                  top: BorderSide(color: AppTheme.borderSubtle),
+                ),
+              ),
+              child: MemorialDetailSheet(
+                memorial: memorial,
+                onUpgradeToPro: onUpgradeToPro,
+                scrollController: scrollController,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  String _regionLabel(MemorialRegion region) {
+    switch (region) {
+      case MemorialRegion.westCoast:
+        return 'West Coast';
+      case MemorialRegion.south:
+        return 'South';
+      case MemorialRegion.eastCoast:
+        return 'East Coast';
+      case MemorialRegion.midwest:
+        return 'Midwest';
+    }
+  }
+
+  Color _regionColor(MemorialRegion region) {
+    switch (region) {
+      case MemorialRegion.westCoast:
+        return AppTheme.accentAmber;
+      case MemorialRegion.south:
+        return AppTheme.accentCrimson;
+      case MemorialRegion.eastCoast:
+        return AppTheme.accentCyan;
+      case MemorialRegion.midwest:
+        return AppTheme.accentPurple;
+    }
+  }
+
+  Future<void> _openExternalStreetView(BuildContext context) async {
+    final uri = Uri.parse(
+      'https://www.google.com/maps/@?api=1&map_action=pano'
+      '&viewpoint=${memorial.latitude},${memorial.longitude}',
+    );
+    final launched = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to launch interactive Street View.'),
+        ),
+      );
+    }
+  }
+
+  void _open3dOrPaywall(BuildContext context, bool isPro) {
+    if (!isPro) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 2),
+          content: Text(
+            '3D Photorealistic Flyover is included with Crime Maps Pro.',
+          ),
+        ),
+      );
+      if (onUpgradeToPro != null) {
+        onUpgradeToPro!();
+      } else {
+        unawaited(
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (BuildContext routeContext) => const PaywallScreen(),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext routeContext) => StreetView3dScreen(
+            latitude: memorial.latitude,
+            longitude: memorial.longitude,
+            label: '${memorial.artistName} • ${memorial.address}',
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showArtistPhotoDialog(BuildContext context) {
+    final asset = memorial.artistPhotoAsset;
+    if (asset == null || asset.trim().isEmpty) return;
+
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (BuildContext ctx) => Dialog(
+          backgroundColor: AppTheme.surfaceDark,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: AppTheme.borderSubtle),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  SizedBox(
+                    height: 280,
+                    child: Image.asset(
+                      asset,
+                      fit: BoxFit.cover,
+                      errorBuilder: (
+                        BuildContext context,
+                        Object error,
+                        StackTrace? stackTrace,
+                      ) =>
+                          Container(
+                        color: AppTheme.surfaceElevated,
+                        child: const Center(
+                          child: Icon(
+                            Icons.person_rounded,
+                            size: 56,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          memorial.artistName,
+                          style: const TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          memorial.subtitle,
+                          style: const TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                        if (memorial.artistPhotoCredit.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 8),
+                          Text(
+                            memorial.artistPhotoCredit,
+                            style: const TextStyle(
+                              color: AppTheme.accentCyan,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: const Text('Close'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final regionColor = _regionColor(memorial.region);
+    final regionLabel = _regionLabel(memorial.region);
+    final isPro = ref.watch(
+      monetizationControllerProvider.select(
+        (asyncState) => asyncState.valueOrNull?.isPro ?? false,
+      ),
+    );
+
+    final String? streetViewUrl = memorial.customPhotoUrl ??
+        AppEnv.buildStreetViewUrl(
+          latitude: memorial.latitude,
+          longitude: memorial.longitude,
+          width: 720,
+          height: 320,
+        );
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        controller: scrollController,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.borderSubtle,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Street View landmark header + tappable artist portrait
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                height: 204,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    if (streetViewUrl != null)
+                      kIsWeb
+                          ? Image.network(
+                              streetViewUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (
+                                BuildContext context,
+                                Object error,
+                                StackTrace? stackTrace,
+                              ) =>
+                                  _LandmarkFallbackHeader(memorial: memorial),
+                            )
+                          : CachedNetworkImage(
+                              imageUrl: streetViewUrl,
+                              fit: BoxFit.cover,
+                              placeholder: (BuildContext context, String url) =>
+                                  _LandmarkFallbackHeader(memorial: memorial),
+                              errorWidget: (
+                                BuildContext context,
+                                String url,
+                                Object error,
+                              ) =>
+                                  _LandmarkFallbackHeader(memorial: memorial),
+                            )
+                    else
+                      _LandmarkFallbackHeader(memorial: memorial),
+
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[
+                            Colors.black.withValues(alpha: 0.25),
+                            Colors.black.withValues(alpha: 0.88),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Region + date pills
+                    Positioned(
+                      top: 10,
+                      left: 12,
+                      right: 12,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: regionColor.withValues(alpha: 0.24),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: regionColor),
+                            ),
+                            child: Text(
+                              regionLabel.toUpperCase(),
+                              style: TextStyle(
+                                color: regionColor,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.68),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppTheme.borderSubtle),
+                            ),
+                            child: Text(
+                              memorial.dateLabel,
+                              style: const TextStyle(
+                                color: AppTheme.textPrimary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Bottom large tappable portrait + artist identity
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 12,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: <Widget>[
+                          if (memorial.artistPhotoAsset != null) ...<Widget>[
+                            GestureDetector(
+                              key: Key('memorial_sheet_portrait_${memorial.id}'),
+                              onTap: () => _showArtistPhotoDialog(context),
+                              child: Stack(
+                                children: <Widget>[
+                                  Container(
+                                    width: 84,
+                                    height: 84,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: regionColor.withValues(
+                                          alpha: 0.95,
+                                        ),
+                                        width: 2.2,
+                                      ),
+                                      boxShadow: <BoxShadow>[
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.65,
+                                          ),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: Image.asset(
+                                      memorial.artistPhotoAsset!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (
+                                        BuildContext context,
+                                        Object error,
+                                        StackTrace? stackTrace,
+                                      ) =>
+                                          Container(
+                                        color: AppTheme.surfaceElevated,
+                                        child: const Icon(
+                                          Icons.person_rounded,
+                                          color: AppTheme.textSecondary,
+                                          size: 34,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: 4,
+                                    bottom: 4,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.72,
+                                        ),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.zoom_in_rounded,
+                                        size: 13,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                          ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Text(
+                                  memorial.artistName,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 19,
+                                    height: 1.15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  memorial.subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFFD5E1F2),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${memorial.cityName}, ${memorial.stateCode} • ${memorial.landmarkName}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppTheme.textSecondary,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Verified public address pill + 1-tap Copy Address
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceElevated,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderSubtle),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 17,
+                    color: AppTheme.accentCyan,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      memorial.address,
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    key: Key('memorial_sheet_copy_addr_${memorial.id}'),
+                    onPressed: () {
+                      unawaited(
+                        Clipboard.setData(
+                          ClipboardData(
+                            text: '${memorial.artistName} — ${memorial.address}',
+                          ),
+                        ),
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          duration: const Duration(seconds: 2),
+                          content: Text('Copied address: ${memorial.address}'),
+                        ),
+                      );
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.accentCyan,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 14),
+                    label: const Text(
+                      'Copy',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Neutral documentary summary
+            Text(
+              memorial.summary,
+              style: const TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 13.5,
+                height: 1.48,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Historical label + source citation + visible photo license credit
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFF101724),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderSubtle),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '${memorial.historicalLabel} • Source: ${memorial.sourceCitation}',
+                    style: const TextStyle(
+                      color: Color(0xFF94A3B8),
+                      fontSize: 11,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    memorial.artistPhotoCredit.isNotEmpty
+                        ? '${memorial.artistPhotoCredit} • ${memorial.photoAttribution}'
+                        : memorial.photoAttribution,
+                    style: const TextStyle(
+                      color: AppTheme.accentCyan,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Action buttons: free Street View + Pro-gated 3D Flyover
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: Key('memorial_sheet_street_view_${memorial.id}'),
+                    onPressed: () => _openExternalStreetView(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.textPrimary,
+                      side: const BorderSide(color: AppTheme.borderSubtle),
+                      minimumSize: const Size(0, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.streetview_rounded, size: 18),
+                    label: const Text(
+                      'Street View',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    key: Key('memorial_sheet_3d_${memorial.id}'),
+                    onPressed: () => _open3dOrPaywall(context, isPro),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isPro
+                          ? AppTheme.accentEmerald
+                          : AppTheme.accentAmber,
+                      foregroundColor: const Color(0xFF06131F),
+                      minimumSize: const Size(0, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: Icon(
+                      isPro ? Icons.view_in_ar_rounded : Icons.lock_outline,
+                      size: 18,
+                    ),
+                    label: Text(
+                      isPro ? '3D Flyover' : '3D • PRO',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LandmarkFallbackHeader extends StatelessWidget {
+  const _LandmarkFallbackHeader({required this.memorial});
+
+  final HipHopMemorial memorial;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF132238), Color(0xFF0B0F17)],
+        ),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            const Icon(
+              Icons.location_city_rounded,
+              size: 36,
+              color: AppTheme.accentCyan,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${memorial.latitude.toStringAsFixed(4)}, ${memorial.longitude.toStringAsFixed(4)}',
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

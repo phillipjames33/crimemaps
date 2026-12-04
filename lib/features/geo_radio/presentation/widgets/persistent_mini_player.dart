@@ -14,16 +14,24 @@ class PersistentMiniPlayer extends ConsumerWidget {
   const PersistentMiniPlayer({
     super.key,
     this.onReportDmca,
+    this.hideWhenIdle = false,
   });
 
   final void Function(IndieTrack track)? onReportDmca;
 
+  /// When true, renders nothing until the user explicitly selects or plays a
+  /// track (`currentTrack != null`), keeping the initial map screen clean.
+  final bool hideWhenIdle;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final track = ref.watch(
-      geoRadioControllerProvider.select(
-        (s) => s.currentTrack ?? (s.queue.isNotEmpty ? s.queue.first : null),
-      ),
+      geoRadioControllerProvider.select((s) {
+        if (hideWhenIdle && !s.hasUserStartedPlayback && !s.isPlaying) {
+          return null;
+        }
+        return s.currentTrack ?? (s.queue.isNotEmpty ? s.queue.first : null);
+      }),
     );
     final isPlaying = ref.watch(
       geoRadioControllerProvider.select((s) => s.isPlaying),

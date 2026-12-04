@@ -1,38 +1,47 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/geo/location_service.dart';
 import '../../../core/mock/seed_data.dart';
+import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../camera_radar/domain/camera_model.dart';
 import '../../camera_radar/presentation/camera_map_providers.dart';
 import '../../incidents/domain/incident_model.dart';
-import '../../incidents/domain/incident_repository.dart';
 import '../../incidents/presentation/incident_providers.dart';
 import '../../incidents/presentation/saved_incidents_controller.dart';
 import '../../incidents/presentation/widgets/incident_detail_sheet.dart';
+import '../../memorials/data/curated_memorial_repository.dart';
+import '../../memorials/domain/memorial_model.dart';
+import '../../memorials/presentation/widgets/memorial_detail_sheet.dart';
 import '../../territories/domain/territory_model.dart';
 import '../../territories/presentation/territory_providers.dart';
 import '../../territories/presentation/widgets/territory_context_sheet.dart';
 import '../data/map_style_loader.dart';
 import '../domain/map_viewport_state.dart';
 import 'map_controller.dart';
-import 'widgets/map_layer_controls.dart';
+import 'map_marker_icon_service.dart';
 import 'widgets/scope_toggle_bar.dart';
 
-/// Full-screen dark-mode car-navigation Google Map with:
-/// - Zoom-aware incident clustering & color-coded severity markers
-/// - Translucent Historical Territory polygon overlays (tap-to-inspect)
-/// - Public Camera Transparency markers (ALPR / Traffic / Red-Light only)
-/// - Anonymized Neighborhood Residential Density circles (never exact house pins)
-/// - Bottom incident peek carousel for quick inspection across devices/emulators
+/// All 16 coast-to-coast Hip-Hop Memorials for direct portrait-pin rendering
+/// on the live crime map (independent of the Memorials screen's region filter).
+final FutureProvider<List<HipHopMemorial>> _allMapMemorialsProvider =
+    FutureProvider<List<HipHopMemorial>>((Ref ref) {
+  return ref.watch(memorialRepositoryProvider).fetchMemorials();
+});
+
+/// Full-screen dark-mode car-navigation Google Map:
+/// - Hip-Hop Memorial artist portrait pins (tapping opens [MemorialDetailSheet])
+/// - Offender mugshot photo pins & custom severity incident badge pins
+///   (tapping opens [IncidentDetailSheet])
+/// - Civic transparency public camera pins (ALPR / Traffic / Red-Light)
+/// - Translucent Historical Territory polygon overlays & anonymized density cells
+/// - Single minimalist floating top search bar with upper-left `☰` menu drawer
+///   and expandable Filter Control Panel (zero bottom carousel / floating layer clutter)
 class CrimeMapScreen extends ConsumerStatefulWidget {
   const CrimeMapScreen({
     super.key,
@@ -40,28 +49,38 @@ class CrimeMapScreen extends ConsumerStatefulWidget {
     this.densityCells,
     this.topBanner,
     this.onRequestOffenderRemoval,
+    this.onUpgradeToPro,
+    this.markerIconService,
   });
 
   final List<PublicCamera>? cameras;
   final List<ResidentialDensityCell>? densityCells;
   final Widget? topBanner;
   final void Function(Incident incident)? onRequestOffenderRemoval;
+  final VoidCallback? onUpgradeToPro;
+  final MapMarkerIconService? markerIconService;
 
   @override
   ConsumerState<CrimeMapScreen> createState() => _CrimeMapScreenState();
 }
 
 class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
   GoogleMapController? _mapController;
   String? _darkMapStyle;
-  double _renderedZoom = 13.5;
+  double _renderedZoom = 12.6;
   bool _isUpdatingFromGesture = false;
-  bool _showSavedOnly = false;
-  bool _showMugshotsOnly = false;
+
+  late final MapMarkerIconService _iconService;
+  final Map<String, BitmapDescriptor> _iconDescriptors =
+      <String, BitmapDescriptor>{};
+  final Set<String> _pendingIconKeys = <String>{};
 
   @override
   void initState() {
     super.initState();
+    _iconService = widget.markerIconService ?? MapMarkerIconService.instance;
     unawaited(_loadMapStyle());
   }
 
@@ -78,6 +97,33 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     _mapController?.dispose();
     _mapController = null;
     super.dispose();
+  }
+
+  /// Resolves a custom marker bitmap icon asynchronously and triggers a
+  /// rebuild once ready, returning a clean immediate fallback in the meantime.
+  BitmapDescriptor _resolveIcon({
+    required String cacheKey,
+    required Future<BitmapDescriptor> Function() loader,
+    required BitmapDescriptor fallback,
+  }) {
+    final cached = _iconDescriptors[cacheKey];
+    if (cached != null) return cached;
+
+    if (!_pendingIconKeys.contains(cacheKey)) {
+      _pendingIconKeys.add(cacheKey);
+      unawaited(
+        loader().then((BitmapDescriptor descriptor) {
+          _pendingIconKeys.remove(cacheKey);
+          if (!mounted) return;
+          setState(() {
+            _iconDescriptors[cacheKey] = descriptor;
+          });
+        }).catchError((Object _) {
+          _pendingIconKeys.remove(cacheKey);
+        }),
+      );
+    }
+    return fallback;
   }
 
   Future<void> _animateCameraToState(MapViewportState viewport) async {
@@ -112,7 +158,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           CameraPosition(
             target: LatLng(latitude, longitude),
             zoom: zoom ?? math.max(_renderedZoom, 14.5),
-            tilt: ref.read(mapControllerProvider).carFollowMode ? 45.0 : 0.0,
+            tilt: ref.read(mapControllerProvider).tilt,
           ),
         ),
       );
@@ -138,6 +184,23 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     );
   }
 
+  void _openMemorialSheet(HipHopMemorial memorial) {
+    unawaited(
+      _focusCoordinate(
+        memorial.latitude,
+        memorial.longitude,
+        zoom: 15.2,
+      ),
+    );
+    unawaited(
+      MemorialDetailSheet.show(
+        context,
+        memorial: memorial,
+        onUpgradeToPro: widget.onUpgradeToPro,
+      ),
+    );
+  }
+
   void _openTerritorySheet(Territory territory) {
     unawaited(
       TerritoryContextSheet.show(
@@ -147,9 +210,87 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     );
   }
 
+  bool _hasMugshotPhoto(Incident incident) {
+    final offender = incident.allegedOffender;
+    return offender != null &&
+        !offender.redacted &&
+        (offender.bookingPhotoUrl ?? '').trim().isNotEmpty;
+  }
+
+  String _artistInitials(String artistName) {
+    final parts = artistName
+        .replaceAll('"', '')
+        .replaceAll("'", '')
+        .split(RegExp(r'\s+'))
+        .where((String p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'HM';
+    if (parts.length == 1) {
+      return parts.first
+          .substring(0, math.min(2, parts.first.length))
+          .toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  Color _memorialRingColor(MemorialRegion region) {
+    switch (region) {
+      case MemorialRegion.westCoast:
+        return AppTheme.accentAmber;
+      case MemorialRegion.south:
+        return AppTheme.accentCrimson;
+      case MemorialRegion.eastCoast:
+        return AppTheme.accentCyan;
+      case MemorialRegion.midwest:
+        return AppTheme.accentPurple;
+    }
+  }
+
+  Color _incidentRingColor(Incident incident) {
+    if (incident.severity == IncidentSeverity.critical) {
+      return AppTheme.accentCrimson;
+    }
+    switch (incident.category) {
+      case IncidentCategory.violent:
+        return AppTheme.accentCrimson;
+      case IncidentCategory.property:
+        return AppTheme.accentAmber;
+      case IncidentCategory.trafficDui:
+        return AppTheme.accentCyan;
+      case IncidentCategory.other:
+        return AppTheme.accentPurple;
+    }
+  }
+
+  IconData _incidentGlyph(IncidentCategory category) {
+    switch (category) {
+      case IncidentCategory.violent:
+        return Icons.warning_amber_rounded;
+      case IncidentCategory.property:
+        return Icons.home_outlined;
+      case IncidentCategory.trafficDui:
+        return Icons.directions_car_rounded;
+      case IncidentCategory.other:
+        return Icons.info_outline_rounded;
+    }
+  }
+
+  Color _cameraRingColor(PublicCameraType type) {
+    switch (type) {
+      case PublicCameraType.alprFlock:
+        return AppTheme.accentCyan;
+      case PublicCameraType.traffic:
+        return AppTheme.accentEmerald;
+      case PublicCameraType.redLight:
+        return AppTheme.accentAmber;
+    }
+  }
+
   Set<Marker> _buildMarkers({
+    required List<HipHopMemorial> memorials,
     required List<Incident> incidents,
     required List<PublicCamera> cameras,
+    required bool showMemorials,
     required bool showIncidents,
     required bool showCameras,
   }) {
@@ -161,13 +302,21 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
 
     if (showCameras && cameras.isNotEmpty) {
       for (final camera in cameras) {
+        final ringColor = _cameraRingColor(camera.type);
+        final icon = _resolveIcon(
+          cacheKey: 'cam_${camera.type.name}',
+          loader: () => _iconService.buildCameraPin(ringColor: ringColor),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            _cameraMarkerHue(camera.type),
+          ),
+        );
         markers.add(
           Marker(
             markerId: MarkerId('cam_${camera.id}'),
             position: LatLng(camera.latitude, camera.longitude),
-            icon: BitmapDescriptor.defaultMarkerWithHue(
-              _cameraMarkerHue(camera.type),
-            ),
+            anchor: const Offset(0.5, 0.5),
+            zIndexInt: 1,
+            icon: icon,
             infoWindow: InfoWindow(
               title: _cameraTypeLabel(camera.type),
               snippet: camera.operatorName,
@@ -177,17 +326,50 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       }
     }
 
+    if (showMemorials && memorials.isNotEmpty) {
+      for (final memorial in memorials) {
+        final ringColor = _memorialRingColor(memorial.region);
+        final icon = _resolveIcon(
+          cacheKey: 'mem_${memorial.id}',
+          loader: () => _iconService.buildMemorialPin(
+            memorialId: memorial.id,
+            assetPath: memorial.artistPhotoAsset,
+            ringColor: ringColor,
+            artistInitials: _artistInitials(memorial.artistName),
+          ),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueYellow,
+          ),
+        );
+        markers.add(
+          Marker(
+            markerId: MarkerId('mem_${memorial.id}'),
+            position: LatLng(memorial.latitude, memorial.longitude),
+            anchor: const Offset(0.5, 1.0),
+            zIndexInt: 4,
+            icon: icon,
+            infoWindow: InfoWindow(
+              title: memorial.artistName,
+              snippet: '${memorial.landmarkName} • ${memorial.cityName}',
+              onTap: () => _openMemorialSheet(memorial),
+            ),
+            onTap: () => _openMemorialSheet(memorial),
+          ),
+        );
+      }
+    }
+
     return markers;
   }
 
   Set<Marker> _buildZoomClusteredIncidentMarkers(List<Incident> incidents) {
-    // At neighborhood street zoom, show every incident individually.
-    if (_renderedZoom >= 12.2 || incidents.length <= 1) {
+    // At neighborhood/city zoom, render every incident & mugshot pin cleanly.
+    if (_renderedZoom >= 11.4 || incidents.length <= 1) {
       return incidents.map(_buildSingleIncidentMarker).toSet();
     }
 
-    // Zoom-bucket spatial clustering for city/state zoom levels.
-    final zoomDelta = (12.0 - _renderedZoom).clamp(0.0, 6.0);
+    // Zoom-bucket spatial clustering for wide state zoom levels.
+    final zoomDelta = (11.4 - _renderedZoom).clamp(0.0, 6.0);
     final gridDegrees = 0.05 * math.pow(2.0, zoomDelta * 0.85);
     final buckets = <String, List<Incident>>{};
 
@@ -206,20 +388,33 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       } else {
         double sumLat = 0.0;
         double sumLng = 0.0;
+        bool hasPhoto = false;
         for (final item in group) {
           sumLat += item.geo.latitude;
           sumLng += item.geo.longitude;
+          if (_hasMugshotPhoto(item)) hasPhoto = true;
         }
         final avgLat = sumLat / group.length;
         final avgLng = sumLng / group.length;
+
+        final icon = _resolveIcon(
+          cacheKey: 'cluster_${group.length}_$hasPhoto',
+          loader: () => _iconService.buildClusterPin(
+            count: group.length,
+            hasPhoto: hasPhoto,
+          ),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueRose,
+          ),
+        );
 
         result.add(
           Marker(
             markerId: MarkerId('cluster_${entry.key}'),
             position: LatLng(avgLat, avgLng),
-            icon: BitmapDescriptor.defaultMarkerWithHue(
-              BitmapDescriptor.hueRose,
-            ),
+            anchor: const Offset(0.5, 0.5),
+            zIndexInt: 2,
+            icon: icon,
             infoWindow: InfoWindow(
               title: '${group.length} Incidents in Sector',
               snippet: 'Tap to zoom into street level',
@@ -236,12 +431,47 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
   }
 
   Marker _buildSingleIncidentMarker(Incident incident) {
+    final ringColor = _incidentRingColor(incident);
+    final hasPhoto = _hasMugshotPhoto(incident);
+    final hasBooking =
+        incident.allegedOffender != null && !incident.allegedOffender!.redacted;
+
+    final BitmapDescriptor icon;
+    if (hasPhoto) {
+      final photoUrl = incident.allegedOffender!.bookingPhotoUrl!.trim();
+      icon = _resolveIcon(
+        cacheKey: 'mug_${incident.id}_$photoUrl',
+        loader: () => _iconService.buildMugshotPin(
+          incidentId: incident.id,
+          photoUrl: photoUrl,
+          ringColor: ringColor,
+        ),
+        fallback: BitmapDescriptor.defaultMarkerWithHue(
+          _incidentMarkerHue(incident.category),
+        ),
+      );
+    } else {
+      final glyph = _incidentGlyph(incident.category);
+      icon = _resolveIcon(
+        cacheKey:
+            'badge_${incident.category.name}_${incident.severity.name}_$hasBooking',
+        loader: () => _iconService.buildIncidentBadgePin(
+          ringColor: ringColor,
+          glyph: glyph,
+          hasBooking: hasBooking,
+        ),
+        fallback: BitmapDescriptor.defaultMarkerWithHue(
+          _incidentMarkerHue(incident.category),
+        ),
+      );
+    }
+
     return Marker(
       markerId: MarkerId('inc_${incident.id}'),
       position: LatLng(incident.geo.latitude, incident.geo.longitude),
-      icon: BitmapDescriptor.defaultMarkerWithHue(
-        _incidentMarkerHue(incident.category),
-      ),
+      anchor: const Offset(0.5, 1.0),
+      zIndexInt: hasPhoto ? 3 : 2,
+      icon: icon,
       infoWindow: InfoWindow(
         title: incident.title,
         snippet: incident.placeName,
@@ -337,10 +567,26 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     return AppTheme.accentAmber;
   }
 
+  List<HipHopMemorial> _filterMemorials(
+    List<HipHopMemorial> allMemorials,
+    String searchQuery,
+  ) {
+    final trimmed = searchQuery.trim().toLowerCase();
+    if (trimmed.isEmpty) return allMemorials;
+    return allMemorials.where((HipHopMemorial m) {
+      return m.artistName.toLowerCase().contains(trimmed) ||
+          m.cityName.toLowerCase().contains(trimmed) ||
+          m.stateCode.toLowerCase().contains(trimmed) ||
+          m.landmarkName.toLowerCase().contains(trimmed) ||
+          m.address.toLowerCase().contains(trimmed);
+    }).toList(growable: false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewport = ref.watch(mapControllerProvider);
     final incidentsAsync = ref.watch(scopedIncidentsProvider);
+    final memorialsAsync = ref.watch(_allMapMemorialsProvider);
     final territoriesAsync = ref.watch(territoriesForAreaProvider);
     final savedIncidentIds = ref.watch(savedIncidentsControllerProvider);
     final camerasAsync = widget.cameras == null
@@ -357,6 +603,9 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           previous.tilt != next.tilt ||
           previous.bearing != next.bearing;
       if (cameraChanged) {
+        if ((next.zoom - _renderedZoom).abs() >= 0.1) {
+          _renderedZoom = next.zoom;
+        }
         unawaited(_animateCameraToState(next));
       }
     });
@@ -381,35 +630,23 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       error: (Object error, StackTrace stackTrace) => const <Incident>[],
     );
 
-    bool hasMugshotPhoto(Incident i) {
-      final offender = i.allegedOffender;
-      return offender != null &&
-          !offender.redacted &&
-          (offender.bookingPhotoUrl ?? '').trim().isNotEmpty;
+    Iterable<Incident> filteredIncidents = allIncidents;
+    if (viewport.showSavedOnly) {
+      filteredIncidents = filteredIncidents.where(
+        (Incident i) => savedIncidentIds.contains(i.id),
+      );
     }
-
-    final int mugshotCount = allIncidents.where(hasMugshotPhoto).length;
-    final bool effectiveSavedOnly =
-        _showSavedOnly && savedIncidentIds.isNotEmpty;
-    final bool effectiveMugshotsOnly = _showMugshotsOnly && mugshotCount > 0;
-
-    List<Incident> applyActiveFilters(List<Incident> list) {
-      Iterable<Incident> filtered = list;
-      if (effectiveSavedOnly) {
-        filtered = filtered.where(
-          (Incident i) => savedIncidentIds.contains(i.id),
-        );
-      }
-      if (effectiveMugshotsOnly) {
-        filtered = filtered.where(hasMugshotPhoto);
-      }
-      return filtered.toList(growable: false);
+    if (viewport.showMugshotsOnly) {
+      filteredIncidents = filteredIncidents.where(_hasMugshotPhoto);
     }
+    final incidents = filteredIncidents.toList(growable: false);
 
-    final incidents = applyActiveFilters(allIncidents);
-    final filteredIncidentsAsync = (effectiveSavedOnly || effectiveMugshotsOnly)
-        ? incidentsAsync.whenData(applyActiveFilters)
-        : incidentsAsync;
+    final allMemorials = memorialsAsync.when(
+      data: (List<HipHopMemorial> data) => data,
+      loading: () => const <HipHopMemorial>[],
+      error: (Object error, StackTrace stackTrace) => const <HipHopMemorial>[],
+    );
+    final memorials = _filterMemorials(allMemorials, viewport.searchQuery);
 
     final territories = territoriesAsync.when(
       data: (List<Territory> data) => data,
@@ -427,8 +664,10 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         widget.densityCells ?? SeedData.buildSeedResidentialDensityCells();
 
     final markers = _buildMarkers(
+      memorials: memorials,
       incidents: incidents,
       cameras: activeCameras,
+      showMemorials: viewport.showMemorialsLayer,
       showIncidents: viewport.showIncidentsLayer,
       showCameras: viewport.showCamerasLayer,
     );
@@ -477,51 +716,16 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       },
     );
 
-    final bottomCarousel = Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: SafeArea(
-        top: false,
-        child: _IncidentPeekCarousel(
-          incidentsAsync: filteredIncidentsAsync,
-          territories: territories,
-          showTerritories: viewport.showTerritoriesLayer,
-          showCameras: viewport.showCamerasLayer,
-          cameraCount: activeCameras.length,
-          mugshotCount: mugshotCount,
-          showMugshotsOnly: effectiveMugshotsOnly,
-          onToggleMugshotsOnly: () {
-            setState(() {
-              _showMugshotsOnly = !_showMugshotsOnly;
-            });
-          },
-          savedIncidentIds: savedIncidentIds,
-          showSavedOnly: effectiveSavedOnly,
-          onToggleSavedOnly: () {
-            setState(() {
-              _showSavedOnly = !_showSavedOnly;
-            });
-          },
-          canSwitchToCity: viewport.scope == MapScope.area,
-          onSwitchToCity: () {
-            ref.read(mapControllerProvider.notifier).setScope(MapScope.city);
-          },
-          activeScopeLabel: _scopeSummaryLabel(viewport),
-          onTapIncident: _openIncidentSheet,
-          onTapTerritory: _openTerritorySheet,
-        ),
-      ),
-    );
-
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: AppTheme.bgDark,
+      drawer: const CrimeMapsNavDrawer(),
       body: Stack(
         children: <Widget>[
           // Full-screen dark car-navigation Google Map
           Positioned.fill(child: mapWidget),
 
-          // Top floating car-nav scope bar, optional camera radar banner & layer toggles
+          // Single minimalist floating top search bar (+ optional active radar banner)
           Positioned(
             top: 0,
             left: 0,
@@ -529,609 +733,25 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    const ScopeToggleBar(),
+                    ScopeToggleBar(
+                      onOpenMenu: () =>
+                          _scaffoldKey.currentState?.openDrawer(),
+                    ),
                     if (widget.topBanner != null) ...<Widget>[
                       const SizedBox(height: 8),
                       widget.topBanner!,
                     ],
-                    const SizedBox(height: 8),
-                    const MapLayerControls(),
                   ],
                 ),
               ),
             ),
           ),
-
-          // Bottom incident peek carousel + territory quick access
-          bottomCarousel,
         ],
-      ),
-    );
-  }
-
-  String _scopeSummaryLabel(MapViewportState viewport) {
-    switch (viewport.scope) {
-      case MapScope.area:
-        return 'Within 5 mi • ${viewport.activeCityName}';
-      case MapScope.city:
-        return '${viewport.activeCityName}, ${viewport.activeStateCode}';
-      case MapScope.state:
-        return 'Statewide • ${viewport.activeStateCode}';
-    }
-  }
-}
-
-class _IncidentPeekCarousel extends StatelessWidget {
-  const _IncidentPeekCarousel({
-    required this.incidentsAsync,
-    required this.territories,
-    required this.showTerritories,
-    required this.showCameras,
-    required this.cameraCount,
-    required this.mugshotCount,
-    required this.showMugshotsOnly,
-    required this.onToggleMugshotsOnly,
-    required this.savedIncidentIds,
-    required this.showSavedOnly,
-    required this.onToggleSavedOnly,
-    required this.canSwitchToCity,
-    required this.onSwitchToCity,
-    required this.activeScopeLabel,
-    required this.onTapIncident,
-    required this.onTapTerritory,
-  });
-
-  final AsyncValue<List<Incident>> incidentsAsync;
-  final List<Territory> territories;
-  final bool showTerritories;
-  final bool showCameras;
-  final int cameraCount;
-  final int mugshotCount;
-  final bool showMugshotsOnly;
-  final VoidCallback onToggleMugshotsOnly;
-  final Set<String> savedIncidentIds;
-  final bool showSavedOnly;
-  final VoidCallback onToggleSavedOnly;
-  final bool canSwitchToCity;
-  final VoidCallback onSwitchToCity;
-  final String activeScopeLabel;
-  final void Function(Incident incident) onTapIncident;
-  final void Function(Territory territory) onTapTerritory;
-
-  Color _severityColor(IncidentSeverity severity) {
-    switch (severity) {
-      case IncidentSeverity.critical:
-        return AppTheme.accentCrimson;
-      case IncidentSeverity.high:
-        return const Color(0xFFF97316);
-      case IncidentSeverity.medium:
-        return AppTheme.accentAmber;
-      case IncidentSeverity.low:
-        return AppTheme.accentEmerald;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final timeFormat = DateFormat('h:mm a');
-
-    return Container(
-      padding: const EdgeInsets.only(top: 8, bottom: 10),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            AppTheme.bgDark.withValues(alpha: 0.0),
-            AppTheme.bgDark.withValues(alpha: 0.92),
-          ],
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceDark.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppTheme.borderSubtle),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const Icon(
-                        Icons.radar_rounded,
-                        size: 14,
-                        color: AppTheme.accentCyan,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        incidentsAsync.when(
-                          data: (List<Incident> list) =>
-                              '${list.length} Incidents • $activeScopeLabel',
-                          loading: () => 'Loading incidents...',
-                          error: (Object err, StackTrace st) =>
-                              'Unable to load incidents',
-                        ),
-                        style: const TextStyle(
-                          color: AppTheme.textPrimary,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (mugshotCount > 0) ...<Widget>[
-                  const SizedBox(width: 8),
-                  InkWell(
-                    key: const Key('map_mugshots_filter_chip'),
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: onToggleMugshotsOnly,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: showMugshotsOnly
-                            ? AppTheme.accentCrimson.withValues(alpha: 0.28)
-                            : AppTheme.accentAmber.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: showMugshotsOnly
-                              ? AppTheme.accentCrimson
-                              : AppTheme.accentAmber.withValues(alpha: 0.65),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            Icons.badge_outlined,
-                            size: 13,
-                            color: showMugshotsOnly
-                                ? AppTheme.accentCrimson
-                                : AppTheme.accentAmber,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Mugshots ($mugshotCount)',
-                            style: TextStyle(
-                              color: showMugshotsOnly
-                                  ? AppTheme.textPrimary
-                                  : AppTheme.accentAmber,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                if (showCameras && cameraCount > 0) ...<Widget>[
-                  const SizedBox(width: 8),
-                  Container(
-                    key: const Key('map_camera_count_pill'),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentCyan.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppTheme.accentCyan.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        const Icon(
-                          Icons.videocam_outlined,
-                          size: 13,
-                          color: AppTheme.accentCyan,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          '$cameraCount Civic Cameras',
-                          style: const TextStyle(
-                            color: AppTheme.accentCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                if (savedIncidentIds.isNotEmpty) ...<Widget>[
-                  const SizedBox(width: 8),
-                  InkWell(
-                    key: const Key('map_saved_filter_chip'),
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: onToggleSavedOnly,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: showSavedOnly
-                            ? AppTheme.accentAmber.withValues(alpha: 0.28)
-                            : AppTheme.surfaceDark.withValues(alpha: 0.94),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: showSavedOnly
-                              ? AppTheme.accentAmber
-                              : AppTheme.accentAmber.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          const Icon(
-                            Icons.bookmark_rounded,
-                            size: 13,
-                            color: AppTheme.accentAmber,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Saved (${savedIncidentIds.length})',
-                            style: const TextStyle(
-                              color: AppTheme.accentAmber,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                if (showTerritories && territories.isNotEmpty) ...<Widget>[
-                  const SizedBox(width: 8),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => onTapTerritory(territories.first),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.accentAmber.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppTheme.accentAmber.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          const Icon(
-                            Icons.history_edu_rounded,
-                            size: 13,
-                            color: AppTheme.accentAmber,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${territories.length} Historical Context',
-                            style: const TextStyle(
-                              color: AppTheme.accentAmber,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 108,
-            child: incidentsAsync.when(
-              loading: () => const Center(
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-              error: (Object error, StackTrace stackTrace) => const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    'Error loading incidents for this scope.',
-                    style: TextStyle(
-                      color: AppTheme.accentCrimson,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ),
-              data: (List<Incident> incidents) {
-                if (incidents.isEmpty) {
-                  return Center(
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 14),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceDark.withValues(alpha: 0.94),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.borderSubtle),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          const Flexible(
-                            child: Text(
-                              'No public incidents match the current scope or search filter.',
-                              style: TextStyle(
-                                color: AppTheme.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          if (canSwitchToCity) ...<Widget>[
-                            const SizedBox(width: 10),
-                            TextButton(
-                              key: const Key('empty_switch_to_city_button'),
-                              onPressed: onSwitchToCity,
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                minimumSize: Size.zero,
-                                backgroundColor:
-                                    AppTheme.accentCyan.withValues(alpha: 0.16),
-                              ),
-                              child: const Text(
-                                'View City',
-                                style: TextStyle(
-                                  color: AppTheme.accentCyan,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: incidents.length,
-                  separatorBuilder: (BuildContext context, int index) =>
-                      const SizedBox(width: 10),
-                  itemBuilder: (BuildContext context, int index) {
-                    final incident = incidents[index];
-                    final severityColor = _severityColor(incident.severity);
-                    final offender = incident.allegedOffender;
-                    final String? photoUrl =
-                        offender != null && !offender.redacted
-                            ? offender.bookingPhotoUrl
-                            : null;
-                    final bool hasPhoto =
-                        photoUrl != null && photoUrl.trim().isNotEmpty;
-
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => onTapIncident(incident),
-                      child: Container(
-                        width: hasPhoto ? 304 : 268,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceDark.withValues(alpha: 0.95),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: severityColor.withValues(alpha: 0.45),
-                          ),
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            if (hasPhoto) ...<Widget>[
-                              _CarouselMugshotThumb(photoUrl: photoUrl),
-                              const SizedBox(width: 10),
-                            ],
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: <Widget>[
-                                  Row(
-                                    children: <Widget>[
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          color: severityColor,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        incident.severity.name.toUpperCase(),
-                                        style: TextStyle(
-                                          color: severityColor,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      if (incident.allegedOffender != null)
-                                        Container(
-                                          margin:
-                                              const EdgeInsets.only(right: 6),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 5,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: AppTheme.accentAmber
-                                                .withValues(alpha: 0.16),
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            hasPhoto ? 'Mugshot' : 'Booking',
-                                            style: const TextStyle(
-                                              color: AppTheme.accentAmber,
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      if (savedIncidentIds
-                                          .contains(incident.id))
-                                        const Padding(
-                                          padding: EdgeInsets.only(right: 4),
-                                          child: Icon(
-                                            Icons.bookmark_rounded,
-                                            size: 12,
-                                            color: AppTheme.accentAmber,
-                                          ),
-                                        ),
-                                      Expanded(
-                                        child: Text(
-                                          timeFormat.format(
-                                            incident.occurredAt.toLocal(),
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.end,
-                                          style: const TextStyle(
-                                            color: AppTheme.textSecondary,
-                                            fontSize: 10.5,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Text(
-                                    hasPhoto
-                                        ? '${offender!.name} • ${incident.title}'
-                                        : incident.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AppTheme.textPrimary,
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Row(
-                                    children: <Widget>[
-                                      const Icon(
-                                        Icons.place_outlined,
-                                        size: 13,
-                                        color: AppTheme.accentCyan,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Expanded(
-                                        child: Text(
-                                          '${incident.placeName} • ${incident.address}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: AppTheme.textSecondary,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CarouselMugshotThumb extends StatelessWidget {
-  const _CarouselMugshotThumb({required this.photoUrl});
-
-  final String photoUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        width: 56,
-        height: 82,
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceElevated,
-          border: Border.all(
-            color: AppTheme.accentAmber.withValues(alpha: 0.45),
-          ),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: kIsWeb
-            ? Image.network(
-                photoUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (
-                  BuildContext context,
-                  Object error,
-                  StackTrace? stackTrace,
-                ) =>
-                    const Center(
-                  child: Icon(
-                    Icons.person_outline_rounded,
-                    size: 24,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-              )
-            : CachedNetworkImage(
-                imageUrl: photoUrl,
-                fit: BoxFit.cover,
-                errorWidget:
-                    (BuildContext context, String url, Object error) =>
-                        const Center(
-                  child: Icon(
-                    Icons.person_outline_rounded,
-                    size: 24,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-              ),
       ),
     );
   }

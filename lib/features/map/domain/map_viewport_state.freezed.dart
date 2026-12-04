@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$MapViewportState {
 
- MapScope get scope; double get centerLat; double get centerLng; double get zoom; double get tilt; double get bearing; String get activeCitySlug; String get activeCityName; String get activeStateCode; String get activeZipCode; bool get carFollowMode; bool get showIncidentsLayer; bool get showTerritoriesLayer; bool get showCamerasLayer; bool get showResidentialDensityLayer; String get searchQuery; IncidentCategory? get selectedCategory; bool get highSeverityOnly;
+ MapScope get scope; double get centerLat; double get centerLng; double get zoom; double get tilt; double get bearing; String get activeCitySlug; String get activeCityName; String get activeStateCode; String get activeZipCode; bool get carFollowMode; bool get showMemorialsLayer; bool get showIncidentsLayer; bool get showTerritoriesLayer; bool get showCamerasLayer; bool get showResidentialDensityLayer; String get searchQuery; IncidentCategory? get selectedCategory; bool get highSeverityOnly; bool get showMugshotsOnly; bool get showSavedOnly;
 /// Create a copy of MapViewportState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $MapViewportStateCopyWith<MapViewportState> get copyWith => _$MapViewportStateCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MapViewportState&&(identical(other.scope, scope) || other.scope == scope)&&(identical(other.centerLat, centerLat) || other.centerLat == centerLat)&&(identical(other.centerLng, centerLng) || other.centerLng == centerLng)&&(identical(other.zoom, zoom) || other.zoom == zoom)&&(identical(other.tilt, tilt) || other.tilt == tilt)&&(identical(other.bearing, bearing) || other.bearing == bearing)&&(identical(other.activeCitySlug, activeCitySlug) || other.activeCitySlug == activeCitySlug)&&(identical(other.activeCityName, activeCityName) || other.activeCityName == activeCityName)&&(identical(other.activeStateCode, activeStateCode) || other.activeStateCode == activeStateCode)&&(identical(other.activeZipCode, activeZipCode) || other.activeZipCode == activeZipCode)&&(identical(other.carFollowMode, carFollowMode) || other.carFollowMode == carFollowMode)&&(identical(other.showIncidentsLayer, showIncidentsLayer) || other.showIncidentsLayer == showIncidentsLayer)&&(identical(other.showTerritoriesLayer, showTerritoriesLayer) || other.showTerritoriesLayer == showTerritoriesLayer)&&(identical(other.showCamerasLayer, showCamerasLayer) || other.showCamerasLayer == showCamerasLayer)&&(identical(other.showResidentialDensityLayer, showResidentialDensityLayer) || other.showResidentialDensityLayer == showResidentialDensityLayer)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery)&&(identical(other.selectedCategory, selectedCategory) || other.selectedCategory == selectedCategory)&&(identical(other.highSeverityOnly, highSeverityOnly) || other.highSeverityOnly == highSeverityOnly));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MapViewportState&&(identical(other.scope, scope) || other.scope == scope)&&(identical(other.centerLat, centerLat) || other.centerLat == centerLat)&&(identical(other.centerLng, centerLng) || other.centerLng == centerLng)&&(identical(other.zoom, zoom) || other.zoom == zoom)&&(identical(other.tilt, tilt) || other.tilt == tilt)&&(identical(other.bearing, bearing) || other.bearing == bearing)&&(identical(other.activeCitySlug, activeCitySlug) || other.activeCitySlug == activeCitySlug)&&(identical(other.activeCityName, activeCityName) || other.activeCityName == activeCityName)&&(identical(other.activeStateCode, activeStateCode) || other.activeStateCode == activeStateCode)&&(identical(other.activeZipCode, activeZipCode) || other.activeZipCode == activeZipCode)&&(identical(other.carFollowMode, carFollowMode) || other.carFollowMode == carFollowMode)&&(identical(other.showMemorialsLayer, showMemorialsLayer) || other.showMemorialsLayer == showMemorialsLayer)&&(identical(other.showIncidentsLayer, showIncidentsLayer) || other.showIncidentsLayer == showIncidentsLayer)&&(identical(other.showTerritoriesLayer, showTerritoriesLayer) || other.showTerritoriesLayer == showTerritoriesLayer)&&(identical(other.showCamerasLayer, showCamerasLayer) || other.showCamerasLayer == showCamerasLayer)&&(identical(other.showResidentialDensityLayer, showResidentialDensityLayer) || other.showResidentialDensityLayer == showResidentialDensityLayer)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery)&&(identical(other.selectedCategory, selectedCategory) || other.selectedCategory == selectedCategory)&&(identical(other.highSeverityOnly, highSeverityOnly) || other.highSeverityOnly == highSeverityOnly)&&(identical(other.showMugshotsOnly, showMugshotsOnly) || other.showMugshotsOnly == showMugshotsOnly)&&(identical(other.showSavedOnly, showSavedOnly) || other.showSavedOnly == showSavedOnly));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,scope,centerLat,centerLng,zoom,tilt,bearing,activeCitySlug,activeCityName,activeStateCode,activeZipCode,carFollowMode,showIncidentsLayer,showTerritoriesLayer,showCamerasLayer,showResidentialDensityLayer,searchQuery,selectedCategory,highSeverityOnly);
+int get hashCode => Object.hashAll([runtimeType,scope,centerLat,centerLng,zoom,tilt,bearing,activeCitySlug,activeCityName,activeStateCode,activeZipCode,carFollowMode,showMemorialsLayer,showIncidentsLayer,showTerritoriesLayer,showCamerasLayer,showResidentialDensityLayer,searchQuery,selectedCategory,highSeverityOnly,showMugshotsOnly,showSavedOnly]);
 
 @override
 String toString() {
-  return 'MapViewportState(scope: $scope, centerLat: $centerLat, centerLng: $centerLng, zoom: $zoom, tilt: $tilt, bearing: $bearing, activeCitySlug: $activeCitySlug, activeCityName: $activeCityName, activeStateCode: $activeStateCode, activeZipCode: $activeZipCode, carFollowMode: $carFollowMode, showIncidentsLayer: $showIncidentsLayer, showTerritoriesLayer: $showTerritoriesLayer, showCamerasLayer: $showCamerasLayer, showResidentialDensityLayer: $showResidentialDensityLayer, searchQuery: $searchQuery, selectedCategory: $selectedCategory, highSeverityOnly: $highSeverityOnly)';
+  return 'MapViewportState(scope: $scope, centerLat: $centerLat, centerLng: $centerLng, zoom: $zoom, tilt: $tilt, bearing: $bearing, activeCitySlug: $activeCitySlug, activeCityName: $activeCityName, activeStateCode: $activeStateCode, activeZipCode: $activeZipCode, carFollowMode: $carFollowMode, showMemorialsLayer: $showMemorialsLayer, showIncidentsLayer: $showIncidentsLayer, showTerritoriesLayer: $showTerritoriesLayer, showCamerasLayer: $showCamerasLayer, showResidentialDensityLayer: $showResidentialDensityLayer, searchQuery: $searchQuery, selectedCategory: $selectedCategory, highSeverityOnly: $highSeverityOnly, showMugshotsOnly: $showMugshotsOnly, showSavedOnly: $showSavedOnly)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $MapViewportStateCopyWith<$Res>  {
   factory $MapViewportStateCopyWith(MapViewportState value, $Res Function(MapViewportState) _then) = _$MapViewportStateCopyWithImpl;
 @useResult
 $Res call({
- MapScope scope, double centerLat, double centerLng, double zoom, double tilt, double bearing, String activeCitySlug, String activeCityName, String activeStateCode, String activeZipCode, bool carFollowMode, bool showIncidentsLayer, bool showTerritoriesLayer, bool showCamerasLayer, bool showResidentialDensityLayer, String searchQuery, IncidentCategory? selectedCategory, bool highSeverityOnly
+ MapScope scope, double centerLat, double centerLng, double zoom, double tilt, double bearing, String activeCitySlug, String activeCityName, String activeStateCode, String activeZipCode, bool carFollowMode, bool showMemorialsLayer, bool showIncidentsLayer, bool showTerritoriesLayer, bool showCamerasLayer, bool showResidentialDensityLayer, String searchQuery, IncidentCategory? selectedCategory, bool highSeverityOnly, bool showMugshotsOnly, bool showSavedOnly
 });
 
 
@@ -65,7 +65,7 @@ class _$MapViewportStateCopyWithImpl<$Res>
 
 /// Create a copy of MapViewportState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? scope = null,Object? centerLat = null,Object? centerLng = null,Object? zoom = null,Object? tilt = null,Object? bearing = null,Object? activeCitySlug = null,Object? activeCityName = null,Object? activeStateCode = null,Object? activeZipCode = null,Object? carFollowMode = null,Object? showIncidentsLayer = null,Object? showTerritoriesLayer = null,Object? showCamerasLayer = null,Object? showResidentialDensityLayer = null,Object? searchQuery = null,Object? selectedCategory = freezed,Object? highSeverityOnly = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? scope = null,Object? centerLat = null,Object? centerLng = null,Object? zoom = null,Object? tilt = null,Object? bearing = null,Object? activeCitySlug = null,Object? activeCityName = null,Object? activeStateCode = null,Object? activeZipCode = null,Object? carFollowMode = null,Object? showMemorialsLayer = null,Object? showIncidentsLayer = null,Object? showTerritoriesLayer = null,Object? showCamerasLayer = null,Object? showResidentialDensityLayer = null,Object? searchQuery = null,Object? selectedCategory = freezed,Object? highSeverityOnly = null,Object? showMugshotsOnly = null,Object? showSavedOnly = null,}) {
   return _then(_self.copyWith(
 scope: null == scope ? _self.scope : scope // ignore: cast_nullable_to_non_nullable
 as MapScope,centerLat: null == centerLat ? _self.centerLat : centerLat // ignore: cast_nullable_to_non_nullable
@@ -78,6 +78,7 @@ as String,activeCityName: null == activeCityName ? _self.activeCityName : active
 as String,activeStateCode: null == activeStateCode ? _self.activeStateCode : activeStateCode // ignore: cast_nullable_to_non_nullable
 as String,activeZipCode: null == activeZipCode ? _self.activeZipCode : activeZipCode // ignore: cast_nullable_to_non_nullable
 as String,carFollowMode: null == carFollowMode ? _self.carFollowMode : carFollowMode // ignore: cast_nullable_to_non_nullable
+as bool,showMemorialsLayer: null == showMemorialsLayer ? _self.showMemorialsLayer : showMemorialsLayer // ignore: cast_nullable_to_non_nullable
 as bool,showIncidentsLayer: null == showIncidentsLayer ? _self.showIncidentsLayer : showIncidentsLayer // ignore: cast_nullable_to_non_nullable
 as bool,showTerritoriesLayer: null == showTerritoriesLayer ? _self.showTerritoriesLayer : showTerritoriesLayer // ignore: cast_nullable_to_non_nullable
 as bool,showCamerasLayer: null == showCamerasLayer ? _self.showCamerasLayer : showCamerasLayer // ignore: cast_nullable_to_non_nullable
@@ -85,6 +86,8 @@ as bool,showResidentialDensityLayer: null == showResidentialDensityLayer ? _self
 as bool,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
 as String,selectedCategory: freezed == selectedCategory ? _self.selectedCategory : selectedCategory // ignore: cast_nullable_to_non_nullable
 as IncidentCategory?,highSeverityOnly: null == highSeverityOnly ? _self.highSeverityOnly : highSeverityOnly // ignore: cast_nullable_to_non_nullable
+as bool,showMugshotsOnly: null == showMugshotsOnly ? _self.showMugshotsOnly : showMugshotsOnly // ignore: cast_nullable_to_non_nullable
+as bool,showSavedOnly: null == showSavedOnly ? _self.showSavedOnly : showSavedOnly // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -170,10 +173,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MapScope scope,  double centerLat,  double centerLng,  double zoom,  double tilt,  double bearing,  String activeCitySlug,  String activeCityName,  String activeStateCode,  String activeZipCode,  bool carFollowMode,  bool showIncidentsLayer,  bool showTerritoriesLayer,  bool showCamerasLayer,  bool showResidentialDensityLayer,  String searchQuery,  IncidentCategory? selectedCategory,  bool highSeverityOnly)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MapScope scope,  double centerLat,  double centerLng,  double zoom,  double tilt,  double bearing,  String activeCitySlug,  String activeCityName,  String activeStateCode,  String activeZipCode,  bool carFollowMode,  bool showMemorialsLayer,  bool showIncidentsLayer,  bool showTerritoriesLayer,  bool showCamerasLayer,  bool showResidentialDensityLayer,  String searchQuery,  IncidentCategory? selectedCategory,  bool highSeverityOnly,  bool showMugshotsOnly,  bool showSavedOnly)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MapViewportState() when $default != null:
-return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.tilt,_that.bearing,_that.activeCitySlug,_that.activeCityName,_that.activeStateCode,_that.activeZipCode,_that.carFollowMode,_that.showIncidentsLayer,_that.showTerritoriesLayer,_that.showCamerasLayer,_that.showResidentialDensityLayer,_that.searchQuery,_that.selectedCategory,_that.highSeverityOnly);case _:
+return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.tilt,_that.bearing,_that.activeCitySlug,_that.activeCityName,_that.activeStateCode,_that.activeZipCode,_that.carFollowMode,_that.showMemorialsLayer,_that.showIncidentsLayer,_that.showTerritoriesLayer,_that.showCamerasLayer,_that.showResidentialDensityLayer,_that.searchQuery,_that.selectedCategory,_that.highSeverityOnly,_that.showMugshotsOnly,_that.showSavedOnly);case _:
   return orElse();
 
 }
@@ -191,10 +194,10 @@ return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.til
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MapScope scope,  double centerLat,  double centerLng,  double zoom,  double tilt,  double bearing,  String activeCitySlug,  String activeCityName,  String activeStateCode,  String activeZipCode,  bool carFollowMode,  bool showIncidentsLayer,  bool showTerritoriesLayer,  bool showCamerasLayer,  bool showResidentialDensityLayer,  String searchQuery,  IncidentCategory? selectedCategory,  bool highSeverityOnly)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MapScope scope,  double centerLat,  double centerLng,  double zoom,  double tilt,  double bearing,  String activeCitySlug,  String activeCityName,  String activeStateCode,  String activeZipCode,  bool carFollowMode,  bool showMemorialsLayer,  bool showIncidentsLayer,  bool showTerritoriesLayer,  bool showCamerasLayer,  bool showResidentialDensityLayer,  String searchQuery,  IncidentCategory? selectedCategory,  bool highSeverityOnly,  bool showMugshotsOnly,  bool showSavedOnly)  $default,) {final _that = this;
 switch (_that) {
 case _MapViewportState():
-return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.tilt,_that.bearing,_that.activeCitySlug,_that.activeCityName,_that.activeStateCode,_that.activeZipCode,_that.carFollowMode,_that.showIncidentsLayer,_that.showTerritoriesLayer,_that.showCamerasLayer,_that.showResidentialDensityLayer,_that.searchQuery,_that.selectedCategory,_that.highSeverityOnly);case _:
+return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.tilt,_that.bearing,_that.activeCitySlug,_that.activeCityName,_that.activeStateCode,_that.activeZipCode,_that.carFollowMode,_that.showMemorialsLayer,_that.showIncidentsLayer,_that.showTerritoriesLayer,_that.showCamerasLayer,_that.showResidentialDensityLayer,_that.searchQuery,_that.selectedCategory,_that.highSeverityOnly,_that.showMugshotsOnly,_that.showSavedOnly);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -211,10 +214,10 @@ return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.til
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MapScope scope,  double centerLat,  double centerLng,  double zoom,  double tilt,  double bearing,  String activeCitySlug,  String activeCityName,  String activeStateCode,  String activeZipCode,  bool carFollowMode,  bool showIncidentsLayer,  bool showTerritoriesLayer,  bool showCamerasLayer,  bool showResidentialDensityLayer,  String searchQuery,  IncidentCategory? selectedCategory,  bool highSeverityOnly)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MapScope scope,  double centerLat,  double centerLng,  double zoom,  double tilt,  double bearing,  String activeCitySlug,  String activeCityName,  String activeStateCode,  String activeZipCode,  bool carFollowMode,  bool showMemorialsLayer,  bool showIncidentsLayer,  bool showTerritoriesLayer,  bool showCamerasLayer,  bool showResidentialDensityLayer,  String searchQuery,  IncidentCategory? selectedCategory,  bool highSeverityOnly,  bool showMugshotsOnly,  bool showSavedOnly)?  $default,) {final _that = this;
 switch (_that) {
 case _MapViewportState() when $default != null:
-return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.tilt,_that.bearing,_that.activeCitySlug,_that.activeCityName,_that.activeStateCode,_that.activeZipCode,_that.carFollowMode,_that.showIncidentsLayer,_that.showTerritoriesLayer,_that.showCamerasLayer,_that.showResidentialDensityLayer,_that.searchQuery,_that.selectedCategory,_that.highSeverityOnly);case _:
+return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.tilt,_that.bearing,_that.activeCitySlug,_that.activeCityName,_that.activeStateCode,_that.activeZipCode,_that.carFollowMode,_that.showMemorialsLayer,_that.showIncidentsLayer,_that.showTerritoriesLayer,_that.showCamerasLayer,_that.showResidentialDensityLayer,_that.searchQuery,_that.selectedCategory,_that.highSeverityOnly,_that.showMugshotsOnly,_that.showSavedOnly);case _:
   return null;
 
 }
@@ -226,7 +229,7 @@ return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.til
 @JsonSerializable()
 
 class _MapViewportState implements MapViewportState {
-  const _MapViewportState({this.scope = MapScope.area, this.centerLat = 33.7756, this.centerLng = -84.3963, this.zoom = 13.5, this.tilt = 45.0, this.bearing = 0.0, this.activeCitySlug = 'atlanta', this.activeCityName = 'Atlanta', this.activeStateCode = 'GA', this.activeZipCode = '30308', this.carFollowMode = true, this.showIncidentsLayer = true, this.showTerritoriesLayer = true, this.showCamerasLayer = true, this.showResidentialDensityLayer = false, this.searchQuery = '', this.selectedCategory, this.highSeverityOnly = false});
+  const _MapViewportState({this.scope = MapScope.area, this.centerLat = 33.7756, this.centerLng = -84.3963, this.zoom = 12.6, this.tilt = 45.0, this.bearing = 0.0, this.activeCitySlug = 'atlanta', this.activeCityName = 'Atlanta', this.activeStateCode = 'GA', this.activeZipCode = '30308', this.carFollowMode = true, this.showMemorialsLayer = true, this.showIncidentsLayer = true, this.showTerritoriesLayer = true, this.showCamerasLayer = true, this.showResidentialDensityLayer = false, this.searchQuery = '', this.selectedCategory, this.highSeverityOnly = false, this.showMugshotsOnly = false, this.showSavedOnly = false});
   factory _MapViewportState.fromJson(Map<String, dynamic> json) => _$MapViewportStateFromJson(json);
 
 @override@JsonKey() final  MapScope scope;
@@ -240,6 +243,7 @@ class _MapViewportState implements MapViewportState {
 @override@JsonKey() final  String activeStateCode;
 @override@JsonKey() final  String activeZipCode;
 @override@JsonKey() final  bool carFollowMode;
+@override@JsonKey() final  bool showMemorialsLayer;
 @override@JsonKey() final  bool showIncidentsLayer;
 @override@JsonKey() final  bool showTerritoriesLayer;
 @override@JsonKey() final  bool showCamerasLayer;
@@ -247,6 +251,8 @@ class _MapViewportState implements MapViewportState {
 @override@JsonKey() final  String searchQuery;
 @override final  IncidentCategory? selectedCategory;
 @override@JsonKey() final  bool highSeverityOnly;
+@override@JsonKey() final  bool showMugshotsOnly;
+@override@JsonKey() final  bool showSavedOnly;
 
 /// Create a copy of MapViewportState
 /// with the given fields replaced by the non-null parameter values.
@@ -261,16 +267,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MapViewportState&&(identical(other.scope, scope) || other.scope == scope)&&(identical(other.centerLat, centerLat) || other.centerLat == centerLat)&&(identical(other.centerLng, centerLng) || other.centerLng == centerLng)&&(identical(other.zoom, zoom) || other.zoom == zoom)&&(identical(other.tilt, tilt) || other.tilt == tilt)&&(identical(other.bearing, bearing) || other.bearing == bearing)&&(identical(other.activeCitySlug, activeCitySlug) || other.activeCitySlug == activeCitySlug)&&(identical(other.activeCityName, activeCityName) || other.activeCityName == activeCityName)&&(identical(other.activeStateCode, activeStateCode) || other.activeStateCode == activeStateCode)&&(identical(other.activeZipCode, activeZipCode) || other.activeZipCode == activeZipCode)&&(identical(other.carFollowMode, carFollowMode) || other.carFollowMode == carFollowMode)&&(identical(other.showIncidentsLayer, showIncidentsLayer) || other.showIncidentsLayer == showIncidentsLayer)&&(identical(other.showTerritoriesLayer, showTerritoriesLayer) || other.showTerritoriesLayer == showTerritoriesLayer)&&(identical(other.showCamerasLayer, showCamerasLayer) || other.showCamerasLayer == showCamerasLayer)&&(identical(other.showResidentialDensityLayer, showResidentialDensityLayer) || other.showResidentialDensityLayer == showResidentialDensityLayer)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery)&&(identical(other.selectedCategory, selectedCategory) || other.selectedCategory == selectedCategory)&&(identical(other.highSeverityOnly, highSeverityOnly) || other.highSeverityOnly == highSeverityOnly));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MapViewportState&&(identical(other.scope, scope) || other.scope == scope)&&(identical(other.centerLat, centerLat) || other.centerLat == centerLat)&&(identical(other.centerLng, centerLng) || other.centerLng == centerLng)&&(identical(other.zoom, zoom) || other.zoom == zoom)&&(identical(other.tilt, tilt) || other.tilt == tilt)&&(identical(other.bearing, bearing) || other.bearing == bearing)&&(identical(other.activeCitySlug, activeCitySlug) || other.activeCitySlug == activeCitySlug)&&(identical(other.activeCityName, activeCityName) || other.activeCityName == activeCityName)&&(identical(other.activeStateCode, activeStateCode) || other.activeStateCode == activeStateCode)&&(identical(other.activeZipCode, activeZipCode) || other.activeZipCode == activeZipCode)&&(identical(other.carFollowMode, carFollowMode) || other.carFollowMode == carFollowMode)&&(identical(other.showMemorialsLayer, showMemorialsLayer) || other.showMemorialsLayer == showMemorialsLayer)&&(identical(other.showIncidentsLayer, showIncidentsLayer) || other.showIncidentsLayer == showIncidentsLayer)&&(identical(other.showTerritoriesLayer, showTerritoriesLayer) || other.showTerritoriesLayer == showTerritoriesLayer)&&(identical(other.showCamerasLayer, showCamerasLayer) || other.showCamerasLayer == showCamerasLayer)&&(identical(other.showResidentialDensityLayer, showResidentialDensityLayer) || other.showResidentialDensityLayer == showResidentialDensityLayer)&&(identical(other.searchQuery, searchQuery) || other.searchQuery == searchQuery)&&(identical(other.selectedCategory, selectedCategory) || other.selectedCategory == selectedCategory)&&(identical(other.highSeverityOnly, highSeverityOnly) || other.highSeverityOnly == highSeverityOnly)&&(identical(other.showMugshotsOnly, showMugshotsOnly) || other.showMugshotsOnly == showMugshotsOnly)&&(identical(other.showSavedOnly, showSavedOnly) || other.showSavedOnly == showSavedOnly));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,scope,centerLat,centerLng,zoom,tilt,bearing,activeCitySlug,activeCityName,activeStateCode,activeZipCode,carFollowMode,showIncidentsLayer,showTerritoriesLayer,showCamerasLayer,showResidentialDensityLayer,searchQuery,selectedCategory,highSeverityOnly);
+int get hashCode => Object.hashAll([runtimeType,scope,centerLat,centerLng,zoom,tilt,bearing,activeCitySlug,activeCityName,activeStateCode,activeZipCode,carFollowMode,showMemorialsLayer,showIncidentsLayer,showTerritoriesLayer,showCamerasLayer,showResidentialDensityLayer,searchQuery,selectedCategory,highSeverityOnly,showMugshotsOnly,showSavedOnly]);
 
 @override
 String toString() {
-  return 'MapViewportState(scope: $scope, centerLat: $centerLat, centerLng: $centerLng, zoom: $zoom, tilt: $tilt, bearing: $bearing, activeCitySlug: $activeCitySlug, activeCityName: $activeCityName, activeStateCode: $activeStateCode, activeZipCode: $activeZipCode, carFollowMode: $carFollowMode, showIncidentsLayer: $showIncidentsLayer, showTerritoriesLayer: $showTerritoriesLayer, showCamerasLayer: $showCamerasLayer, showResidentialDensityLayer: $showResidentialDensityLayer, searchQuery: $searchQuery, selectedCategory: $selectedCategory, highSeverityOnly: $highSeverityOnly)';
+  return 'MapViewportState(scope: $scope, centerLat: $centerLat, centerLng: $centerLng, zoom: $zoom, tilt: $tilt, bearing: $bearing, activeCitySlug: $activeCitySlug, activeCityName: $activeCityName, activeStateCode: $activeStateCode, activeZipCode: $activeZipCode, carFollowMode: $carFollowMode, showMemorialsLayer: $showMemorialsLayer, showIncidentsLayer: $showIncidentsLayer, showTerritoriesLayer: $showTerritoriesLayer, showCamerasLayer: $showCamerasLayer, showResidentialDensityLayer: $showResidentialDensityLayer, searchQuery: $searchQuery, selectedCategory: $selectedCategory, highSeverityOnly: $highSeverityOnly, showMugshotsOnly: $showMugshotsOnly, showSavedOnly: $showSavedOnly)';
 }
 
 
@@ -281,7 +287,7 @@ abstract mixin class _$MapViewportStateCopyWith<$Res> implements $MapViewportSta
   factory _$MapViewportStateCopyWith(_MapViewportState value, $Res Function(_MapViewportState) _then) = __$MapViewportStateCopyWithImpl;
 @override @useResult
 $Res call({
- MapScope scope, double centerLat, double centerLng, double zoom, double tilt, double bearing, String activeCitySlug, String activeCityName, String activeStateCode, String activeZipCode, bool carFollowMode, bool showIncidentsLayer, bool showTerritoriesLayer, bool showCamerasLayer, bool showResidentialDensityLayer, String searchQuery, IncidentCategory? selectedCategory, bool highSeverityOnly
+ MapScope scope, double centerLat, double centerLng, double zoom, double tilt, double bearing, String activeCitySlug, String activeCityName, String activeStateCode, String activeZipCode, bool carFollowMode, bool showMemorialsLayer, bool showIncidentsLayer, bool showTerritoriesLayer, bool showCamerasLayer, bool showResidentialDensityLayer, String searchQuery, IncidentCategory? selectedCategory, bool highSeverityOnly, bool showMugshotsOnly, bool showSavedOnly
 });
 
 
@@ -298,7 +304,7 @@ class __$MapViewportStateCopyWithImpl<$Res>
 
 /// Create a copy of MapViewportState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? scope = null,Object? centerLat = null,Object? centerLng = null,Object? zoom = null,Object? tilt = null,Object? bearing = null,Object? activeCitySlug = null,Object? activeCityName = null,Object? activeStateCode = null,Object? activeZipCode = null,Object? carFollowMode = null,Object? showIncidentsLayer = null,Object? showTerritoriesLayer = null,Object? showCamerasLayer = null,Object? showResidentialDensityLayer = null,Object? searchQuery = null,Object? selectedCategory = freezed,Object? highSeverityOnly = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? scope = null,Object? centerLat = null,Object? centerLng = null,Object? zoom = null,Object? tilt = null,Object? bearing = null,Object? activeCitySlug = null,Object? activeCityName = null,Object? activeStateCode = null,Object? activeZipCode = null,Object? carFollowMode = null,Object? showMemorialsLayer = null,Object? showIncidentsLayer = null,Object? showTerritoriesLayer = null,Object? showCamerasLayer = null,Object? showResidentialDensityLayer = null,Object? searchQuery = null,Object? selectedCategory = freezed,Object? highSeverityOnly = null,Object? showMugshotsOnly = null,Object? showSavedOnly = null,}) {
   return _then(_MapViewportState(
 scope: null == scope ? _self.scope : scope // ignore: cast_nullable_to_non_nullable
 as MapScope,centerLat: null == centerLat ? _self.centerLat : centerLat // ignore: cast_nullable_to_non_nullable
@@ -311,6 +317,7 @@ as String,activeCityName: null == activeCityName ? _self.activeCityName : active
 as String,activeStateCode: null == activeStateCode ? _self.activeStateCode : activeStateCode // ignore: cast_nullable_to_non_nullable
 as String,activeZipCode: null == activeZipCode ? _self.activeZipCode : activeZipCode // ignore: cast_nullable_to_non_nullable
 as String,carFollowMode: null == carFollowMode ? _self.carFollowMode : carFollowMode // ignore: cast_nullable_to_non_nullable
+as bool,showMemorialsLayer: null == showMemorialsLayer ? _self.showMemorialsLayer : showMemorialsLayer // ignore: cast_nullable_to_non_nullable
 as bool,showIncidentsLayer: null == showIncidentsLayer ? _self.showIncidentsLayer : showIncidentsLayer // ignore: cast_nullable_to_non_nullable
 as bool,showTerritoriesLayer: null == showTerritoriesLayer ? _self.showTerritoriesLayer : showTerritoriesLayer // ignore: cast_nullable_to_non_nullable
 as bool,showCamerasLayer: null == showCamerasLayer ? _self.showCamerasLayer : showCamerasLayer // ignore: cast_nullable_to_non_nullable
@@ -318,6 +325,8 @@ as bool,showResidentialDensityLayer: null == showResidentialDensityLayer ? _self
 as bool,searchQuery: null == searchQuery ? _self.searchQuery : searchQuery // ignore: cast_nullable_to_non_nullable
 as String,selectedCategory: freezed == selectedCategory ? _self.selectedCategory : selectedCategory // ignore: cast_nullable_to_non_nullable
 as IncidentCategory?,highSeverityOnly: null == highSeverityOnly ? _self.highSeverityOnly : highSeverityOnly // ignore: cast_nullable_to_non_nullable
+as bool,showMugshotsOnly: null == showMugshotsOnly ? _self.showMugshotsOnly : showMugshotsOnly // ignore: cast_nullable_to_non_nullable
+as bool,showSavedOnly: null == showSavedOnly ? _self.showSavedOnly : showSavedOnly // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

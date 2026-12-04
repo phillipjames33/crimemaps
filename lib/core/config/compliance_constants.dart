@@ -1,6 +1,63 @@
+/// Official government / public open-data source entry for Google Play
+/// Misleading Claims transparency and attribution.
+class OfficialDataSource {
+  const OfficialDataSource({
+    required this.name,
+    required this.url,
+  });
+
+  final String name;
+  final String url;
+}
+
 /// Mandatory legal, App Store, and civic transparency compliance constants.
 class ComplianceConstants {
   const ComplianceConstants._();
+
+  /// Mandatory non-government entity disclaimer (Google Play Misleading Claims
+  /// policy parity in-app and in store listings).
+  static const String nonGovernmentDisclaimer =
+      'Crime Maps is an independent private application and is not affiliated '
+      'with, endorsed by, or representing any government entity or law '
+      'enforcement agency.';
+
+  /// Official public open-data portals & civic data sources aggregated by the app.
+  static const List<OfficialDataSource> officialDataSources =
+      <OfficialDataSource>[
+    OfficialDataSource(
+      name: 'Chicago PD Open Data',
+      url: 'https://data.cityofchicago.org/',
+    ),
+    OfficialDataSource(
+      name: 'San Francisco PD Open Data',
+      url: 'https://data.sfgov.org/',
+    ),
+    OfficialDataSource(
+      name: 'Dallas PD Open Data',
+      url: 'https://www.dallasopendata.com/',
+    ),
+    OfficialDataSource(
+      name: 'Detroit PD Open Data',
+      url: 'https://data.detroitmi.gov/',
+    ),
+    OfficialDataSource(
+      name: 'Memphis PD Open Data',
+      url: 'https://data.memphistn.gov/',
+    ),
+    OfficialDataSource(
+      name: 'Miami-Dade Corrections Open Data',
+      url: 'https://gis-mdc.opendata.arcgis.com/',
+    ),
+    OfficialDataSource(
+      name: 'INTERPOL Public Red Notices',
+      url:
+          'https://www.interpol.int/How-we-work/Notices/Red-Notices/View-Red-Notices',
+    ),
+    OfficialDataSource(
+      name: 'OpenStreetMap Public Civic Data',
+      url: 'https://www.openstreetmap.org/',
+    ),
+  ];
 
   /// Required disclaimer displayed on every alleged offender / booking card.
   static const String presumedInnocentDisclaimer =

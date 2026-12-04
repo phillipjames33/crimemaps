@@ -255,6 +255,23 @@ class MapController extends _$MapController {
     state = state.copyWith(showIncidentsLayer: !state.showIncidentsLayer);
   }
 
+  void toggleMemorialsLayer() {
+    state = state.copyWith(showMemorialsLayer: !state.showMemorialsLayer);
+  }
+
+  void toggleMugshotsOnly() {
+    state = state.copyWith(showMugshotsOnly: !state.showMugshotsOnly);
+  }
+
+  void toggleSavedOnly() {
+    state = state.copyWith(showSavedOnly: !state.showSavedOnly);
+  }
+
+  /// Toggles 3D tilt independently of car-follow mode (flat 2D <-> 45° tilt).
+  void toggleTilt3d() {
+    state = state.copyWith(tilt: state.tilt > 0.0 ? 0.0 : 45.0);
+  }
+
   void toggleTerritoriesLayer() {
     state = state.copyWith(showTerritoriesLayer: !state.showTerritoriesLayer);
   }
@@ -281,6 +298,8 @@ class MapController extends _$MapController {
     state = state.copyWith(
       selectedCategory: null,
       highSeverityOnly: false,
+      showMugshotsOnly: false,
+      showSavedOnly: false,
       searchQuery: '',
     );
   }
@@ -288,7 +307,9 @@ class MapController extends _$MapController {
   double _zoomForScope(MapScope scope) {
     switch (scope) {
       case MapScope.area:
-        return 13.5;
+        // Wide enough that a 5-mile neighborhood (incidents + nearby
+        // memorials + civic cameras) is discoverable on launch.
+        return 12.6;
       case MapScope.city:
         return 11.5;
       case MapScope.state:

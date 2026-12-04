@@ -12,7 +12,7 @@ abstract class MapViewportState with _$MapViewportState {
     @Default(MapScope.area) MapScope scope,
     @Default(33.7756) double centerLat,
     @Default(-84.3963) double centerLng,
-    @Default(13.5) double zoom,
+    @Default(12.6) double zoom,
     @Default(45.0) double tilt,
     @Default(0.0) double bearing,
     @Default('atlanta') String activeCitySlug,
@@ -20,6 +20,7 @@ abstract class MapViewportState with _$MapViewportState {
     @Default('GA') String activeStateCode,
     @Default('30308') String activeZipCode,
     @Default(true) bool carFollowMode,
+    @Default(true) bool showMemorialsLayer,
     @Default(true) bool showIncidentsLayer,
     @Default(true) bool showTerritoriesLayer,
     @Default(true) bool showCamerasLayer,
@@ -27,6 +28,8 @@ abstract class MapViewportState with _$MapViewportState {
     @Default('') String searchQuery,
     IncidentCategory? selectedCategory,
     @Default(false) bool highSeverityOnly,
+    @Default(false) bool showMugshotsOnly,
+    @Default(false) bool showSavedOnly,
   }) = _MapViewportState;
 
   factory MapViewportState.fromJson(Map<String, dynamic> json) =>

@@ -21,7 +21,6 @@ import '../../features/map/presentation/crime_map_screen.dart';
 import '../../features/map/presentation/map_controller.dart';
 import '../../features/memorials/domain/memorial_model.dart';
 import '../../features/memorials/presentation/memorials_screen.dart';
-import '../../features/monetization/presentation/ad_service.dart';
 import '../../features/monetization/presentation/paywall_screen.dart';
 import '../theme/app_theme.dart';
 
@@ -88,7 +87,7 @@ Future<void> openDmcaReportDialog(
 GoRouter appRouter(Ref ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/memorials',
+    initialLocation: '/map',
     routes: <RouteBase>[
       StatefulShellRoute.indexedStack(
         builder: (
@@ -202,61 +201,11 @@ class _CrimeMapsShellScaffold extends ConsumerWidget {
 
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          FreeTierAdBanner(
-            onUpgradePressed: () => navigationShell.goBranch(4),
-          ),
-          PersistentMiniPlayer(
-            onReportDmca: (IndieTrack track) {
-              unawaited(openDmcaReportDialog(context, ref, track));
-            },
-          ),
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppTheme.borderSubtle, width: 0.8),
-              ),
-            ),
-            child: NavigationBar(
-              selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: (int index) {
-                navigationShell.goBranch(
-                  index,
-                  initialLocation: index == navigationShell.currentIndex,
-                );
-              },
-              destinations: const <NavigationDestination>[
-                NavigationDestination(
-                  icon: Icon(Icons.auto_stories_outlined),
-                  selectedIcon: Icon(Icons.auto_stories),
-                  label: 'Memorials',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.map_outlined),
-                  selectedIcon: Icon(Icons.map),
-                  label: 'Map',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.radio_outlined),
-                  selectedIcon: Icon(Icons.radio),
-                  label: 'Geo-Radio',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.videocam_outlined),
-                  selectedIcon: Icon(Icons.videocam),
-                  label: 'Radar',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.workspace_premium_outlined),
-                  selectedIcon: Icon(Icons.workspace_premium),
-                  label: 'Pro',
-                ),
-              ],
-            ),
-          ),
-        ],
+      bottomNavigationBar: PersistentMiniPlayer(
+        hideWhenIdle: true,
+        onReportDmca: (IndieTrack track) {
+          unawaited(openDmcaReportDialog(context, ref, track));
+        },
       ),
     );
   }
@@ -302,6 +251,7 @@ class _MapBranchView extends ConsumerWidget {
       onRequestOffenderRemoval: (Incident incident) {
         unawaited(openFreeOffenderRemovalSheet(context, ref, incident));
       },
+      onUpgradeToPro: () => context.go('/pro'),
     );
   }
 }

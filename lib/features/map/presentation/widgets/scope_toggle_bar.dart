@@ -8,11 +8,28 @@ import '../../../incidents/domain/incident_model.dart';
 import '../../../incidents/domain/incident_repository.dart';
 import '../map_controller.dart';
 
-/// Floating dark car-navigation header combining quick scope pills
-/// (`My Area (5 mi) | City | State`), an incident/city search bar, and
-/// one-tap city quick-jump presets.
+/// Minimalist frosted-glass top floating search bar for the full-screen dark
+/// car-nav map.
+///
+/// Collapsed by default on launch (`~52px` tall) so the map canvas stays
+/// unobstructed:
+/// - Left: `☰` 3-bar menu trigger (`Key('map_nav_menu_button')`)
+/// - Center: Incident / memorial / city search input + clear `×` button
+/// - Right: Filter Control Panel toggle (`Key('map_filter_toggle_button')`)
+///   with a subtle cyan dot indicator whenever any filter is active.
+///
+/// Expanding the Filter Control Panel reveals scope pills, all 11 city
+/// quick-jump presets, incident filters (category, severity, mugshots only,
+/// saved only), and all map layers & view controls.
 class ScopeToggleBar extends ConsumerStatefulWidget {
-  const ScopeToggleBar({super.key});
+  const ScopeToggleBar({
+    super.key,
+    this.onOpenMenu,
+  });
+
+  /// Triggered when tapping the upper-left `☰` button. Defaults to opening the
+  /// nearest enclosing [Scaffold]'s drawer.
+  final VoidCallback? onOpenMenu;
 
   @override
   ConsumerState<ScopeToggleBar> createState() => _ScopeToggleBarState();
@@ -20,7 +37,7 @@ class ScopeToggleBar extends ConsumerStatefulWidget {
 
 class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
   late final TextEditingController _searchController;
-  bool _filtersExpanded = false;
+  bool _panelExpanded = false;
 
   @override
   void initState() {
@@ -34,321 +51,576 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
     super.dispose();
   }
 
+  void _handleOpenMenu(BuildContext context) {
+    if (widget.onOpenMenu != null) {
+      widget.onOpenMenu!();
+      return;
+    }
+    Scaffold.maybeOf(context)?.openDrawer();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final activeScope = ref.watch(
-      mapControllerProvider.select((state) => state.scope),
-    );
-    final activeCitySlug = ref.watch(
-      mapControllerProvider.select((state) => state.activeCitySlug),
-    );
-    final activeCityName = ref.watch(
-      mapControllerProvider.select((state) => state.activeCityName),
-    );
-    final activeStateCode = ref.watch(
-      mapControllerProvider.select((state) => state.activeStateCode),
-    );
-    final searchQuery = ref.watch(
-      mapControllerProvider.select((state) => state.searchQuery),
-    );
-    final selectedCategory = ref.watch(
-      mapControllerProvider.select((state) => state.selectedCategory),
-    );
-    final highSeverityOnly = ref.watch(
-      mapControllerProvider.select((state) => state.highSeverityOnly),
-    );
-    final bool hasActiveFilter = selectedCategory != null || highSeverityOnly;
-
+    final viewport = ref.watch(mapControllerProvider);
     final controller = ref.read(mapControllerProvider.notifier);
 
+    final bool hasActiveFilter = viewport.selectedCategory != null ||
+        viewport.highSeverityOnly ||
+        viewport.showMugshotsOnly ||
+        viewport.showSavedOnly;
+
+    final bool isTilted3d = viewport.tilt > 0.0;
+
     return Align(
-      alignment: Alignment.topLeft,
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 580),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xCC0E1624),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
-                ),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.42),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            // Sleek ~52px frosted-glass search pill (collapsed state).
+            ClipRRect(
+              borderRadius: BorderRadius.circular(26),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Container(
+                  key: const Key('map_search_pill'),
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xD90E1624),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: _panelExpanded
+                          ? AppTheme.accentCyan.withValues(alpha: 0.55)
+                          : Colors.white.withValues(alpha: 0.14),
+                    ),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // Search input
-          SizedBox(
-            height: 42,
-            child: TextField(
-              controller: _searchController,
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 13.5,
-              ),
-              textInputAction: TextInputAction.search,
-              onChanged: controller.setSearchQuery,
-              onSubmitted: controller.submitSearch,
-              decoration: InputDecoration(
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                hintText: 'Search incidents, address, or city ($activeCityName, $activeStateCode)',
-                hintStyle: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 12.5,
-                ),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  size: 19,
-                  color: AppTheme.accentCyan,
-                ),
-                suffixIcon: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (searchQuery.isNotEmpty)
+                  child: Row(
+                    children: <Widget>[
+                      // Upper-left 3-bar menu button
                       IconButton(
-                        tooltip: 'Clear search',
+                        key: const Key('map_nav_menu_button'),
+                        tooltip: 'Open navigation menu',
                         icon: const Icon(
-                          Icons.close_rounded,
-                          size: 18,
-                          color: AppTheme.textSecondary,
+                          Icons.menu_rounded,
+                          size: 22,
+                          color: AppTheme.textPrimary,
                         ),
-                        onPressed: () {
-                          _searchController.clear();
-                          controller.setSearchQuery('');
-                        },
+                        onPressed: () => _handleOpenMenu(context),
                       ),
-                    IconButton(
-                      key: const Key('map_filter_toggle_button'),
-                      tooltip: 'Filter by category or severity',
-                      icon: Icon(
-                        hasActiveFilter
-                            ? Icons.filter_alt_rounded
-                            : Icons.tune_rounded,
-                        size: 18,
-                        color: hasActiveFilter || _filtersExpanded
-                            ? AppTheme.accentCyan
-                            : AppTheme.textSecondary,
+                      // Center search field
+                      Expanded(
+                        child: TextField(
+                          key: const Key('map_search_field'),
+                          controller: _searchController,
+                          style: const TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 13.5,
+                          ),
+                          textInputAction: TextInputAction.search,
+                          onChanged: controller.setSearchQuery,
+                          onSubmitted: controller.submitSearch,
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 12,
+                            ),
+                            hintText: 'Search incidents, memorials, or city...',
+                            hintStyle: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _filtersExpanded = !_filtersExpanded;
-                        });
-                      },
-                    ),
-                  ],
+                      if (viewport.searchQuery.isNotEmpty)
+                        IconButton(
+                          key: const Key('map_search_clear_button'),
+                          tooltip: 'Clear search',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: AppTheme.textSecondary,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            controller.setSearchQuery('');
+                          },
+                        ),
+                      // Right Filter Control Panel toggle with active badge dot
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: <Widget>[
+                          IconButton(
+                            key: const Key('map_filter_toggle_button'),
+                            tooltip: 'Map filters & layer controls',
+                            icon: Icon(
+                              _panelExpanded
+                                  ? Icons.tune_rounded
+                                  : (hasActiveFilter
+                                      ? Icons.filter_alt_rounded
+                                      : Icons.tune_rounded),
+                              size: 21,
+                              color: (_panelExpanded || hasActiveFilter)
+                                  ? AppTheme.accentCyan
+                                  : AppTheme.textPrimary,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _panelExpanded = !_panelExpanded;
+                              });
+                            },
+                          ),
+                          if (hasActiveFilter)
+                            Positioned(
+                              top: 10,
+                              right: 10,
+                              child: IgnorePointer(
+                                child: Container(
+                                  key: const Key('map_filter_active_badge'),
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.accentCyan,
+                                    shape: BoxShape.circle,
+                                    boxShadow: <BoxShadow>[
+                                      BoxShadow(
+                                        color: AppTheme.accentCyan
+                                            .withValues(alpha: 0.7),
+                                        blurRadius: 6,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
 
-          // Quick Scope Pills: My Area (5 mi) | City | State
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _ScopePill(
-                  label: 'My Area (5 mi)',
-                  selected: activeScope == MapScope.area,
-                  icon: Icons.my_location_rounded,
-                  onTap: () => controller.setScope(MapScope.area),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _ScopePill(
-                  label: 'City',
-                  selected: activeScope == MapScope.city,
-                  icon: Icons.location_city_rounded,
-                  onTap: () => controller.setScope(MapScope.city),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _ScopePill(
-                  label: 'State',
-                  selected: activeScope == MapScope.state,
-                  icon: Icons.map_outlined,
-                  onTap: () => controller.setScope(MapScope.state),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
+            // Expandable frosted Filter Control Panel directly below the pill.
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 220),
+              sizeCurve: Curves.easeOutCubic,
+              crossFadeState: _panelExpanded
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              firstChild: const SizedBox.shrink(),
+              secondChild: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: Container(
+                      key: const Key('map_filter_control_panel'),
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.of(context).size.height * 0.62,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xE60E1624),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.5),
+                            blurRadius: 22,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            // 1. Scope: My Area (5 mi) | City | State
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: <Widget>[
+                                const _SectionLabel('SCOPE'),
+                                if (hasActiveFilter)
+                                  TextButton(
+                                    key: const Key('map_clear_filters_button'),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      controller.clearIncidentFilters();
+                                    },
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: const Text(
+                                      'Reset filters',
+                                      style: TextStyle(
+                                        color: AppTheme.accentCyan,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: _ScopePill(
+                                    key: const Key('scope_pill_area'),
+                                    label: 'My Area (5 mi)',
+                                    selected: viewport.scope == MapScope.area,
+                                    icon: Icons.my_location_rounded,
+                                    onTap: () =>
+                                        controller.setScope(MapScope.area),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: _ScopePill(
+                                    key: const Key('scope_pill_city'),
+                                    label: 'City',
+                                    selected: viewport.scope == MapScope.city,
+                                    icon: Icons.location_city_rounded,
+                                    onTap: () =>
+                                        controller.setScope(MapScope.city),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: _ScopePill(
+                                    key: const Key('scope_pill_state'),
+                                    label: 'State',
+                                    selected: viewport.scope == MapScope.state,
+                                    icon: Icons.map_outlined,
+                                    onTap: () =>
+                                        controller.setScope(MapScope.state),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
 
-          // City Quick-Jump Carousel
-          SizedBox(
-            height: 30,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: MapController.cityPresets.length,
-              separatorBuilder: (BuildContext context, int index) =>
-                  const SizedBox(width: 6),
-              itemBuilder: (BuildContext context, int index) {
-                final preset = MapController.cityPresets[index];
-                final isSelected = preset.citySlug == activeCitySlug;
-                return InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () {
-                    _searchController.clear();
-                    controller.selectCityPreset(preset);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppTheme.accentCyan.withValues(alpha: 0.18)
-                          : AppTheme.surfaceElevated,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppTheme.accentCyan
-                            : AppTheme.borderSubtle,
+                            // 2. City Quick-Jump Presets (all 11 cities)
+                            const _SectionLabel('CITY QUICK-JUMP'),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              height: 30,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: MapController.cityPresets.length,
+                                separatorBuilder:
+                                    (BuildContext context, int index) =>
+                                        const SizedBox(width: 6),
+                                itemBuilder: (BuildContext context, int index) {
+                                  final preset =
+                                      MapController.cityPresets[index];
+                                  final isSelected =
+                                      preset.citySlug == viewport.activeCitySlug;
+                                  return InkWell(
+                                    key: Key('city_preset_${preset.citySlug}'),
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () {
+                                      _searchController.clear();
+                                      controller.selectCityPreset(preset);
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? AppTheme.accentCyan
+                                                .withValues(alpha: 0.18)
+                                            : AppTheme.surfaceElevated,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? AppTheme.accentCyan
+                                              : AppTheme.borderSubtle,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        preset.displayLabel,
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? AppTheme.accentCyan
+                                              : AppTheme.textSecondary,
+                                          fontSize: 11.5,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 3. Incident Filters
+                            const _SectionLabel('INCIDENT FILTERS'),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: <Widget>[
+                                _PanelChip(
+                                  key: const Key('filter_category_all'),
+                                  label: 'All',
+                                  selected: viewport.selectedCategory == null &&
+                                      !viewport.highSeverityOnly &&
+                                      !viewport.showMugshotsOnly &&
+                                      !viewport.showSavedOnly,
+                                  activeColor: AppTheme.accentCyan,
+                                  onTap: controller.clearIncidentFilters,
+                                ),
+                                _PanelChip(
+                                  key: const Key('filter_category_violent'),
+                                  label: 'Violent',
+                                  selected: viewport.selectedCategory ==
+                                      IncidentCategory.violent,
+                                  activeColor: AppTheme.accentCrimson,
+                                  onTap: () => controller.setCategoryFilter(
+                                    viewport.selectedCategory ==
+                                            IncidentCategory.violent
+                                        ? null
+                                        : IncidentCategory.violent,
+                                  ),
+                                ),
+                                _PanelChip(
+                                  key: const Key('filter_category_property'),
+                                  label: 'Property',
+                                  selected: viewport.selectedCategory ==
+                                      IncidentCategory.property,
+                                  activeColor: AppTheme.accentAmber,
+                                  onTap: () => controller.setCategoryFilter(
+                                    viewport.selectedCategory ==
+                                            IncidentCategory.property
+                                        ? null
+                                        : IncidentCategory.property,
+                                  ),
+                                ),
+                                _PanelChip(
+                                  key: const Key('filter_category_traffic'),
+                                  label: 'Traffic / DUI',
+                                  selected: viewport.selectedCategory ==
+                                      IncidentCategory.trafficDui,
+                                  activeColor: AppTheme.accentCyan,
+                                  onTap: () => controller.setCategoryFilter(
+                                    viewport.selectedCategory ==
+                                            IncidentCategory.trafficDui
+                                        ? null
+                                        : IncidentCategory.trafficDui,
+                                  ),
+                                ),
+                                _PanelChip(
+                                  key: const Key('filter_high_severity_only'),
+                                  label: 'High & Critical',
+                                  selected: viewport.highSeverityOnly,
+                                  activeColor: AppTheme.accentCrimson,
+                                  onTap: controller.toggleHighSeverityOnly,
+                                ),
+                                _PanelChip(
+                                  key: const Key('filter_mugshots_only'),
+                                  label: 'Mugshots Only',
+                                  icon: Icons.badge_outlined,
+                                  selected: viewport.showMugshotsOnly,
+                                  activeColor: AppTheme.accentCrimson,
+                                  onTap: controller.toggleMugshotsOnly,
+                                ),
+                                _PanelChip(
+                                  key: const Key('filter_saved_only'),
+                                  label: 'Saved Only',
+                                  icon: Icons.bookmark_rounded,
+                                  selected: viewport.showSavedOnly,
+                                  activeColor: AppTheme.accentAmber,
+                                  onTap: controller.toggleSavedOnly,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 4. Map Layers & View Controls
+                            const _SectionLabel('MAP LAYERS & VIEW'),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: <Widget>[
+                                _PanelChip(
+                                  key: const Key('layer_toggle_memorials'),
+                                  label: 'Memorials',
+                                  icon: Icons.auto_stories_rounded,
+                                  selected: viewport.showMemorialsLayer,
+                                  activeColor: AppTheme.accentAmber,
+                                  onTap: controller.toggleMemorialsLayer,
+                                ),
+                                _PanelChip(
+                                  key: const Key('layer_toggle_incidents'),
+                                  label: 'Incidents',
+                                  icon: Icons.warning_amber_rounded,
+                                  selected: viewport.showIncidentsLayer,
+                                  activeColor: AppTheme.accentCrimson,
+                                  onTap: controller.toggleIncidentsLayer,
+                                ),
+                                _PanelChip(
+                                  key: const Key('layer_toggle_cameras'),
+                                  label: 'Civic Cameras',
+                                  icon: Icons.videocam_outlined,
+                                  selected: viewport.showCamerasLayer,
+                                  activeColor: AppTheme.accentCyan,
+                                  onTap: controller.toggleCamerasLayer,
+                                ),
+                                _PanelChip(
+                                  key: const Key('layer_toggle_territories'),
+                                  label: 'Territories',
+                                  icon: Icons.layers_outlined,
+                                  selected: viewport.showTerritoriesLayer,
+                                  activeColor: AppTheme.accentAmber,
+                                  onTap: controller.toggleTerritoriesLayer,
+                                ),
+                                _PanelChip(
+                                  key: const Key('layer_toggle_density'),
+                                  label: 'Density',
+                                  icon: Icons.blur_circular_rounded,
+                                  selected: viewport.showResidentialDensityLayer,
+                                  activeColor: AppTheme.accentPurple,
+                                  onTap:
+                                      controller.toggleResidentialDensityLayer,
+                                ),
+                                _PanelChip(
+                                  key: const Key('layer_toggle_follow'),
+                                  label: 'Follow',
+                                  icon: Icons.navigation_rounded,
+                                  selected: viewport.carFollowMode,
+                                  activeColor: AppTheme.accentEmerald,
+                                  onTap: controller.toggleCarFollowMode,
+                                ),
+                                _PanelChip(
+                                  key: const Key('layer_toggle_tilt3d'),
+                                  label: '3D Tilt',
+                                  icon: Icons.view_in_ar_rounded,
+                                  selected: isTilted3d,
+                                  activeColor: AppTheme.accentCyan,
+                                  onTap: controller.toggleTilt3d,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    child: Text(
-                      preset.displayLabel,
-                      style: TextStyle(
-                        color: isSelected
-                            ? AppTheme.accentCyan
-                            : AppTheme.textSecondary,
-                        fontSize: 11.5,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
                   ),
-                );
-              },
-            ),
-          ),
-          if (_filtersExpanded || hasActiveFilter) ...<Widget>[
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 28,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: <Widget>[
-                  _FilterChipPill(
-                    key: const Key('filter_category_all'),
-                    label: 'All',
-                    selected: selectedCategory == null,
-                    activeColor: AppTheme.accentCyan,
-                    onTap: () => controller.setCategoryFilter(null),
-                  ),
-                  const SizedBox(width: 6),
-                  _FilterChipPill(
-                    key: const Key('filter_category_violent'),
-                    label: 'Violent',
-                    selected: selectedCategory == IncidentCategory.violent,
-                    activeColor: AppTheme.accentCrimson,
-                    onTap: () => controller.setCategoryFilter(
-                      selectedCategory == IncidentCategory.violent
-                          ? null
-                          : IncidentCategory.violent,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  _FilterChipPill(
-                    key: const Key('filter_category_property'),
-                    label: 'Property',
-                    selected: selectedCategory == IncidentCategory.property,
-                    activeColor: AppTheme.accentAmber,
-                    onTap: () => controller.setCategoryFilter(
-                      selectedCategory == IncidentCategory.property
-                          ? null
-                          : IncidentCategory.property,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  _FilterChipPill(
-                    key: const Key('filter_category_traffic'),
-                    label: 'Traffic / DUI',
-                    selected: selectedCategory == IncidentCategory.trafficDui,
-                    activeColor: AppTheme.accentCyan,
-                    onTap: () => controller.setCategoryFilter(
-                      selectedCategory == IncidentCategory.trafficDui
-                          ? null
-                          : IncidentCategory.trafficDui,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  _FilterChipPill(
-                    key: const Key('filter_high_severity_only'),
-                    label: 'High & Critical',
-                    selected: highSeverityOnly,
-                    activeColor: AppTheme.accentCrimson,
-                    onTap: controller.toggleHighSeverityOnly,
-                  ),
-                ],
+                ),
               ),
             ),
           ],
-        ],
-      ),
-            ),
-          ),
         ),
       ),
     );
   }
 }
 
-class _FilterChipPill extends StatelessWidget {
-  const _FilterChipPill({
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(
+        color: AppTheme.textSecondary,
+        fontSize: 10.5,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.9,
+      ),
+    );
+  }
+}
+
+class _PanelChip extends StatelessWidget {
+  const _PanelChip({
     super.key,
     required this.label,
     required this.selected,
     required this.activeColor,
     required this.onTap,
+    this.icon,
   });
 
   final String label;
   final bool selected;
   final Color activeColor;
   final VoidCallback onTap;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: selected
               ? activeColor.withValues(alpha: 0.22)
               : AppTheme.surfaceElevated,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected ? activeColor : AppTheme.borderSubtle,
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? activeColor : AppTheme.textSecondary,
-            fontSize: 11,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (icon != null) ...<Widget>[
+              Icon(
+                icon,
+                size: 13,
+                color: selected ? activeColor : AppTheme.textSecondary,
+              ),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                color: selected ? AppTheme.textPrimary : AppTheme.textSecondary,
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -357,6 +629,7 @@ class _FilterChipPill extends StatelessWidget {
 
 class _ScopePill extends StatelessWidget {
   const _ScopePill({
+    super.key,
     required this.label,
     required this.selected,
     required this.icon,
@@ -371,9 +644,7 @@ class _ScopePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected
-          ? AppTheme.accentCyan
-          : AppTheme.surfaceElevated,
+      color: selected ? AppTheme.accentCyan : AppTheme.surfaceElevated,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),

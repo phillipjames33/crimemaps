@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/compliance_constants.dart';
 import '../../../core/geo/geohash_util.dart';
+import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_sheet.dart';
 import '../domain/camera_model.dart';
@@ -16,6 +17,7 @@ class CameraRadarScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
+      drawer: const CrimeMapsNavDrawer(),
       appBar: AppBar(
         title: const Text(ComplianceConstants.cameraRadarTitle),
         actions: const <Widget>[

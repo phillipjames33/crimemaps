@@ -26,6 +26,8 @@ crime map,public safety,neighborhood safety,civic cameras,alpr map,local radio,i
 
 ### Full Description (Copy-Paste for Both Stores)
 ```text
+DISCLAIMER: Crime Maps is an independent private application and is NOT affiliated with, endorsed by, or representing any government entity, police department, sheriff's office, or law enforcement agency.
+
 Navigate your city with real-time public safety intelligence, civic infrastructure transparency, and 100% independent local music — all in one dark-mode car-navigation interface.
 
 COAST-TO-COAST HIP-HOP MEMORIALS
@@ -34,7 +36,17 @@ COAST-TO-COAST HIP-HOP MEMORIALS
 LIVE PUBLIC SAFETY MAP
 • Switch seamlessly between My Area (5 mi), City, and State views with zoom-aware incident clustering, category & severity filters, local incident bookmarks, and instant city quick-jump presets (Atlanta, Chicago, San Francisco, Dallas, Los Angeles, Houston, New York, Miami, Detroit, Memphis, and Savannah).
 • Inspect incident details with free Street View links, Pro-gated Photorealistic 3D contextual flyovers, and 1-tap Mugshots / Public Warrant filtering.
-• Powered by publicly available municipal & county open-data portals (including Chicago PD, San Francisco PD, Dallas PD, Detroit PD, Memphis PD, and Miami-Dade County Corrections daily jail bookings) and official public U.S. arrest warrant notices (INTERPOL).
+
+OFFICIAL PUBLIC DATA SOURCES
+Crime Maps aggregates publicly available open-data feeds directly from the following official sources:
+• Chicago Police Department Open Data: https://data.cityofchicago.org/
+• San Francisco Police Department Open Data: https://data.sfgov.org/
+• Dallas Police Department Open Data: https://www.dallasopendata.com/
+• Detroit Police Department Open Data: https://data.detroitmi.gov/
+• Memphis Police Department Open Data: https://data.memphistn.gov/
+• Miami-Dade County Open Data Portal: https://gis-mdc.opendata.arcgis.com/
+• INTERPOL Public Red Notices: https://www.interpol.int/How-we-work/Notices/Red-Notices/View-Red-Notices
+• OpenStreetMap Public Civic Infrastructure: https://www.openstreetmap.org/
 
 CIVIC CAMERA TRANSPARENCY & PRIVACY AWARENESS
 • Visualize publicly documented civic infrastructure cameras (municipal ALPR / Flock poles, DOT traffic cameras, and public intersection monitoring) sourced from open civic datasets (OpenStreetMap).

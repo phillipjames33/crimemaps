@@ -12,7 +12,7 @@ _MapViewportState _$MapViewportStateFromJson(
   scope: $enumDecodeNullable(_$MapScopeEnumMap, json['scope']) ?? MapScope.area,
   centerLat: (json['centerLat'] as num?)?.toDouble() ?? 33.7756,
   centerLng: (json['centerLng'] as num?)?.toDouble() ?? -84.3963,
-  zoom: (json['zoom'] as num?)?.toDouble() ?? 13.5,
+  zoom: (json['zoom'] as num?)?.toDouble() ?? 12.6,
   tilt: (json['tilt'] as num?)?.toDouble() ?? 45.0,
   bearing: (json['bearing'] as num?)?.toDouble() ?? 0.0,
   activeCitySlug: json['activeCitySlug'] as String? ?? 'atlanta',
@@ -20,6 +20,7 @@ _MapViewportState _$MapViewportStateFromJson(
   activeStateCode: json['activeStateCode'] as String? ?? 'GA',
   activeZipCode: json['activeZipCode'] as String? ?? '30308',
   carFollowMode: json['carFollowMode'] as bool? ?? true,
+  showMemorialsLayer: json['showMemorialsLayer'] as bool? ?? true,
   showIncidentsLayer: json['showIncidentsLayer'] as bool? ?? true,
   showTerritoriesLayer: json['showTerritoriesLayer'] as bool? ?? true,
   showCamerasLayer: json['showCamerasLayer'] as bool? ?? true,
@@ -31,6 +32,8 @@ _MapViewportState _$MapViewportStateFromJson(
     json['selectedCategory'],
   ),
   highSeverityOnly: json['highSeverityOnly'] as bool? ?? false,
+  showMugshotsOnly: json['showMugshotsOnly'] as bool? ?? false,
+  showSavedOnly: json['showSavedOnly'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$MapViewportStateToJson(_MapViewportState instance) =>
@@ -46,6 +49,7 @@ Map<String, dynamic> _$MapViewportStateToJson(_MapViewportState instance) =>
       'activeStateCode': instance.activeStateCode,
       'activeZipCode': instance.activeZipCode,
       'carFollowMode': instance.carFollowMode,
+      'showMemorialsLayer': instance.showMemorialsLayer,
       'showIncidentsLayer': instance.showIncidentsLayer,
       'showTerritoriesLayer': instance.showTerritoriesLayer,
       'showCamerasLayer': instance.showCamerasLayer,
@@ -53,6 +57,8 @@ Map<String, dynamic> _$MapViewportStateToJson(_MapViewportState instance) =>
       'searchQuery': instance.searchQuery,
       'selectedCategory': _$IncidentCategoryEnumMap[instance.selectedCategory],
       'highSeverityOnly': instance.highSeverityOnly,
+      'showMugshotsOnly': instance.showMugshotsOnly,
+      'showSavedOnly': instance.showSavedOnly,
     };
 
 const _$MapScopeEnumMap = {

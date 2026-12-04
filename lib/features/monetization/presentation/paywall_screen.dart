@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/compliance_constants.dart';
+import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_sheet.dart';
 import '../domain/subscription_tier.dart';
@@ -168,6 +169,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.bgDark,
+      drawer: const CrimeMapsNavDrawer(),
       appBar: AppBar(
         title: const Text('Crime Maps Pro'),
         actions: <Widget>[

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/track_model.dart';
 import 'geo_radio_controller.dart';
@@ -46,6 +47,7 @@ class GeoRadioScreen extends ConsumerWidget {
     final controller = ref.read(geoRadioControllerProvider.notifier);
 
     return Scaffold(
+      drawer: const CrimeMapsNavDrawer(),
       appBar: AppBar(
         title: const Text('Indie Geo-Radio'),
         actions: <Widget>[
