@@ -1,20 +1,29 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/config/compliance_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../auth/domain/auth_user.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/auth_sheet.dart';
 import '../../geo_radio/domain/track_model.dart';
+import '../../geo_radio/presentation/geo_radio_controller.dart';
 import '../../monetization/presentation/artist_boost_sheet.dart';
+import '../data/creator_upload_repository.dart';
 import '../domain/track_upload_request.dart';
 import 'creator_portal_controller.dart';
 
-/// Indie Artist Creator Portal Screen.
-/// Allows independent musicians to upload hyper-local audio tracks, certify
-/// 100% ownership under strict legal warranties, and boost tracks to specific
-/// cities or ZIP codes for Geo-Radio broadcast.
+/// Indie Creator Portal Screen.
+/// Allows independent musicians and podcast hosts to upload hyper-local audio,
+/// certify 100% ownership under strict legal warranties, and boost streams to
+/// specific cities or ZIP codes on Indie Stream/Podcast.
 class CreatorPortalScreen extends ConsumerStatefulWidget {
   final void Function(IndieTrack track)? onTrackPublished;
   final void Function(String trackId, String targetZip, DateTime boostedUntil)?
@@ -45,7 +54,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   final TextEditingController _signatureController = TextEditingController();
 
   String _selectedGenre = 'Southern Hip-Hop';
-  final List<String> _genres = const <String>[
+  static const List<String> _genres = <String>[
     'Southern Hip-Hop',
     'Alt R&B',
     'Trap Soul',
@@ -55,33 +64,44 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     'Jazz / Instrumental',
     'Boom Bap',
     'Pop',
+    'Podcast / True Crime',
+    'Podcast / Culture & News',
+    'Podcast / Talk & Comedy',
+    'Spoken Word / Interview',
   ];
 
   String? _selectedAudioFileName;
   String? _selectedAudioMimeType;
   int _selectedAudioSizeBytes = 0;
   String? _localAudioPath;
-  String? _selectedCoverPath;
+  Uint8List? _selectedAudioBytes;
+
+  String? _selectedCoverFileName;
+  String? _selectedCoverMimeType;
+  String? _localCoverPath;
+  Uint8List? _selectedCoverBytes;
 
   bool _owns100Percent = false;
-  bool _isPickingFile = false;
+  bool _isPickingAudio = false;
+  bool _isPickingCover = false;
 
   @override
   void initState() {
     super.initState();
-    _signatureController.addListener(() {
-      setState(() {});
-    });
-    _titleController.addListener(() {
-      setState(() {});
-    });
-    _artistController.addListener(() {
-      setState(() {});
-    });
+    _signatureController.addListener(_onFormFieldChanged);
+    _titleController.addListener(_onFormFieldChanged);
+    _artistController.addListener(_onFormFieldChanged);
+  }
+
+  void _onFormFieldChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _signatureController.removeListener(_onFormFieldChanged);
+    _titleController.removeListener(_onFormFieldChanged);
+    _artistController.removeListener(_onFormFieldChanged);
     _titleController.dispose();
     _artistController.dispose();
     _cityController.dispose();
@@ -100,46 +120,147 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
       _titleController.text.trim().isNotEmpty &&
       _artistController.text.trim().isNotEmpty;
 
+  Future<Uint8List?> _readFileBytesFallback(PlatformFile file) async {
+    if (file.bytes != null && file.bytes!.isNotEmpty) {
+      return file.bytes;
+    }
+    final Stream<List<int>>? stream = file.readStream;
+    if (stream == null) return null;
+    final BytesBuilder builder = BytesBuilder(copy: false);
+    await for (final List<int> chunk in stream) {
+      builder.add(chunk);
+    }
+    final Uint8List collected = builder.takeBytes();
+    return collected.isEmpty ? null : collected;
+  }
+
   Future<void> _pickAudioFile() async {
-    setState(() => _isPickingFile = true);
+    setState(() => _isPickingAudio = true);
     try {
       final FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const <String>['mp3', 'wav'],
+        allowedExtensions: const <String>['mp3', 'wav', 'm4a'],
+        withData: kIsWeb,
+        withReadStream: !kIsWeb,
       );
 
       if (result != null && result.files.isNotEmpty) {
         final PlatformFile file = result.files.first;
         final String name = file.name;
-        final String ext = name.split('.').last.toLowerCase();
-        final String mime = ext == 'wav' ? 'audio/wav' : 'audio/mpeg';
+        final String? normalizedMime =
+            CreatorUploadRepositoryImpl.normalizeAudioMimeType('', name);
+        if (normalizedMime == null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                backgroundColor: AppTheme.accentCrimson,
+                content: Text('Unsupported audio format. Pick MP3, WAV, or M4A.'),
+              ),
+            );
+          }
+          return;
+        }
 
-        setState(() {
-          _selectedAudioFileName = name;
-          _selectedAudioMimeType = mime;
-          _selectedAudioSizeBytes = file.size;
-          _localAudioPath = file.path;
-        });
+        final String? safePath = kIsWeb ? null : file.path;
+        Uint8List? bytes = file.bytes;
+        if (bytes == null && (kIsWeb || safePath == null || safePath.isEmpty)) {
+          bytes = await _readFileBytesFallback(file);
+        }
+        final int sizeBytes = bytes?.length ?? file.size;
+
+        if (sizeBytes > ComplianceConstants.maxAudioUploadBytes) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                backgroundColor: AppTheme.accentCrimson,
+                content: Text('Audio file exceeds the 25 MB limit.'),
+              ),
+            );
+          }
+          return;
+        }
+
+        if (mounted) {
+          setState(() {
+            _selectedAudioFileName = name;
+            _selectedAudioMimeType = normalizedMime;
+            _selectedAudioSizeBytes = sizeBytes;
+            _localAudioPath = safePath;
+            _selectedAudioBytes = bytes;
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('File pick error: $e')),
+          SnackBar(content: Text('Audio pick error: $e')),
         );
       }
     } finally {
       if (mounted) {
-        setState(() => _isPickingFile = false);
+        setState(() => _isPickingAudio = false);
+      }
+    }
+  }
+
+  Future<void> _pickCoverArt() async {
+    setState(() => _isPickingCover = true);
+    try {
+      final FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const <String>['jpg', 'jpeg', 'png', 'webp'],
+        withData: true,
+      );
+
+      if (result != null && result.files.isNotEmpty) {
+        final PlatformFile file = result.files.first;
+        final coverFmt =
+            CreatorUploadRepositoryImpl.normalizeCoverFormat(null, file.name);
+        if (coverFmt == null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                backgroundColor: AppTheme.accentCrimson,
+                content: Text('Cover art must be JPG, PNG, or WEBP.'),
+              ),
+            );
+          }
+          return;
+        }
+
+        final String? safePath = kIsWeb ? null : file.path;
+        final Uint8List? bytes = file.bytes;
+
+        if (mounted) {
+          setState(() {
+            _selectedCoverFileName = file.name;
+            _selectedCoverMimeType = coverFmt.mime;
+            _localCoverPath = safePath;
+            _selectedCoverBytes = bytes;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Cover art pick error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isPickingCover = false);
       }
     }
   }
 
   void _selectDemoAudio() {
+    final Uint8List wavBytes = generateDemoWavBytes();
     setState(() {
-      _selectedAudioFileName = 'atl_midnight_session.mp3';
-      _selectedAudioMimeType = 'audio/mpeg';
-      _selectedAudioSizeBytes = 3840000;
-      _localAudioPath = 'mock://audio/atl_midnight_session.mp3';
+      _selectedAudioFileName = 'atl_midnight_session.wav';
+      _selectedAudioMimeType = 'audio/wav';
+      _selectedAudioSizeBytes = wavBytes.length;
+      _localAudioPath = null;
+      _selectedAudioBytes = wavBytes;
       if (_titleController.text.isEmpty) {
         _titleController.text = 'Midnight on Peachtree';
       }
@@ -149,36 +270,87 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     });
   }
 
-  Future<void> _submitUpload() async {
+  Future<void> _openSignInFlow() async {
+    await showAuthSheet(context);
+    if (!mounted) return;
+    final AppUser? signedInUser = ref.read(authControllerProvider).user;
+    if (signedInUser != null) {
+      if (_artistController.text.trim().isEmpty &&
+          signedInUser.displayName.trim().isNotEmpty) {
+        _artistController.text = signedInUser.displayName.trim();
+      }
+      await ref
+          .read(creatorPortalControllerProvider.notifier)
+          .refreshTracks(artistId: signedInUser.uid);
+    }
+  }
+
+  Future<void> _submitUpload(CreatorPortalState portalState) async {
     if (!_canUpload) return;
 
-    final String city = _cityController.text.trim();
+    // Live Firebase Auth Gate: open AuthSheet cleanly if signed out instead
+    // of throwing `permission-denied` from Storage / Firestore rules.
+    final AppUser? currentUser = ref.read(authControllerProvider).user;
+    if (portalState.isLiveFirebaseMode && currentUser == null) {
+      await _openSignInFlow();
+      if (!mounted) return;
+      if (ref.read(authControllerProvider).user == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: AppTheme.accentAmber,
+            content: Text(
+              'Please sign in to publish your audio to Indie Stream/Podcast.',
+              style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
+            ),
+          ),
+        );
+        return;
+      }
+    }
+
+    final AppUser? authedUser = ref.read(authControllerProvider).user;
+    final String city = _cityController.text.trim().isEmpty
+        ? 'Atlanta'
+        : _cityController.text.trim();
     final String citySlug = city.toLowerCase().replaceAll(' ', '_');
+    final String resolvedArtistId = authedUser?.uid ??
+        'artist-${_artistController.text.trim().toLowerCase().replaceAll(' ', '-')}';
 
     final TrackUploadRequest request = TrackUploadRequest(
-      artistId: 'artist-${_artistController.text.trim().toLowerCase().replaceAll(' ', '-')}',
+      artistId: resolvedArtistId,
       artistName: _artistController.text.trim(),
       title: _titleController.text.trim(),
       genre: _selectedGenre,
       citySlug: citySlug,
       cityName: city,
-      stateCode: _stateController.text.trim().toUpperCase(),
-      zipCode: _zipController.text.trim(),
+      stateCode: _stateController.text.trim().isEmpty
+          ? 'GA'
+          : _stateController.text.trim().toUpperCase(),
+      zipCode: _zipController.text.trim().isEmpty
+          ? '30308'
+          : _zipController.text.trim(),
       audioFileName: _selectedAudioFileName ?? 'audio.mp3',
       audioMimeType: _selectedAudioMimeType ?? 'audio/mpeg',
       audioSizeBytes: _selectedAudioSizeBytes,
       localAudioPath: _localAudioPath,
-      localCoverPath: _selectedCoverPath,
+      localCoverPath: _localCoverPath,
       owns100Percent: _owns100Percent,
       signedName: _signatureController.text.trim(),
       signedAt: DateTime.now().toUtc(),
       attestationVersion: ComplianceConstants.rightsAttestationVersion,
     );
 
+    final UploadBinaryPayload binaryPayload = UploadBinaryPayload(
+      audioBytes: _selectedAudioBytes,
+      coverBytes: _selectedCoverBytes,
+      coverFileName: _selectedCoverFileName,
+      coverMimeType: _selectedCoverMimeType,
+    );
+
     try {
       final IndieTrack? track = await ref
           .read(creatorPortalControllerProvider.notifier)
-          .uploadTrack(request);
+          .uploadTrack(request, binaryPayload: binaryPayload);
 
       if (mounted && track != null) {
         widget.onTrackPublished?.call(track);
@@ -186,8 +358,11 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
           SnackBar(
             backgroundColor: AppTheme.accentEmerald,
             content: Text(
-              'Track "${track.title}" published to Geo-Radio for ${track.cityName} (${track.zipCode})!',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              'Published "${track.title}" to Indie Stream/Podcast for ${track.cityName} (${track.zipCode})!',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         );
@@ -199,15 +374,29 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
           _selectedAudioMimeType = null;
           _selectedAudioSizeBytes = 0;
           _localAudioPath = null;
+          _selectedAudioBytes = null;
+          _selectedCoverFileName = null;
+          _selectedCoverMimeType = null;
+          _localCoverPath = null;
+          _selectedCoverBytes = null;
           _owns100Percent = false;
         });
+      }
+    } on CreatorAuthRequiredException {
+      if (mounted) {
+        await _openSignInFlow();
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppTheme.accentCrimson,
-            content: Text(e.toString()),
+            content: Text(
+              e
+                  .toString()
+                  .replaceFirst('RightsWarrantyViolationException: ', '')
+                  .replaceFirst('Exception: ', ''),
+            ),
           ),
         );
       }
@@ -222,12 +411,17 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
       builder: (BuildContext context) {
         return ArtistBoostSheet(
           track: track,
-          onBoostPurchased: (String trackId, String targetZip, DateTime boostedUntil) {
-            ref.read(creatorPortalControllerProvider.notifier).updateTrackBoost(
-                  trackId: trackId,
-                  targetZip: targetZip,
-                  boostedUntil: boostedUntil,
-                );
+          onBoostPurchased:
+              (String trackId, String targetZip, DateTime boostedUntil) {
+            unawaited(
+              ref
+                  .read(creatorPortalControllerProvider.notifier)
+                  .updateTrackBoost(
+                    trackId: trackId,
+                    targetZip: targetZip,
+                    boostedUntil: boostedUntil,
+                  ),
+            );
             widget.onTrackBoosted?.call(trackId, targetZip, boostedUntil);
           },
         );
@@ -239,6 +433,23 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   Widget build(BuildContext context) {
     final AsyncValue<CreatorPortalState> portalAsync =
         ref.watch(creatorPortalControllerProvider);
+    final AppUser? authUser = ref.watch(
+      authControllerProvider.select((AuthUiState s) => s.user),
+    );
+
+    // Refresh published catalog whenever Firebase Auth session changes.
+    ref.listen<String?>(
+      authControllerProvider.select((AuthUiState s) => s.user?.uid),
+      (String? previousUid, String? nextUid) {
+        if (previousUid != nextUid) {
+          unawaited(
+            ref
+                .read(creatorPortalControllerProvider.notifier)
+                .refreshTracks(artistId: nextUid ?? ''),
+          );
+        }
+      },
+    );
 
     return Scaffold(
       backgroundColor: AppTheme.bgDark,
@@ -251,7 +462,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
             Text(
-              'Hyper-Local Indie Radio Distribution',
+              'Indie Stream/Podcast Distribution',
               style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
             ),
           ],
@@ -264,7 +475,9 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
             decoration: BoxDecoration(
               color: AppTheme.accentPurple.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.accentPurple.withValues(alpha: 0.5)),
+              border: Border.all(
+                color: AppTheme.accentPurple.withValues(alpha: 0.5),
+              ),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
@@ -287,23 +500,39 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
       body: portalAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object err, StackTrace st) => Center(
-          child: Text('Error loading portal: $err',
-              style: const TextStyle(color: AppTheme.accentCrimson)),
+          child: Text(
+            'Error loading portal: $err',
+            style: const TextStyle(color: AppTheme.accentCrimson),
+          ),
         ),
         data: (CreatorPortalState state) {
+          final bool needsSignIn =
+              state.isLiveFirebaseMode && authUser == null;
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  _buildUploadCard(state),
-                  const SizedBox(height: 24),
-                  _buildPublishedTracksHeader(state.publishedTracks.length),
-                  const SizedBox(height: 12),
-                  _buildPublishedTracksList(state.publishedTracks),
-                ],
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      if (needsSignIn) ...<Widget>[
+                        _buildAuthGateCard(),
+                        const SizedBox(height: 16),
+                      ],
+                      _buildUploadCard(state, needsSignIn: needsSignIn),
+                      const SizedBox(height: 24),
+                      _buildPublishedTracksHeader(
+                        state.publishedTracks.length,
+                        isCommunityView: needsSignIn,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildPublishedTracksList(state.publishedTracks),
+                    ],
+                  ),
+                ),
               ),
             ),
           );
@@ -312,9 +541,73 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     );
   }
 
-  Widget _buildUploadCard(CreatorPortalState state) {
+  Widget _buildAuthGateCard() {
+    return Container(
+      key: const Key('creator_auth_gate_card'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: <Color>[
+            AppTheme.accentCyan.withValues(alpha: 0.14),
+            AppTheme.surfaceDark,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.55)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Icon(
+            Icons.lock_person_rounded,
+            color: AppTheme.accentCyan,
+            size: 26,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Sign In Required for Live Uploads',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Authenticate with Email or Google so your 100% Indie rights '
+                  'warranty and uploaded audio link directly to your creator account.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.textSecondary,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ElevatedButton.icon(
+                  key: const Key('creator_sign_in_button'),
+                  onPressed: () => unawaited(_openSignInFlow()),
+                  icon: const Icon(Icons.login_rounded, size: 16),
+                  label: const Text('Sign In to Publish'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUploadCard(
+    CreatorPortalState state, {
+    required bool needsSignIn,
+  }) {
     final DateFormat formatter = DateFormat('yyyy-MM-dd HH:mm');
-    final String formattedDate = formatter.format(DateTime.now());
+    final String formattedDate = formatter.format(DateTime.now().toUtc());
+    final int progressPct = (state.uploadProgress * 100).round().clamp(0, 100);
 
     return Card(
       color: AppTheme.surfaceDark,
@@ -343,14 +636,15 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Distribute your original music directly to drivers listening in your neighborhood.',
+              'Distribute your original music or podcast directly to listeners '
+              'on Indie Stream/Podcast in your neighborhood.',
               style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
             ),
             const Divider(height: 24, color: AppTheme.borderSubtle),
 
             // Audio Picker Section
             const Text(
-              '1. Master Audio File (MP3 or WAV)',
+              '1. Master Audio File (MP3, WAV, or M4A)',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -371,7 +665,10 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                   if (_selectedAudioFileName != null)
                     Row(
                       children: <Widget>[
-                        const Icon(Icons.audio_file, color: AppTheme.accentEmerald),
+                        const Icon(
+                          Icons.audio_file,
+                          color: AppTheme.accentEmerald,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
@@ -404,6 +701,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                               _selectedAudioMimeType = null;
                               _selectedAudioSizeBytes = 0;
                               _localAudioPath = null;
+                              _selectedAudioBytes = null;
                             });
                           },
                         ),
@@ -411,8 +709,11 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                     )
                   else
                     const Text(
-                      'No audio file selected yet. Max 25 MB.',
-                      style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                      'No audio file selected yet. Supports MP3, WAV, or M4A (max 25 MB).',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
                     ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -422,22 +723,30 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                     children: <Widget>[
                       OutlinedButton.icon(
                         key: const Key('creator_pick_file_button'),
-                        icon: _isPickingFile
+                        icon: _isPickingAudio
                             ? const SizedBox(
                                 width: 14,
                                 height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Icon(Icons.folder_open, size: 16),
-                        label: const Text('Pick MP3 / WAV'),
-                        onPressed: _isPickingFile ? null : _pickAudioFile,
+                        label: const Text('Pick MP3 / WAV / M4A'),
+                        onPressed: _isPickingAudio ? null : _pickAudioFile,
                       ),
                       TextButton.icon(
                         key: const Key('creator_demo_audio_button'),
-                        icon: const Icon(Icons.flash_on, size: 16, color: AppTheme.accentAmber),
+                        icon: const Icon(
+                          Icons.flash_on,
+                          size: 16,
+                          color: AppTheme.accentAmber,
+                        ),
                         label: const Text(
-                          'Select Demo Indie Audio',
-                          style: TextStyle(color: AppTheme.accentAmber, fontSize: 12),
+                          'Use Demo WAV Audio',
+                          style: TextStyle(
+                            color: AppTheme.accentAmber,
+                            fontSize: 12,
+                          ),
                         ),
                         onPressed: _selectDemoAudio,
                       ),
@@ -446,11 +755,109 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: 12),
+
+            // Optional Cover Art Picker
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceElevated,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderSubtle),
+              ),
+              child: Row(
+                children: <Widget>[
+                  if (_selectedCoverBytes != null)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.memory(
+                        _selectedCoverBytes!,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  else
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceDark,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppTheme.borderSubtle),
+                      ),
+                      child: const Icon(
+                        Icons.image_outlined,
+                        color: AppTheme.textSecondary,
+                        size: 20,
+                      ),
+                    ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          _selectedCoverFileName ??
+                              'Cover Art (Optional — JPG, PNG, WEBP)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: _selectedCoverFileName != null
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: _selectedCoverFileName != null
+                                ? AppTheme.textPrimary
+                                : AppTheme.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Shown in Indie Stream/Podcast & Mini-Player',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_selectedCoverFileName != null)
+                    IconButton(
+                      tooltip: 'Remove cover art',
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () {
+                        setState(() {
+                          _selectedCoverFileName = null;
+                          _selectedCoverMimeType = null;
+                          _localCoverPath = null;
+                          _selectedCoverBytes = null;
+                        });
+                      },
+                    )
+                  else
+                    OutlinedButton.icon(
+                      key: const Key('creator_pick_cover_button'),
+                      icon: _isPickingCover
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.add_photo_alternate_outlined,
+                              size: 16),
+                      label: const Text('Add Cover'),
+                      onPressed: _isPickingCover ? null : _pickCoverArt,
+                    ),
+                ],
+              ),
+            ),
             const SizedBox(height: 16),
 
             // Metadata Fields
             const Text(
-              '2. Track & Broadcast Details',
+              '2. Stream / Podcast Details',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -462,8 +869,8 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
               key: const Key('creator_track_title_field'),
               controller: _titleController,
               decoration: const InputDecoration(
-                labelText: 'Track Title',
-                hintText: 'e.g., Midnight Run',
+                labelText: 'Track / Episode Title',
+                hintText: 'e.g., Midnight Run or ATL True Crime Ep. 1',
               ),
             ),
             const SizedBox(height: 10),
@@ -471,7 +878,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
               key: const Key('creator_artist_name_field'),
               controller: _artistController,
               decoration: const InputDecoration(
-                labelText: 'Artist / Band Name',
+                labelText: 'Artist / Podcast Host Name',
                 hintText: 'e.g., Zone 6 Collective',
               ),
             ),
@@ -479,7 +886,8 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
             DropdownButtonFormField<String>(
               key: const Key('creator_genre_dropdown'),
               initialValue: _selectedGenre,
-              decoration: const InputDecoration(labelText: 'Musical Genre'),
+              decoration:
+                  const InputDecoration(labelText: 'Category / Genre'),
               dropdownColor: AppTheme.surfaceElevated,
               items: _genres.map((String genre) {
                 return DropdownMenuItem<String>(
@@ -546,12 +954,14 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                     children: <Widget>[
                       Icon(Icons.gavel, color: AppTheme.accentAmber, size: 20),
                       SizedBox(width: 8),
-                      Text(
-                        'Mandatory Rights Warranty & DMCA Safe Harbor',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.accentAmber,
+                      Expanded(
+                        child: Text(
+                          'Mandatory Rights Warranty & DMCA Safe Harbor',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.accentAmber,
+                          ),
                         ),
                       ),
                     ],
@@ -612,6 +1022,62 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
             ),
             const SizedBox(height: 16),
 
+            // Live Upload Progress Indicator
+            if (state.isUploading) ...<Widget>[
+              Container(
+                key: const Key('creator_upload_progress_bar'),
+                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceElevated,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppTheme.accentCyan.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            state.uploadStatusMessage ?? 'Uploading audio...',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '$progressPct%',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.accentCyan,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: state.uploadProgress > 0
+                            ? state.uploadProgress
+                            : null,
+                        minHeight: 6,
+                        backgroundColor: AppTheme.surfaceDark,
+                        color: AppTheme.accentCyan,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
             // Error Message Display
             if (state.uploadError != null)
               Container(
@@ -624,8 +1090,11 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                 ),
                 child: Row(
                   children: <Widget>[
-                    const Icon(Icons.error_outline,
-                        color: AppTheme.accentCrimson, size: 18),
+                    const Icon(
+                      Icons.error_outline,
+                      color: AppTheme.accentCrimson,
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -656,15 +1125,17 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                           color: Color(0xFF06131F),
                         ),
                       )
-                    : const Icon(Icons.publish),
+                    : Icon(needsSignIn ? Icons.login_rounded : Icons.publish),
                 label: Text(
                   state.isUploading
-                      ? 'Validating & Uploading...'
-                      : 'Certify Rights & Publish to Geo-Radio',
+                      ? 'Uploading $progressPct%...'
+                      : needsSignIn
+                          ? 'Sign In & Publish to Indie Stream/Podcast'
+                          : 'Certify Rights & Publish to Indie Stream/Podcast',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onPressed: (_canUpload && !state.isUploading)
-                    ? _submitUpload
+                    ? () => unawaited(_submitUpload(state))
                     : null,
               ),
             ),
@@ -678,8 +1149,8 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                         : _signatureController.text.trim().length < 2
                             ? 'Type legal electronic signature to enable upload'
                             : _selectedAudioFileName == null
-                                ? 'Select MP3/WAV audio file to enable upload'
-                                : 'Enter track title and artist name to enable upload',
+                                ? 'Select MP3/WAV/M4A audio file to enable upload'
+                                : 'Enter track/episode title and artist/host name to enable upload',
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppTheme.textSecondary,
@@ -693,16 +1164,25 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     );
   }
 
-  Widget _buildPublishedTracksHeader(int count) {
+  Widget _buildPublishedTracksHeader(
+    int count, {
+    required bool isCommunityView,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
         Row(
           children: <Widget>[
-            const Icon(Icons.queue_music, color: AppTheme.accentAmber, size: 20),
+            const Icon(
+              Icons.queue_music,
+              color: AppTheme.accentAmber,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             Text(
-              'Your Published Tracks ($count)',
+              isCommunityView
+                  ? 'Active Indie Streams ($count)'
+                  : 'Your Published Tracks ($count)',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -712,7 +1192,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
           ],
         ),
         const Text(
-          'Geo-Radio Active',
+          'Indie Stream/Podcast',
           style: TextStyle(
             fontSize: 11,
             color: AppTheme.accentEmerald,
@@ -734,7 +1214,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
         ),
         child: const Center(
           child: Text(
-            'No published tracks yet. Upload your first indie track above.',
+            'No published streams yet. Upload your first indie track or podcast above.',
             style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
           ),
         ),
@@ -751,6 +1231,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
         final IndieTrack track = tracks[index];
         final bool isBoosted = track.boostedUntil != null &&
             track.boostedUntil!.isAfter(DateTime.now());
+        final bool isPodcast = isPodcastGenre(track.genre);
 
         return Card(
           color: AppTheme.surfaceDark,
@@ -768,16 +1249,38 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceElevated,
+                    if (track.coverArtUrl.trim().isNotEmpty)
+                      ClipRRect(
                         borderRadius: BorderRadius.circular(8),
+                        child: CachedNetworkImage(
+                          imageUrl: track.coverArtUrl,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          errorWidget: (context, url, error) => Container(
+                            width: 44,
+                            height: 44,
+                            color: AppTheme.surfaceElevated,
+                            child: Icon(
+                              isPodcast ? Icons.podcasts : Icons.music_note,
+                              color: AppTheme.accentCyan,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceElevated,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          isPodcast ? Icons.podcasts : Icons.music_note,
+                          color: AppTheme.accentCyan,
+                        ),
                       ),
-                      child: const Icon(Icons.music_note,
-                          color: AppTheme.accentCyan),
-                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -804,7 +1307,9 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                     if (isBoosted)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppTheme.accentAmber.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(6),
@@ -813,8 +1318,11 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            Icon(Icons.bolt,
-                                color: AppTheme.accentAmber, size: 14),
+                            Icon(
+                              Icons.bolt,
+                              color: AppTheme.accentAmber,
+                              size: 14,
+                            ),
                             SizedBox(width: 2),
                             Text(
                               'BOOSTED',
@@ -832,21 +1340,31 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                 const SizedBox(height: 8),
                 Row(
                   children: <Widget>[
-                    const Icon(Icons.location_on,
-                        size: 14, color: AppTheme.textSecondary),
+                    const Icon(
+                      Icons.location_on,
+                      size: 14,
+                      color: AppTheme.textSecondary,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       '${track.cityName}, ${track.stateCode} (${track.zipCode})',
                       style: const TextStyle(
-                          fontSize: 12, color: AppTheme.textSecondary),
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
                     ),
                     const Spacer(),
-                    const Icon(Icons.play_arrow,
-                        size: 14, color: AppTheme.textSecondary),
+                    const Icon(
+                      Icons.play_arrow,
+                      size: 14,
+                      color: AppTheme.textSecondary,
+                    ),
                     Text(
                       ' ${track.playCount} plays',
                       style: const TextStyle(
-                          fontSize: 12, color: AppTheme.textSecondary),
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -854,13 +1372,17 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
-                    Text(
-                      'Warranty: ${track.rightsWarranty.signedName}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.textSecondary,
+                    Expanded(
+                      child: Text(
+                        'Warranty: ${track.rightsWarranty.signedName}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     ElevatedButton.icon(
                       key: Key('boost_button_${track.id}'),
                       style: ElevatedButton.styleFrom(

@@ -327,7 +327,7 @@ class AudioPlayerService {
           ),
           config: const AudioServiceConfig(
             androidNotificationChannelId: 'com.crimemaps.geo_radio.audio',
-            androidNotificationChannelName: 'Crime Maps Geo-Radio',
+            androidNotificationChannelName: 'Crime Maps Indie Stream/Podcast',
             androidNotificationOngoing: true,
           ),
         );

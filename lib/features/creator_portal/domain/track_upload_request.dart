@@ -1,7 +1,31 @@
+import 'dart:typed_data';
+
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'track_upload_request.freezed.dart';
 part 'track_upload_request.g.dart';
+
+/// Pure-Dart binary payload carried alongside [TrackUploadRequest] for
+/// cross-platform (Android, iOS, and Web) Firebase Storage uploads.
+///
+/// Kept outside the Freezed JSON schema so `TrackUploadRequest` remains 100%
+/// JSON-serializable without binary blobs.
+class UploadBinaryPayload {
+  final Uint8List? audioBytes;
+  final Uint8List? coverBytes;
+  final String? coverFileName;
+  final String? coverMimeType;
+
+  const UploadBinaryPayload({
+    this.audioBytes,
+    this.coverBytes,
+    this.coverFileName,
+    this.coverMimeType,
+  });
+
+  bool get hasAudioBytes => audioBytes != null && audioBytes!.isNotEmpty;
+  bool get hasCoverBytes => coverBytes != null && coverBytes!.isNotEmpty;
+}
 
 @freezed
 abstract class TrackUploadRequest with _$TrackUploadRequest {

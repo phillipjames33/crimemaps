@@ -10,7 +10,7 @@ import '../domain/track_repository.dart';
 
 part 'geo_radio_controller.g.dart';
 
-/// City selector option for the Geo-Radio discovery tab.
+/// City selector option for the Indie Stream/Podcast discovery tab.
 class GeoRadioCity {
   const GeoRadioCity({required this.slug, required this.label, this.zipCode});
 
@@ -44,8 +44,23 @@ class GeoRadioCity {
   ];
 }
 
-/// Genre filter chips (first entry, `null`, means all genres).
-const List<String> kGeoRadioGenres = <String>[
+/// High-level content type filter for Indie Stream/Podcast discovery.
+enum StreamContentFilter {
+  all,
+  music,
+  podcasts,
+}
+
+/// Podcast / spoken-word categories supported across discovery & Creator Portal.
+const List<String> kPodcastGenres = <String>[
+  'Podcast / True Crime',
+  'Podcast / Culture & News',
+  'Podcast / Talk & Comedy',
+  'Spoken Word / Interview',
+];
+
+/// Indie music genres shown in discovery chips.
+const List<String> kMusicGenres = <String>[
   'Southern Hip-Hop',
   'Alt R&B',
   'Trap Soul',
@@ -53,19 +68,43 @@ const List<String> kGeoRadioGenres = <String>[
   'House / Electronic',
 ];
 
+/// Combined genre & podcast filter chips (first entry, `null`, means all).
+const List<String> kGeoRadioGenres = <String>[
+  ...kMusicGenres,
+  ...kPodcastGenres,
+];
+
+/// Returns `true` when [genre] belongs to a podcast or spoken-word category.
+bool isPodcastGenre(String genre) {
+  final lower = genre.toLowerCase().trim();
+  return lower.contains('podcast') ||
+      lower.contains('spoken word') ||
+      lower.contains('interview');
+}
+
+/// Returns the genre chip list scoped to [filter].
+List<String> genresForContentFilter(StreamContentFilter filter) {
+  return switch (filter) {
+    StreamContentFilter.all => kGeoRadioGenres,
+    StreamContentFilter.music => kMusicGenres,
+    StreamContentFilter.podcasts => kPodcastGenres,
+  };
+}
+
 /// True while [track] has a non-expired boost.
 bool isTrackBoosted(IndieTrack track, [DateTime? now]) {
   final until = track.boostedUntil;
   return until != null && until.isAfter(now ?? DateTime.now());
 }
 
-/// Immutable state of the Geo-Radio queue and player.
+/// Immutable state of the Indie Stream/Podcast queue and player.
 class GeoRadioState {
   const GeoRadioState({
     this.queue = const <IndieTrack>[],
     this.activeCitySlug,
     this.zipCode,
     this.genre,
+    this.contentFilter = StreamContentFilter.all,
     this.currentTrack,
     this.position = Duration.zero,
     this.duration = Duration.zero,
@@ -81,6 +120,7 @@ class GeoRadioState {
   final String? activeCitySlug;
   final String? zipCode;
   final String? genre;
+  final StreamContentFilter contentFilter;
   final IndieTrack? currentTrack;
   final Duration position;
   final Duration duration;
@@ -100,6 +140,7 @@ class GeoRadioState {
     bool clearZip = false,
     String? genre,
     bool clearGenre = false,
+    StreamContentFilter? contentFilter,
     IndieTrack? currentTrack,
     bool clearCurrentTrack = false,
     Duration? position,
@@ -114,6 +155,7 @@ class GeoRadioState {
       activeCitySlug: clearCity ? null : (activeCitySlug ?? this.activeCitySlug),
       zipCode: clearZip ? null : (zipCode ?? this.zipCode),
       genre: clearGenre ? null : (genre ?? this.genre),
+      contentFilter: contentFilter ?? this.contentFilter,
       currentTrack:
           clearCurrentTrack ? null : (currentTrack ?? this.currentTrack),
       position: position ?? this.position,
@@ -199,7 +241,14 @@ class GeoRadioController extends _$GeoRadioController {
       );
       if (_disposed || requestId != _queueRequestId) return;
       final activeQueue = fetched
-          .where((t) => t.status == TrackStatus.active)
+          .where((t) {
+            if (t.status != TrackStatus.active) return false;
+            return switch (state.contentFilter) {
+              StreamContentFilter.all => true,
+              StreamContentFilter.music => !isPodcastGenre(t.genre),
+              StreamContentFilter.podcasts => isPodcastGenre(t.genre),
+            };
+          })
           .toList(growable: false);
       final current = state.currentTrack;
       final keepCurrent =
@@ -247,6 +296,19 @@ class GeoRadioController extends _$GeoRadioController {
     state = (genre == null || genre.isEmpty)
         ? state.copyWith(clearGenre: true)
         : state.copyWith(genre: genre);
+    await refreshQueue();
+  }
+
+  Future<void> setContentFilter(StreamContentFilter filter) async {
+    final currentGenre = state.genre;
+    final bool shouldClearGenre = currentGenre != null &&
+        ((filter == StreamContentFilter.music && isPodcastGenre(currentGenre)) ||
+            (filter == StreamContentFilter.podcasts &&
+                !isPodcastGenre(currentGenre)));
+    state = state.copyWith(
+      contentFilter: filter,
+      clearGenre: shouldClearGenre,
+    );
     await refreshQueue();
   }
 
@@ -318,11 +380,11 @@ class GeoRadioController extends _$GeoRadioController {
     await refreshQueue();
   }
 
-  /// Publishes a newly uploaded track into the geo queue. Returns `false`
+  /// Publishes a newly uploaded track into the stream queue. Returns `false`
   /// (and adds nothing) if the 100% ownership warranty is invalid.
   Future<bool> addPublishedTrack(IndieTrack track) async {
     try {
-      await _repository.publishTrack(track);
+      await _repository.publishTrack(track, alreadyPersisted: true);
     } on TrackRightsViolationException {
       return false;
     }

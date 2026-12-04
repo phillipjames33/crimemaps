@@ -1,13 +1,14 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/geo/geohash_util.dart';
 import '../../incidents/domain/incident_model.dart';
 import '../../incidents/domain/incident_repository.dart';
 import '../domain/map_viewport_state.dart';
 
 part 'map_controller.g.dart';
 
-/// Immutable preset city anchor used for instant car-nav city jumping and
-/// nationwide zoom demonstration.
+/// Immutable preset city anchor used for instant car-nav city jumping,
+/// closest-city launch snapping, and nationwide zoom navigation.
 class CityPreset {
   const CityPreset({
     required this.citySlug,
@@ -28,10 +29,17 @@ class CityPreset {
   String get displayLabel => '$cityName, $stateCode';
 }
 
-/// Manages car-navigation map viewport state, scope switching (`area`/`city`/`state`),
-/// city quick-jump presets, search filtering, and overlay layer toggles.
+/// Manages car-navigation map viewport state, scope switching (`city`/`area`/`state`),
+/// closest major city auto-snapping on launch, 35 U.S. city quick-jump presets,
+/// search filtering, and overlay layer toggles.
 @Riverpod(keepAlive: true)
 class MapController extends _$MapController {
+  bool _hasUserSelectedLocation = false;
+  bool _hasSnappedInitialCity = false;
+
+  /// 35 major U.S. metros across mugshot-permitting and major civic open-data
+  /// jurisdictions so users anywhere in the United States snap to a nearby
+  /// major city on launch.
   static const List<CityPreset> cityPresets = <CityPreset>[
     CityPreset(
       citySlug: 'atlanta',
@@ -42,28 +50,20 @@ class MapController extends _$MapController {
       longitude: -84.3963,
     ),
     CityPreset(
-      citySlug: 'savannah',
-      cityName: 'Savannah',
-      stateCode: 'GA',
-      zipCode: '31401',
-      latitude: 32.0809,
-      longitude: -81.0912,
+      citySlug: 'oklahoma_city',
+      cityName: 'Oklahoma City',
+      stateCode: 'OK',
+      zipCode: '73102',
+      latitude: 35.4676,
+      longitude: -97.5164,
     ),
     CityPreset(
-      citySlug: 'chicago',
-      cityName: 'Chicago',
-      stateCode: 'IL',
-      zipCode: '60601',
-      latitude: 41.8858,
-      longitude: -87.6279,
-    ),
-    CityPreset(
-      citySlug: 'san_francisco',
-      cityName: 'San Francisco',
-      stateCode: 'CA',
-      zipCode: '94103',
-      latitude: 37.7749,
-      longitude: -122.4194,
+      citySlug: 'tulsa',
+      cityName: 'Tulsa',
+      stateCode: 'OK',
+      zipCode: '74103',
+      latitude: 36.1540,
+      longitude: -95.9928,
     ),
     CityPreset(
       citySlug: 'dallas',
@@ -74,14 +74,6 @@ class MapController extends _$MapController {
       longitude: -96.7970,
     ),
     CityPreset(
-      citySlug: 'los_angeles',
-      cityName: 'Los Angeles',
-      stateCode: 'CA',
-      zipCode: '90028',
-      latitude: 34.1022,
-      longitude: -118.3387,
-    ),
-    CityPreset(
       citySlug: 'houston',
       cityName: 'Houston',
       stateCode: 'TX',
@@ -90,12 +82,12 @@ class MapController extends _$MapController {
       longitude: -95.4581,
     ),
     CityPreset(
-      citySlug: 'new_york',
-      cityName: 'New York',
-      stateCode: 'NY',
-      zipCode: '10001',
-      latitude: 40.7128,
-      longitude: -74.0060,
+      citySlug: 'austin',
+      cityName: 'Austin',
+      stateCode: 'TX',
+      zipCode: '78701',
+      latitude: 30.2672,
+      longitude: -97.7431,
     ),
     CityPreset(
       citySlug: 'miami',
@@ -104,6 +96,38 @@ class MapController extends _$MapController {
       zipCode: '33127',
       latitude: 25.7617,
       longitude: -80.1918,
+    ),
+    CityPreset(
+      citySlug: 'jacksonville',
+      cityName: 'Jacksonville',
+      stateCode: 'FL',
+      zipCode: '32202',
+      latitude: 30.3322,
+      longitude: -81.6557,
+    ),
+    CityPreset(
+      citySlug: 'orlando',
+      cityName: 'Orlando',
+      stateCode: 'FL',
+      zipCode: '32801',
+      latitude: 28.5383,
+      longitude: -81.3792,
+    ),
+    CityPreset(
+      citySlug: 'tampa',
+      cityName: 'Tampa',
+      stateCode: 'FL',
+      zipCode: '33602',
+      latitude: 27.9506,
+      longitude: -82.4572,
+    ),
+    CityPreset(
+      citySlug: 'chicago',
+      cityName: 'Chicago',
+      stateCode: 'IL',
+      zipCode: '60601',
+      latitude: 41.8858,
+      longitude: -87.6279,
     ),
     CityPreset(
       citySlug: 'detroit',
@@ -121,14 +145,259 @@ class MapController extends _$MapController {
       latitude: 35.1495,
       longitude: -90.0490,
     ),
+    CityPreset(
+      citySlug: 'nashville',
+      cityName: 'Nashville',
+      stateCode: 'TN',
+      zipCode: '37201',
+      latitude: 36.1627,
+      longitude: -86.7816,
+    ),
+    CityPreset(
+      citySlug: 'phoenix',
+      cityName: 'Phoenix',
+      stateCode: 'AZ',
+      zipCode: '85004',
+      latitude: 33.4484,
+      longitude: -112.0740,
+    ),
+    CityPreset(
+      citySlug: 'little_rock',
+      cityName: 'Little Rock',
+      stateCode: 'AR',
+      zipCode: '72201',
+      latitude: 34.7465,
+      longitude: -92.2896,
+    ),
+    CityPreset(
+      citySlug: 'denver',
+      cityName: 'Denver',
+      stateCode: 'CO',
+      zipCode: '80202',
+      latitude: 39.7392,
+      longitude: -104.9903,
+    ),
+    CityPreset(
+      citySlug: 'indianapolis',
+      cityName: 'Indianapolis',
+      stateCode: 'IN',
+      zipCode: '46204',
+      latitude: 39.7684,
+      longitude: -86.1581,
+    ),
+    CityPreset(
+      citySlug: 'des_moines',
+      cityName: 'Des Moines',
+      stateCode: 'IA',
+      zipCode: '50309',
+      latitude: 41.5868,
+      longitude: -93.6250,
+    ),
+    CityPreset(
+      citySlug: 'wichita',
+      cityName: 'Wichita',
+      stateCode: 'KS',
+      zipCode: '67202',
+      latitude: 37.6872,
+      longitude: -97.3301,
+    ),
+    CityPreset(
+      citySlug: 'louisville',
+      cityName: 'Louisville',
+      stateCode: 'KY',
+      zipCode: '40202',
+      latitude: 38.2527,
+      longitude: -85.7585,
+    ),
+    CityPreset(
+      citySlug: 'new_orleans',
+      cityName: 'New Orleans',
+      stateCode: 'LA',
+      zipCode: '70112',
+      latitude: 29.9511,
+      longitude: -90.0715,
+    ),
+    CityPreset(
+      citySlug: 'kansas_city',
+      cityName: 'Kansas City',
+      stateCode: 'MO',
+      zipCode: '64106',
+      latitude: 39.0997,
+      longitude: -94.5786,
+    ),
+    CityPreset(
+      citySlug: 'las_vegas',
+      cityName: 'Las Vegas',
+      stateCode: 'NV',
+      zipCode: '89101',
+      latitude: 36.1699,
+      longitude: -115.1398,
+    ),
+    CityPreset(
+      citySlug: 'charlotte',
+      cityName: 'Charlotte',
+      stateCode: 'NC',
+      zipCode: '28202',
+      latitude: 35.2271,
+      longitude: -80.8431,
+    ),
+    CityPreset(
+      citySlug: 'columbus',
+      cityName: 'Columbus',
+      stateCode: 'OH',
+      zipCode: '43215',
+      latitude: 39.9612,
+      longitude: -82.9988,
+    ),
+    CityPreset(
+      citySlug: 'philadelphia',
+      cityName: 'Philadelphia',
+      stateCode: 'PA',
+      zipCode: '19107',
+      latitude: 39.9526,
+      longitude: -75.1652,
+    ),
+    CityPreset(
+      citySlug: 'columbia',
+      cityName: 'Columbia',
+      stateCode: 'SC',
+      zipCode: '29201',
+      latitude: 34.0007,
+      longitude: -81.0348,
+    ),
+    CityPreset(
+      citySlug: 'birmingham',
+      cityName: 'Birmingham',
+      stateCode: 'AL',
+      zipCode: '35203',
+      latitude: 33.5186,
+      longitude: -86.8104,
+    ),
+    CityPreset(
+      citySlug: 'milwaukee',
+      cityName: 'Milwaukee',
+      stateCode: 'WI',
+      zipCode: '53202',
+      latitude: 43.0389,
+      longitude: -87.9065,
+    ),
+    CityPreset(
+      citySlug: 'seattle',
+      cityName: 'Seattle',
+      stateCode: 'WA',
+      zipCode: '98101',
+      latitude: 47.6062,
+      longitude: -122.3321,
+    ),
+    CityPreset(
+      citySlug: 'savannah',
+      cityName: 'Savannah',
+      stateCode: 'GA',
+      zipCode: '31401',
+      latitude: 32.0809,
+      longitude: -81.0912,
+    ),
+    CityPreset(
+      citySlug: 'los_angeles',
+      cityName: 'Los Angeles',
+      stateCode: 'CA',
+      zipCode: '90028',
+      latitude: 34.1022,
+      longitude: -118.3387,
+    ),
+    CityPreset(
+      citySlug: 'san_francisco',
+      cityName: 'San Francisco',
+      stateCode: 'CA',
+      zipCode: '94103',
+      latitude: 37.7749,
+      longitude: -122.4194,
+    ),
+    CityPreset(
+      citySlug: 'new_york',
+      cityName: 'New York',
+      stateCode: 'NY',
+      zipCode: '10001',
+      latitude: 40.7128,
+      longitude: -74.0060,
+    ),
   ];
+
+  /// Returns the closest [CityPreset] to ([latitude], [longitude]) using
+  /// Haversine great-circle distance.
+  static CityPreset findClosestCityPreset(double latitude, double longitude) {
+    var closest = cityPresets.first;
+    var minDistanceMeters = double.infinity;
+    for (final preset in cityPresets) {
+      final distance = GeohashUtil.haversineDistanceMeters(
+        lat1: latitude,
+        lng1: longitude,
+        lat2: preset.latitude,
+        lng2: preset.longitude,
+      );
+      if (distance < minDistanceMeters) {
+        minDistanceMeters = distance;
+        closest = preset;
+      }
+    }
+    return closest;
+  }
+
+  /// Looks up a [CityPreset] matching a city name, slug, ZIP code, or
+  /// `"City, ST"` label.
+  static CityPreset? matchCityPreset(String query) {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+    for (final preset in cityPresets) {
+      if (preset.cityName.toLowerCase() == normalized ||
+          preset.citySlug == normalized ||
+          preset.zipCode == normalized ||
+          preset.displayLabel.toLowerCase() == normalized) {
+        return preset;
+      }
+    }
+    return null;
+  }
 
   @override
   MapViewportState build() {
+    _hasUserSelectedLocation = false;
+    _hasSnappedInitialCity = false;
     return const MapViewportState();
   }
 
+  /// Automatically centers the map on the closest major U.S. city in
+  /// [MapScope.city] during initial launch.
+  ///
+  /// Never overrides if the user has already manually selected a city,
+  /// memorial, scope, or custom viewport, or if auto-snap already ran.
+  CityPreset? snapToClosestMajorCityIfUnset({
+    required double latitude,
+    required double longitude,
+  }) {
+    if (_hasUserSelectedLocation || _hasSnappedInitialCity) {
+      return null;
+    }
+    _hasSnappedInitialCity = true;
+
+    final closest = findClosestCityPreset(latitude, longitude);
+    state = state.copyWith(
+      scope: MapScope.city,
+      centerLat: closest.latitude,
+      centerLng: closest.longitude,
+      activeCitySlug: closest.citySlug,
+      activeCityName: closest.cityName,
+      activeStateCode: closest.stateCode,
+      activeZipCode: closest.zipCode,
+      zoom: 11.5,
+      tilt: 30.0,
+      carFollowMode: false,
+    );
+    return closest;
+  }
+
   void setScope(MapScope scope) {
+    _hasUserSelectedLocation = true;
     final targetZoom = _zoomForScope(scope);
     final targetTilt = _tiltForScope(scope, carFollowMode: state.carFollowMode);
     state = state.copyWith(
@@ -139,6 +408,7 @@ class MapController extends _$MapController {
   }
 
   void selectCityPreset(CityPreset preset) {
+    _hasUserSelectedLocation = true;
     state = state.copyWith(
       centerLat: preset.latitude,
       centerLng: preset.longitude,
@@ -162,6 +432,7 @@ class MapController extends _$MapController {
     required String stateCode,
     double zoom = 15.5,
   }) {
+    _hasUserSelectedLocation = true;
     state = state.copyWith(
       centerLat: latitude,
       centerLng: longitude,
@@ -201,14 +472,10 @@ class MapController extends _$MapController {
       return;
     }
 
-    for (final preset in cityPresets) {
-      if (preset.cityName.toLowerCase() == normalized ||
-          preset.citySlug == normalized ||
-          preset.zipCode == normalized ||
-          preset.displayLabel.toLowerCase() == normalized) {
-        selectCityPreset(preset);
-        return;
-      }
+    final matched = matchCityPreset(normalized);
+    if (matched != null) {
+      selectCityPreset(matched);
+      return;
     }
 
     state = state.copyWith(searchQuery: query.trim());
@@ -221,6 +488,7 @@ class MapController extends _$MapController {
     double? tilt,
     double? bearing,
   }) {
+    _hasUserSelectedLocation = true;
     state = state.copyWith(
       centerLat: latitude,
       centerLng: longitude,
@@ -243,11 +511,34 @@ class MapController extends _$MapController {
     );
   }
 
+  void setCarFollowMode(
+    bool enabled, {
+    double? zoom,
+    double? tilt,
+    double? centerLat,
+    double? centerLng,
+    double? bearing,
+  }) {
+    state = state.copyWith(
+      carFollowMode: enabled,
+      centerLat: centerLat ?? state.centerLat,
+      centerLng: centerLng ?? state.centerLng,
+      zoom: zoom ?? state.zoom,
+      tilt: tilt ??
+          (enabled
+              ? (state.scope == MapScope.state ? 0.0 : 45.0)
+              : (state.scope == MapScope.city ? 30.0 : 0.0)),
+      bearing: bearing ?? state.bearing,
+    );
+  }
+
   void toggleCarFollowMode() {
     final nextFollow = !state.carFollowMode;
     state = state.copyWith(
       carFollowMode: nextFollow,
-      tilt: _tiltForScope(state.scope, carFollowMode: nextFollow),
+      tilt: nextFollow
+          ? (state.scope == MapScope.state ? 0.0 : 45.0)
+          : 0.0,
     );
   }
 
@@ -308,7 +599,7 @@ class MapController extends _$MapController {
     switch (scope) {
       case MapScope.area:
         // Wide enough that a 5-mile neighborhood (incidents + nearby
-        // memorials + civic cameras) is discoverable on launch.
+        // memorials + civic cameras) is discoverable.
         return 12.6;
       case MapScope.city:
         return 11.5;
@@ -318,10 +609,9 @@ class MapController extends _$MapController {
   }
 
   double _tiltForScope(MapScope scope, {required bool carFollowMode}) {
-    if (!carFollowMode) return 0.0;
     switch (scope) {
       case MapScope.area:
-        return 45.0;
+        return carFollowMode ? 45.0 : 30.0;
       case MapScope.city:
         return 30.0;
       case MapScope.state:

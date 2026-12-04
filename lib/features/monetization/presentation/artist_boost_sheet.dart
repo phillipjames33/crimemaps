@@ -148,7 +148,7 @@ class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           const Text(
-                            'Boost Track on Geo-Radio',
+                            'Boost Track on Indie Stream/Podcast',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,

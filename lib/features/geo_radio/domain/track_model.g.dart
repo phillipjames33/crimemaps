@@ -65,7 +65,7 @@ Map<String, dynamic> _$IndieTrackToJson(_IndieTrack instance) =>
       'zipCode': instance.zipCode,
       'boostedUntil': instance.boostedUntil?.toIso8601String(),
       'boostTargetZip': instance.boostTargetZip,
-      'rightsWarranty': instance.rightsWarranty,
+      'rightsWarranty': instance.rightsWarranty.toJson(),
       'status': _$TrackStatusEnumMap[instance.status]!,
       'playCount': instance.playCount,
       'likeCount': instance.likeCount,
@@ -75,4 +75,5 @@ const _$TrackStatusEnumMap = {
   TrackStatus.active: 'active',
   TrackStatus.flaggedDmca: 'flagged_dmca',
   TrackStatus.processing: 'processing',
+  TrackStatus.rejected: 'rejected',
 };

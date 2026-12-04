@@ -15,11 +15,17 @@ export function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-/** Reads a top-level or dot-separated nested field (e.g. "geocoded_column.latitude"). */
+/** Reads a top-level or dot-separated nested field (e.g. "geocoded_column.latitude" or "location.coordinates.1"). */
 function readField(obj: JsonRecord, key: string): unknown {
   if (!key.includes('.')) return obj[key];
   let current: unknown = obj;
   for (const segment of key.split('.')) {
+    if (Array.isArray(current)) {
+      const idx = Number(segment);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= current.length) return undefined;
+      current = current[idx];
+      continue;
+    }
     const rec = asRecord(current);
     if (rec === null) return undefined;
     current = rec[segment];
@@ -66,9 +72,12 @@ export type HttpFetcher = (
   init?: { method?: string; headers?: Record<string, string>; body?: string },
 ) => Promise<HttpResponseLike>;
 
-/** Default fetcher backed by the Node 22 global `fetch`. */
+/** Default fetcher backed by the Node 22 global `fetch` with a 15s request timeout. */
 export const defaultFetcher: HttpFetcher = async (url, init) => {
-  const res = await fetch(url, init);
+  const res = await fetch(url, {
+    ...init,
+    signal: AbortSignal.timeout(15000),
+  });
   return { ok: res.ok, status: res.status, json: () => res.json() as Promise<unknown> };
 };
 

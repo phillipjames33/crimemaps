@@ -49,6 +49,58 @@ class ComplianceConstants {
       url: 'https://gis-mdc.opendata.arcgis.com/',
     ),
     OfficialDataSource(
+      name: 'FBI Wanted Public API',
+      url: 'https://www.fbi.gov/wanted',
+    ),
+    OfficialDataSource(
+      name: 'Oklahoma Attorney General Most Wanted',
+      url: 'https://oklahoma.gov/oag/news/okmostwanted.html',
+    ),
+    OfficialDataSource(
+      name: 'Oklahoma City PD Open Data',
+      url: 'https://data.okc.gov/',
+    ),
+    OfficialDataSource(
+      name: "Lee County Sheriff's Office (FL) Public Bookings",
+      url: 'https://www.sheriffleefl.org/booking-search/',
+    ),
+    OfficialDataSource(
+      name: "Fulton County Sheriff's Office Jail Roster",
+      url: 'https://sharefulton.fultoncountyga.gov/',
+    ),
+    OfficialDataSource(
+      name: 'King County Adult Jail Bookings',
+      url: 'https://data.kingcounty.gov/',
+    ),
+    OfficialDataSource(
+      name: 'Charlotte-Mecklenburg PD Open Data',
+      url: 'https://data.charlottenc.gov/',
+    ),
+    OfficialDataSource(
+      name: 'Metro Nashville PD Open Data',
+      url: 'https://data.nashville.gov/',
+    ),
+    OfficialDataSource(
+      name: 'Las Vegas Metro PD Open Data',
+      url: 'https://opendataportal-lasvegas.opendata.arcgis.com/',
+    ),
+    OfficialDataSource(
+      name: 'Columbus Division of Police Open Data',
+      url: 'https://opendata.columbus.gov/',
+    ),
+    OfficialDataSource(
+      name: 'Kansas City MO PD Open Data',
+      url: 'https://data.kcmo.org/',
+    ),
+    OfficialDataSource(
+      name: 'Baton Rouge PD Open Data',
+      url: 'https://data.brla.gov/',
+    ),
+    OfficialDataSource(
+      name: 'Gainesville PD Open Data',
+      url: 'https://data.cityofgainesville.org/',
+    ),
+    OfficialDataSource(
       name: 'INTERPOL Public Red Notices',
       url:
           'https://www.interpol.int/How-we-work/Notices/Red-Notices/View-Red-Notices',

@@ -51,6 +51,7 @@ class FirestoreTrackRepository implements TrackRepository {
   final bool Function()? _liveModeOverride;
   final List<IndieTrack> _local;
   final Set<String> _likedByMe = <String>{};
+  final Set<String> _localPublishedIds = <String>{};
 
   bool get _isLive =>
       _liveModeOverride?.call() ??
@@ -123,7 +124,7 @@ class FirestoreTrackRepository implements TrackRepository {
     var source = List<IndieTrack>.of(_local);
     if (_isLive) {
       try {
-        source = await _fetchRemote(
+        final remote = await _fetchRemote(
           citySlug: citySlug,
           zipCode: zipCode,
           limit: limit,
@@ -134,7 +135,22 @@ class FirestoreTrackRepository implements TrackRepository {
             .where((t) => t.status != TrackStatus.active)
             .map((t) => t.id)
             .toSet();
-        source = source.where((t) => !hidden.contains(t.id)).toList();
+        final mergedById = <String, IndieTrack>{
+          for (final t in remote)
+            if (!hidden.contains(t.id)) t.id: t,
+        };
+        // Keep newly published local tracks immediately visible & playable
+        // while Cloud Functions / Firestore indexes finish propagating.
+        for (final t in _local) {
+          if (_localPublishedIds.contains(t.id) &&
+              t.status == TrackStatus.active &&
+              !hidden.contains(t.id)) {
+            mergedById.putIfAbsent(t.id, () => t);
+          }
+        }
+        source = mergedById.isNotEmpty
+            ? mergedById.values.toList(growable: false)
+            : _local.where((t) => !hidden.contains(t.id)).toList();
       } catch (_) {
         source = List<IndieTrack>.of(_local);
       }
@@ -166,16 +182,24 @@ class FirestoreTrackRepository implements TrackRepository {
       }
     }
 
+    Future<void> runQuery(
+      Future<QuerySnapshot<Map<String, dynamic>>> Function() query,
+    ) async {
+      try {
+        absorb(await query());
+      } catch (_) {
+        // Resilient per sub-query so a missing composite index never blocks
+        // active track discovery.
+      }
+    }
+
     if (citySlug.trim().isEmpty) {
-      absorb(
-        await tracks
-            .where('status', isEqualTo: 'active')
-            .limit(limit)
-            .get(),
+      await runQuery(
+        () => tracks.where('status', isEqualTo: 'active').limit(limit).get(),
       );
     } else {
-      absorb(
-        await tracks
+      await runQuery(
+        () => tracks
             .where('status', isEqualTo: 'active')
             .where('citySlug', isEqualTo: citySlug)
             .orderBy('playCount', descending: true)
@@ -183,18 +207,15 @@ class FirestoreTrackRepository implements TrackRepository {
             .get(),
       );
       // Always include a bounded set from other cities for the tail tier.
-      absorb(
-        await tracks
-            .where('status', isEqualTo: 'active')
-            .limit(limit)
-            .get(),
+      await runQuery(
+        () => tracks.where('status', isEqualTo: 'active').limit(limit).get(),
       );
     }
 
     final zip = (zipCode ?? '').trim();
     if (zip.isNotEmpty) {
-      absorb(
-        await tracks
+      await runQuery(
+        () => tracks
             .where('status', isEqualTo: 'active')
             .where('boostTargetZip', isEqualTo: zip)
             .where('boostedUntil', isGreaterThan: Timestamp.fromDate(_clock()))
@@ -254,7 +275,10 @@ class FirestoreTrackRepository implements TrackRepository {
   }
 
   @override
-  Future<IndieTrack> publishTrack(IndieTrack track) async {
+  Future<IndieTrack> publishTrack(
+    IndieTrack track, {
+    bool alreadyPersisted = false,
+  }) async {
     final warranty = track.rightsWarranty;
     if (!warranty.owns100Percent || warranty.signedName.trim().isEmpty) {
       throw const TrackRightsViolationException();
@@ -262,8 +286,9 @@ class FirestoreTrackRepository implements TrackRepository {
 
     _local.removeWhere((t) => t.id == track.id);
     _local.insert(0, track);
+    _localPublishedIds.add(track.id);
 
-    if (_isLive) {
+    if (_isLive && !alreadyPersisted) {
       final data = _trackToFirestore(track);
       await _tryRemote(
         () => _db.collection(tracksCollection).doc(track.id).set(data),

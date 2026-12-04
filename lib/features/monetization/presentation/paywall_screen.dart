@@ -311,7 +311,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 const SizedBox(height: 4),
                 Text(
                   isPro
-                      ? 'All historical heatmaps, geofences, and ad-free Geo-Radio unlocked.'
+                      ? 'All historical heatmaps, geofences, and ad-free Indie Stream/Podcast unlocked.'
                       : 'Real-time situational intelligence and unlimited custom geofence alerts.',
                   style: const TextStyle(
                     fontSize: 12,
@@ -368,7 +368,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               proTier: 'Photorealistic 3D Tiles',
             ),
             _buildComparisonRow(
-              feature: 'Indie Geo-Radio',
+              feature: 'Indie Stream/Podcast',
               freeTier: 'Free + Sponsor Bar',
               proTier: '100% Ad-Free Audio Stream',
               isLast: true,

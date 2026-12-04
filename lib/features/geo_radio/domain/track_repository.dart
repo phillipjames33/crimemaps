@@ -18,7 +18,15 @@ abstract class TrackRepository {
   Future<void> flagTrackDmca(String trackId);
 
   /// Adds a newly uploaded creator track (requires verified 100% ownership warranty).
-  Future<IndieTrack> publishTrack(IndieTrack track);
+  ///
+  /// Pass [alreadyPersisted] as `true` when `CreatorUploadRepository` has
+  /// already created the Firestore document and uploaded to Cloud Storage so
+  /// the track is immediately registered in the local discovery mirror without
+  /// overwriting the server document back to `processing`.
+  Future<IndieTrack> publishTrack(
+    IndieTrack track, {
+    bool alreadyPersisted = false,
+  });
 
   /// Applies a geo-targeted boost for a city/ZIP code.
   Future<void> boostTrack({

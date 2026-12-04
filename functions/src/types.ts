@@ -43,6 +43,10 @@ export type CrimeFeedProvider =
   | 'spotcrime'
   | 'interpol'
   | 'miami_dade_bookings'
+  | 'fbi_wanted'
+  | 'oklahoma_ag_wanted'
+  | 'lee_county_bookings'
+  | 'socrata_bookings'
   | 'mock';
 
 export interface IncidentSourceRef {

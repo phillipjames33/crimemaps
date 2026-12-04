@@ -61,7 +61,7 @@ Future<void> openFreeOffenderRemovalSheet(
 }
 
 /// Opens the one-click DMCA Safe Harbor copyright infringement dialog and
-/// immediately hides the flagged track from the Geo-Radio queue.
+/// immediately hides the flagged track from the Indie Stream/Podcast queue.
 Future<void> openDmcaReportDialog(
   BuildContext context,
   WidgetRef ref,
@@ -174,7 +174,7 @@ class _CrimeMapsShellScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Sync active map city/ZIP into the Indie Geo-Radio queue whenever the user
+    // Sync active map city/ZIP into the Indie Stream/Podcast queue whenever the user
     // jumps to another city on the map (using ref.listen, never side effects in build).
     ref.listen<({String slug, String name, String zip})>(
       mapControllerProvider.select(

@@ -8,8 +8,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../domain/track_model.dart';
 import '../geo_radio_controller.dart';
 
-/// Persistent indie Geo-Radio mini-player docked directly above the bottom
-/// navigation bar across all shell tabs.
+/// Persistent Indie Stream/Podcast mini-player docked at the bottom of the
+/// shell once the user starts playback.
 class PersistentMiniPlayer extends ConsumerWidget {
   const PersistentMiniPlayer({
     super.key,
@@ -77,7 +77,10 @@ class PersistentMiniPlayer extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: <Widget>[
-                  _CoverArtThumbnail(coverArtUrl: track.coverArtUrl),
+                  _CoverArtThumbnail(
+                    coverArtUrl: track.coverArtUrl,
+                    isPodcast: isPodcastGenre(track.genre),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -149,7 +152,7 @@ class PersistentMiniPlayer extends ConsumerWidget {
                   ),
                   IconButton(
                     key: const ValueKey<String>('mini-player-skip-next'),
-                    tooltip: 'Next track',
+                    tooltip: 'Next stream',
                     visualDensity: VisualDensity.compact,
                     onPressed: () => unawaited(controller.next()),
                     icon: const Icon(
@@ -212,9 +215,13 @@ class _MiniPlayerProgressScrubber extends ConsumerWidget {
 }
 
 class _CoverArtThumbnail extends StatelessWidget {
-  const _CoverArtThumbnail({required this.coverArtUrl});
+  const _CoverArtThumbnail({
+    required this.coverArtUrl,
+    this.isPodcast = false,
+  });
 
   final String coverArtUrl;
+  final bool isPodcast;
 
   @override
   Widget build(BuildContext context) {
@@ -226,8 +233,8 @@ class _CoverArtThumbnail extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppTheme.borderSubtle),
       ),
-      child: const Icon(
-        Icons.album_rounded,
+      child: Icon(
+        isPodcast ? Icons.podcasts_rounded : Icons.album_rounded,
         color: AppTheme.accentPurple,
         size: 22,
       ),

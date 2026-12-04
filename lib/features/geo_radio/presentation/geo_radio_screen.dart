@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,12 +9,13 @@ import '../../../core/theme/app_theme.dart';
 import '../domain/track_model.dart';
 import 'geo_radio_controller.dart';
 
-/// Indie Artist Discovery & Geo-Radio screen.
+/// Indie Stream/Podcast discovery screen.
 ///
 /// Prioritizes boosted ZIP tracks first, then tracks matching the active city,
-/// followed by other cities sorted by play count. Every track card exposes a
-/// visible one-click "Report Copyright Infringement (DMCA)" action for DMCA
-/// Safe Harbor compliance.
+/// followed by other cities sorted by play count. Supports both indie music
+/// streams and independent podcasts via the `All | Music | Podcasts` filter.
+/// Every card exposes a visible one-click "Report Copyright Infringement
+/// (DMCA)" action for DMCA Safe Harbor compliance.
 class GeoRadioScreen extends ConsumerWidget {
   const GeoRadioScreen({
     super.key,
@@ -35,6 +37,9 @@ class GeoRadioScreen extends ConsumerWidget {
     final activeGenre = ref.watch(
       geoRadioControllerProvider.select((s) => s.genre),
     );
+    final contentFilter = ref.watch(
+      geoRadioControllerProvider.select((s) => s.contentFilter),
+    );
     final currentTrackId = ref.watch(
       geoRadioControllerProvider.select((s) => s.currentTrack?.id),
     );
@@ -49,7 +54,7 @@ class GeoRadioScreen extends ConsumerWidget {
     return Scaffold(
       drawer: const CrimeMapsNavDrawer(),
       appBar: AppBar(
-        title: const Text('Indie Geo-Radio'),
+        title: const Text('Indie Stream/Podcast'),
         actions: <Widget>[
           if (onOpenCreatorPortal != null)
             Padding(
@@ -79,7 +84,7 @@ class GeoRadioScreen extends ConsumerWidget {
               ),
             ),
           IconButton(
-            tooltip: 'Refresh queue',
+            tooltip: 'Refresh Indie Stream/Podcast queue',
             onPressed: () => unawaited(controller.refreshQueue()),
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -91,58 +96,65 @@ class GeoRadioScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: <Widget>[
-              _GeoRadioHeaderCard(onOpenCreatorPortal: onOpenCreatorPortal),
-          const SizedBox(height: 12),
-          _CitySelectorBar(
-            activeCitySlug: activeCitySlug,
-            onSelectCity: (city) => unawaited(controller.setCity(city)),
-          ),
-          const SizedBox(height: 10),
-          _GenreSelectorBar(
-            activeGenre: activeGenre,
-            onSelectGenre: (genre) => unawaited(controller.setGenre(genre)),
-          ),
-          const SizedBox(height: 16),
-          if (queue.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(20),
-                child: Text(
-                  'No active indie tracks match the selected filters.',
-                  style: TextStyle(color: AppTheme.textSecondary),
-                ),
+              _StreamHeaderCard(onOpenCreatorPortal: onOpenCreatorPortal),
+              const SizedBox(height: 12),
+              _ContentTypeFilterBar(
+                activeFilter: contentFilter,
+                onSelectFilter: (filter) =>
+                    unawaited(controller.setContentFilter(filter)),
               ),
-            )
-          else
-            for (final track in queue)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _IndieTrackCard(
-                  track: track,
-                  isCurrent: currentTrackId == track.id,
-                  isPlaying: currentTrackId == track.id && isPlaying,
-                  isLiked: likedIds.contains(track.id),
-                  onPlayOrToggle: () {
-                    if (currentTrackId == track.id) {
-                      unawaited(controller.togglePlayPause());
-                    } else {
-                      unawaited(controller.playTrack(track));
-                    }
-                  },
-                  onToggleLike: () =>
-                      unawaited(controller.toggleLike(track.id)),
-                  onOpenArtistProfile: () =>
-                      _showArtistProfileModal(context, track),
-                    onReportDmca: () {
-                    final callback = onReportDmca;
-                    if (callback != null) {
-                      callback(track);
-                    } else {
-                      unawaited(controller.flagTrackDmca(track.id));
-                    }
-                  },
-                ),
+              const SizedBox(height: 10),
+              _CitySelectorBar(
+                activeCitySlug: activeCitySlug,
+                onSelectCity: (city) => unawaited(controller.setCity(city)),
               ),
+              const SizedBox(height: 10),
+              _GenreSelectorBar(
+                activeGenre: activeGenre,
+                genres: genresForContentFilter(contentFilter),
+                onSelectGenre: (genre) => unawaited(controller.setGenre(genre)),
+              ),
+              const SizedBox(height: 16),
+              if (queue.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text(
+                      'No active indie streams or podcasts match the selected filters.',
+                      style: TextStyle(color: AppTheme.textSecondary),
+                    ),
+                  ),
+                )
+              else
+                for (final track in queue)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _IndieTrackCard(
+                      track: track,
+                      isCurrent: currentTrackId == track.id,
+                      isPlaying: currentTrackId == track.id && isPlaying,
+                      isLiked: likedIds.contains(track.id),
+                      onPlayOrToggle: () {
+                        if (currentTrackId == track.id) {
+                          unawaited(controller.togglePlayPause());
+                        } else {
+                          unawaited(controller.playTrack(track));
+                        }
+                      },
+                      onToggleLike: () =>
+                          unawaited(controller.toggleLike(track.id)),
+                      onOpenArtistProfile: () =>
+                          _showArtistProfileModal(context, track),
+                      onReportDmca: () {
+                        final callback = onReportDmca;
+                        if (callback != null) {
+                          callback(track);
+                        } else {
+                          unawaited(controller.flagTrackDmca(track.id));
+                        }
+                      },
+                    ),
+                  ),
             ],
           ),
         ),
@@ -151,6 +163,7 @@ class GeoRadioScreen extends ConsumerWidget {
   }
 
   void _showArtistProfileModal(BuildContext context, IndieTrack track) {
+    final bool isPodcast = isPodcastGenre(track.genre);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppTheme.surfaceDark,
@@ -171,8 +184,10 @@ class GeoRadioScreen extends ConsumerWidget {
                     backgroundColor: AppTheme.accentPurple.withValues(
                       alpha: 0.2,
                     ),
-                    child: const Icon(
-                      Icons.person_pin_circle_rounded,
+                    child: Icon(
+                      isPodcast
+                          ? Icons.podcasts_rounded
+                          : Icons.person_pin_circle_rounded,
                       color: AppTheme.accentPurple,
                     ),
                   ),
@@ -248,13 +263,18 @@ class GeoRadioScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  Text(
-                    'Featured Track: ${track.title}',
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      '${isPodcast ? 'Featured Episode' : 'Featured Track'}: ${track.title}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     '${track.playCount} plays • ${track.likeCount} likes',
                     style: const TextStyle(
@@ -273,8 +293,8 @@ class GeoRadioScreen extends ConsumerWidget {
   }
 }
 
-class _GeoRadioHeaderCard extends StatelessWidget {
-  const _GeoRadioHeaderCard({this.onOpenCreatorPortal});
+class _StreamHeaderCard extends StatelessWidget {
+  const _StreamHeaderCard({this.onOpenCreatorPortal});
 
   final VoidCallback? onOpenCreatorPortal;
 
@@ -303,11 +323,11 @@ class _GeoRadioHeaderCard extends StatelessWidget {
           children: <Widget>[
             const Row(
               children: <Widget>[
-                Icon(Icons.radio_rounded, color: AppTheme.accentPurple),
+                Icon(Icons.podcasts_rounded, color: AppTheme.accentPurple),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Hyper-Local Indie Music Discovery',
+                    'Hyper-Local Indie Stream & Podcasts',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
@@ -319,9 +339,10 @@ class _GeoRadioHeaderCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Streaming 100% artist-owned independent tracks prioritized by '
-              'your current ZIP code and city. Every track includes a signed '
-              '100% ownership warranty and instant DMCA Safe Harbor reporting.',
+              'Streaming 100% creator-owned independent music and local '
+              'podcasts prioritized by your current ZIP code and city. Every '
+              'upload includes a signed 100% ownership warranty and instant '
+              'DMCA Safe Harbor reporting.',
               style: TextStyle(color: AppTheme.textSecondary, height: 1.35),
             ),
             if (onOpenCreatorPortal != null) ...<Widget>[
@@ -338,12 +359,54 @@ class _GeoRadioHeaderCard extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.cloud_upload_rounded, size: 17),
-                label: const Text('Submit Your Track (Creator Portal)'),
+                label: const Text('Submit Music or Podcast (Creator Portal)'),
               ),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ContentTypeFilterBar extends StatelessWidget {
+  const _ContentTypeFilterBar({
+    required this.activeFilter,
+    required this.onSelectFilter,
+  });
+
+  final StreamContentFilter activeFilter;
+  final void Function(StreamContentFilter filter) onSelectFilter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      key: const Key('stream_content_filter_bar'),
+      children: <Widget>[
+        ChoiceChip(
+          key: const ValueKey<String>('stream-filter-all'),
+          avatar: const Icon(Icons.graphic_eq_rounded, size: 16),
+          label: const Text('All'),
+          selected: activeFilter == StreamContentFilter.all,
+          onSelected: (_) => onSelectFilter(StreamContentFilter.all),
+        ),
+        const SizedBox(width: 8),
+        ChoiceChip(
+          key: const ValueKey<String>('stream-filter-music'),
+          avatar: const Icon(Icons.music_note_rounded, size: 16),
+          label: const Text('Music'),
+          selected: activeFilter == StreamContentFilter.music,
+          onSelected: (_) => onSelectFilter(StreamContentFilter.music),
+        ),
+        const SizedBox(width: 8),
+        ChoiceChip(
+          key: const ValueKey<String>('stream-filter-podcasts'),
+          avatar: const Icon(Icons.podcasts_rounded, size: 16),
+          label: const Text('Podcasts'),
+          selected: activeFilter == StreamContentFilter.podcasts,
+          onSelected: (_) => onSelectFilter(StreamContentFilter.podcasts),
+        ),
+      ],
     );
   }
 }
@@ -382,10 +445,12 @@ class _CitySelectorBar extends StatelessWidget {
 class _GenreSelectorBar extends StatelessWidget {
   const _GenreSelectorBar({
     required this.activeGenre,
+    required this.genres,
     required this.onSelectGenre,
   });
 
   final String? activeGenre;
+  final List<String> genres;
   final void Function(String? genre) onSelectGenre;
 
   @override
@@ -397,12 +462,12 @@ class _GenreSelectorBar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: FilterChip(
-              label: const Text('All Genres'),
+              label: const Text('All Categories'),
               selected: activeGenre == null,
               onSelected: (_) => onSelectGenre(null),
             ),
           ),
-          for (final genre in kGeoRadioGenres)
+          for (final genre in genres)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: FilterChip(
@@ -448,6 +513,7 @@ class _IndieTrackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final boosted = isTrackBoosted(track);
+    final isPodcast = isPodcastGenre(track.genre);
 
     return Card(
       key: ValueKey<String>('track-card-${track.id}'),
@@ -463,42 +529,105 @@ class _IndieTrackCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            if (boosted)
+            if (boosted || isPodcast)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.accentAmber.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppTheme.accentAmber),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const Icon(
-                        Icons.rocket_launch_rounded,
-                        size: 14,
-                        color: AppTheme.accentAmber,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'BOOSTED • ZIP ${track.boostTargetZip ?? track.zipCode}',
-                        style: const TextStyle(
-                          color: AppTheme.accentAmber,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    if (boosted)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentAmber.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppTheme.accentAmber),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(
+                              Icons.rocket_launch_rounded,
+                              size: 14,
+                              color: AppTheme.accentAmber,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'BOOSTED • ZIP ${track.boostTargetZip ?? track.zipCode}',
+                              style: const TextStyle(
+                                color: AppTheme.accentAmber,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    if (isPodcast)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentPurple.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: AppTheme.accentPurple.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.podcasts_rounded,
+                              size: 13,
+                              color: AppTheme.accentPurple,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'PODCAST',
+                              style: TextStyle(
+                                color: AppTheme.accentPurple,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
               ),
             Row(
               children: <Widget>[
+                if (track.coverArtUrl.trim().isNotEmpty) ...<Widget>[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: CachedNetworkImage(
+                      imageUrl: track.coverArtUrl,
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                      errorWidget: (context, url, error) => Container(
+                        width: 48,
+                        height: 48,
+                        color: AppTheme.surfaceElevated,
+                        child: Icon(
+                          isPodcast
+                              ? Icons.podcasts_rounded
+                              : Icons.music_note_rounded,
+                          color: AppTheme.accentPurple,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 IconButton(
                   key: ValueKey<String>('play-track-${track.id}'),
                   onPressed: onPlayOrToggle,
@@ -553,7 +682,7 @@ class _IndieTrackCard extends StatelessWidget {
                   children: <Widget>[
                     IconButton(
                       key: ValueKey<String>('like-track-${track.id}'),
-                      tooltip: 'Like track',
+                      tooltip: 'Like stream',
                       onPressed: onToggleLike,
                       icon: Icon(
                         isLiked
@@ -585,7 +714,7 @@ class _IndieTrackCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onOpenArtistProfile,
                   icon: const Icon(Icons.person_outline_rounded, size: 16),
-                  label: const Text('Artist Profile'),
+                  label: Text(isPodcast ? 'Host Profile' : 'Artist Profile'),
                 ),
                 TextButton.icon(
                   key: ValueKey<String>('dmca-track-${track.id}'),

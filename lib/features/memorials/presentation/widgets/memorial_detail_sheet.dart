@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/app_env.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../map/data/google_navigation_service.dart';
 import '../../../map/presentation/widgets/street_view_3d_screen.dart';
 import '../../../monetization/presentation/monetization_controller.dart';
 import '../../../monetization/presentation/paywall_screen.dart';
@@ -26,17 +27,20 @@ class MemorialDetailSheet extends ConsumerWidget {
     super.key,
     required this.memorial,
     this.onUpgradeToPro,
+    this.onNavigate,
     this.scrollController,
   });
 
   final HipHopMemorial memorial;
   final VoidCallback? onUpgradeToPro;
+  final void Function(HipHopMemorial memorial)? onNavigate;
   final ScrollController? scrollController;
 
   static Future<void> show(
     BuildContext context, {
     required HipHopMemorial memorial,
     VoidCallback? onUpgradeToPro,
+    void Function(HipHopMemorial memorial)? onNavigate,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -60,6 +64,7 @@ class MemorialDetailSheet extends ConsumerWidget {
               child: MemorialDetailSheet(
                 memorial: memorial,
                 onUpgradeToPro: onUpgradeToPro,
+                onNavigate: onNavigate,
                 scrollController: scrollController,
               ),
             );
@@ -92,6 +97,29 @@ class MemorialDetailSheet extends ConsumerWidget {
         return AppTheme.accentCyan;
       case MemorialRegion.midwest:
         return AppTheme.accentPurple;
+    }
+  }
+
+  Future<void> _handleNavigate(BuildContext context) async {
+    if (onNavigate != null) {
+      unawaited(Navigator.of(context).maybePop());
+      onNavigate!(memorial);
+      return;
+    }
+    final uri = GoogleNavigationService.buildExternalGoogleMapsUri(
+      destinationLat: memorial.latitude,
+      destinationLng: memorial.longitude,
+    );
+    final launched = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to launch turn-by-turn navigation.'),
+        ),
+      );
     }
   }
 
@@ -626,7 +654,28 @@ class MemorialDetailSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
 
-            // Action buttons: free Street View + Pro-gated 3D Flyover
+            // Action buttons: Turn-by-turn Navigate + free Street View + Pro 3D Flyover
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                key: Key('memorial_sheet_navigate_${memorial.id}'),
+                onPressed: () => unawaited(_handleNavigate(context)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.accentCyan,
+                  foregroundColor: const Color(0xFF06131F),
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.directions_rounded, size: 19),
+                label: const Text(
+                  'Navigate',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             Row(
               children: <Widget>[
                 Expanded(

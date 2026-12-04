@@ -229,7 +229,7 @@ return $default(_that.scope,_that.centerLat,_that.centerLng,_that.zoom,_that.til
 @JsonSerializable()
 
 class _MapViewportState implements MapViewportState {
-  const _MapViewportState({this.scope = MapScope.area, this.centerLat = 33.7756, this.centerLng = -84.3963, this.zoom = 12.6, this.tilt = 45.0, this.bearing = 0.0, this.activeCitySlug = 'atlanta', this.activeCityName = 'Atlanta', this.activeStateCode = 'GA', this.activeZipCode = '30308', this.carFollowMode = true, this.showMemorialsLayer = true, this.showIncidentsLayer = true, this.showTerritoriesLayer = true, this.showCamerasLayer = true, this.showResidentialDensityLayer = false, this.searchQuery = '', this.selectedCategory, this.highSeverityOnly = false, this.showMugshotsOnly = false, this.showSavedOnly = false});
+  const _MapViewportState({this.scope = MapScope.city, this.centerLat = 33.7756, this.centerLng = -84.3963, this.zoom = 11.5, this.tilt = 30.0, this.bearing = 0.0, this.activeCitySlug = 'atlanta', this.activeCityName = 'Atlanta', this.activeStateCode = 'GA', this.activeZipCode = '30308', this.carFollowMode = false, this.showMemorialsLayer = true, this.showIncidentsLayer = true, this.showTerritoriesLayer = true, this.showCamerasLayer = true, this.showResidentialDensityLayer = false, this.searchQuery = '', this.selectedCategory, this.highSeverityOnly = false, this.showMugshotsOnly = false, this.showSavedOnly = false});
   factory _MapViewportState.fromJson(Map<String, dynamic> json) => _$MapViewportStateFromJson(json);
 
 @override@JsonKey() final  MapScope scope;

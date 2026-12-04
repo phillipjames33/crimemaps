@@ -39,10 +39,10 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
 
 ---
 
-## 5. Independent Music Rights & DMCA Safe Harbor (17 U.S.C. § 512(c))
+## 5. Indie Stream/Podcast Rights & DMCA Safe Harbor (17 U.S.C. § 512(c))
 
-- **100% Ownership Attestation:** Artists cannot upload audio unless they check the 100% master & publishing rights warranty and provide a typed electronic legal signature (`rightsWarranty.owns100Percent == true`, `signedName`, `signedAt`, `version`). This is enforced in the Flutter Creator Portal UI, `storage.rules`, `firestore.rules`, and `onTrackUploaded`.
-- **Instant DMCA Soft-Takedown:** Every track card and the persistent mini-player expose a one-click **"Report Copyright Infringement (DMCA)"** flow that records a sworn claim in `dmca_claims` and immediately transitions `tracks/{trackId}.status` to `'flagged_dmca'`, removing the track from public queries.
+- **100% Ownership Attestation & Auth-Gated Creator Portal:** Independent musicians and podcast hosts must sign in (`FirebaseAuth`) and execute the 100% master & publishing rights warranty plus typed electronic legal signature (`rightsWarranty.owns100Percent == true`, `signedName`, `signedAt`, `version`) before uploading `MP3`, `WAV`, or `M4A` (`audio/mpeg`, `audio/wav`, `audio/mp4`) audio or optional cover art (`image/jpeg`, `image/png`, `image/webp`). This is enforced in the Flutter Creator Portal UI, `storage.rules`, `firestore.rules`, and Cloud Function `onTrackUploaded`.
+- **Instant DMCA Soft-Takedown:** Every Indie Stream/Podcast card and the persistent mini-player expose a one-click **"Report Copyright Infringement (DMCA)"** flow that records a sworn claim in `dmca_claims` and immediately transitions `tracks/{trackId}.status` to `'flagged_dmca'`, removing the stream from public queries.
 
 ---
 
@@ -61,24 +61,37 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
 
 ## 7. Coast-to-Coast Hip-Hop Memorials — Documentary Framing & Open-License Photography
 
-- **Neutral Documentary Content:** The **Hip-Hop Memorials** tab presents 16 publicly documented U.S. cultural history locations using neutral journalistic summaries, verified public intersections/addresses, non-graphic Google Street View landmark views, and public police/court/press citations.
+- **Neutral Documentary Content:** The **Hip-Hop Memorials** directory and map portrait pins present 16 publicly documented U.S. cultural history locations using neutral journalistic summaries, verified public intersections/addresses, non-graphic Google Street View landmark views, and public police/court/press citations.
 - **Commercial-Safe Free-Licensed Photos & Visible Attribution:** All 16 bundled images in `assets/memorials/` are verified Public Domain, CC BY, CC BY-SA, or Wikimedia Attribution photographs (zero copyrighted press agency photos, zero Wikipedia non-free fair use, zero Non-Commercial `NC` licenses). Every card displays visible creator and license attribution on-screen and inside the tap-to-view portrait dialog, backed by the full source registry in [assets/memorials/ATTRIBUTION.md](../assets/memorials/ATTRIBUTION.md).
-- **Official Open-Data Arrest & Warrant Sources:** Public booking and warrant entries come strictly from official open municipal/county/international government feeds (Chicago PD, San Francisco PD, Dallas PD Socrata open data, Detroit PD & Memphis PD ArcGIS open data, Miami-Dade County Corrections ArcGIS FeatureServer, and INTERPOL Public Red Notices API) — never unauthorized web scraping.
+- **Official Open-Data Arrest, Booking & Warrant Sources:** Public crime, booking, and warrant entries come strictly from 21 official municipal, county, state, federal, and international public open-data feeds (including FBI Wanted API, Oklahoma Attorney General Most Wanted, Oklahoma City PD, Lee/Fulton/King/Miami-Dade County bookings, Chicago/SF/Dallas/Detroit/Memphis/Charlotte/Nashville/Las Vegas/Columbus/Kansas City/Baton Rouge/Gainesville PD open data, INTERPOL Red Notices, and OpenStreetMap) — never commercial mugshot aggregator scraping.
 
 ---
 
 ## 8. Google Play Misleading Claims Policy — Non-Government Disclaimer & Official Source Links
 
 - **Prominent Non-Government Disclaimer:** Crime Maps is an independent private application and is **not affiliated with, endorsed by, or representing any government entity, police department, or law enforcement agency**. This disclaimer is displayed prominently at the top of:
-  1. The Google Play Store **Default store listing → Full description** (resubmitted cleanly under Submission #2).
+  1. The Google Play Store **Default store listing → Full description**.
   2. The in-app upper-left **`☰` Navigation Drawer** footer and interactive **"Data Sources & Disclaimer"** dialog (`ComplianceConstants.nonGovernmentDisclaimer` + `ComplianceConstants.officialDataSources`).
   3. The live public web portal (`https://crimemaps-515702.web.app/`).
-- **Direct Official Source URLs Listed Across Store, App & Web:**
-  - Chicago Police Department Open Data: `https://data.cityofchicago.org/`
-  - San Francisco Police Department Open Data: `https://data.sfgov.org/`
-  - Dallas Police Department Open Data: `https://www.dallasopendata.com/`
-  - Detroit Police Department Open Data: `https://data.detroitmi.gov/`
-  - Memphis Police Department Open Data: `https://data.memphistn.gov/`
-  - Miami-Dade County Open Data Hub: `https://gis-mdc.opendata.arcgis.com/`
-  - INTERPOL Public Red Notices: `https://www.interpol.int/`
-  - OpenStreetMap Civic Infrastructure Data: `https://www.openstreetmap.org/`
+- **Direct Official Source URLs Listed Across Store, App & Web (21 Portals):**
+  - Chicago PD Open Data: `https://data.cityofchicago.org/`
+  - San Francisco PD Open Data: `https://data.sfgov.org/`
+  - Dallas PD Open Data: `https://www.dallasopendata.com/`
+  - Detroit PD Open Data: `https://data.detroitmi.gov/`
+  - Memphis PD Open Data: `https://data.memphistn.gov/`
+  - Miami-Dade Corrections Open Data: `https://gis-mdc.opendata.arcgis.com/`
+  - FBI Wanted Public API: `https://www.fbi.gov/wanted`
+  - Oklahoma Attorney General Most Wanted: `https://oklahoma.gov/oag/news/okmostwanted.html`
+  - Oklahoma City PD Open Data: `https://data.okc.gov/`
+  - Lee County Sheriff's Office (FL) Public Bookings: `https://www.sheriffleefl.org/booking-search/`
+  - Fulton County Sheriff's Office Jail Roster: `https://sharefulton.fultoncountyga.gov/`
+  - King County Adult Jail Bookings: `https://data.kingcounty.gov/`
+  - Charlotte-Mecklenburg PD Open Data: `https://data.charlottenc.gov/`
+  - Metro Nashville PD Open Data: `https://data.nashville.gov/`
+  - Las Vegas Metro PD Open Data: `https://opendataportal-lasvegas.opendata.arcgis.com/`
+  - Columbus Division of Police Open Data: `https://opendata.columbus.gov/`
+  - Kansas City MO PD Open Data: `https://data.kcmo.org/`
+  - Baton Rouge PD Open Data: `https://data.brla.gov/`
+  - Gainesville PD Open Data: `https://data.cityofgainesville.org/`
+  - INTERPOL Public Red Notices: `https://www.interpol.int/How-we-work/Notices/Red-Notices/View-Red-Notices`
+  - OpenStreetMap Public Civic Data: `https://www.openstreetmap.org/`

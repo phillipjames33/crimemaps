@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/app_env.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../map/data/google_navigation_service.dart';
 import '../../../map/presentation/widgets/street_view_3d_screen.dart';
 import '../../../monetization/presentation/monetization_controller.dart';
 import '../../../monetization/presentation/paywall_screen.dart';
@@ -23,17 +24,20 @@ class IncidentDetailSheet extends ConsumerWidget {
     super.key,
     required this.incident,
     this.onRequestRemoval,
+    this.onNavigate,
     this.scrollController,
   });
 
   final Incident incident;
   final void Function(Incident incident)? onRequestRemoval;
+  final void Function(Incident incident)? onNavigate;
   final ScrollController? scrollController;
 
   static Future<void> show(
     BuildContext context, {
     required Incident incident,
     void Function(Incident incident)? onRequestRemoval,
+    void Function(Incident incident)? onNavigate,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -57,6 +61,7 @@ class IncidentDetailSheet extends ConsumerWidget {
               child: IncidentDetailSheet(
                 incident: incident,
                 onRequestRemoval: onRequestRemoval,
+                onNavigate: onNavigate,
                 scrollController: scrollController,
               ),
             );
@@ -111,6 +116,29 @@ class IncidentDetailSheet extends ConsumerWidget {
         .where((String part) => part.isNotEmpty)
         .map((String part) => part[0].toUpperCase() + part.substring(1))
         .join(' ');
+  }
+
+  Future<void> _handleNavigate(BuildContext context) async {
+    if (onNavigate != null) {
+      unawaited(Navigator.of(context).maybePop());
+      onNavigate!(incident);
+      return;
+    }
+    final uri = GoogleNavigationService.buildExternalGoogleMapsUri(
+      destinationLat: incident.geo.latitude,
+      destinationLng: incident.geo.longitude,
+    );
+    final launched = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to launch turn-by-turn navigation.'),
+        ),
+      );
+    }
   }
 
   Future<void> _openExternalStreetView(BuildContext context) async {
@@ -361,6 +389,27 @@ class IncidentDetailSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
 
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                key: const Key('incident_navigate_button'),
+                onPressed: () => unawaited(_handleNavigate(context)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.accentCyan,
+                  foregroundColor: const Color(0xFF06131F),
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.directions_rounded, size: 19),
+                label: const Text(
+                  'Navigate',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             Row(
               children: <Widget>[
                 Expanded(

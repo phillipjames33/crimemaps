@@ -48,7 +48,7 @@ class RevenueCatMonetizationRepository implements MonetizationRepository {
       durationHours: 24,
       priceDisplay: '\$9.99',
       description:
-          'Pin your indie track at #1 in target ZIP Geo-Radio queue for 24 hours.',
+          'Pin your indie stream or podcast at #1 in target ZIP Indie Stream/Podcast queue for 24 hours.',
     ),
     ArtistBoostPackage(
       productId: 'boost_7d_city',

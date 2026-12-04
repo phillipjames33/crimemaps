@@ -44,7 +44,7 @@ export const DEFAULT_OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interprete
 const FALLBACK_OVERPASS_ENDPOINTS: readonly string[] = [
   DEFAULT_OVERPASS_ENDPOINT,
   'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ];
 
 function extractTags(rawTags: unknown): Record<string, string> {
@@ -220,7 +220,7 @@ export class OverpassCameraFeedAdapter implements CameraFeedAdapter {
     const { south, west, north, east } = this.config.metro;
     const bbox = `${south},${west},${north},${east}`;
     return [
-      '[out:json][timeout:25];',
+      '[out:json][timeout:10];',
       '(',
       `  node["man_made"="surveillance"]["surveillance:type"~"ALPR|ANPR|camera",i](${bbox});`,
       `  node["highway"="speed_camera"](${bbox});`,

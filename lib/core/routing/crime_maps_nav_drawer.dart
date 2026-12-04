@@ -30,7 +30,7 @@ class CrimeMapsNavDestination {
 }
 
 /// Sleek dark upper-left `☰` navigation drawer shared by the Live Crime Map
-/// and every secondary screen (Memorials, Geo-Radio, Radar, Pro).
+/// and every secondary screen (Memorials, Indie Stream/Podcast, Radar, Pro).
 class CrimeMapsNavDrawer extends StatelessWidget {
   const CrimeMapsNavDrawer({super.key});
 
@@ -52,15 +52,15 @@ class CrimeMapsNavDrawer extends StatelessWidget {
     ),
     CrimeMapsNavDestination(
       route: '/radio',
-      label: 'Indie Geo-Radio',
-      subtitle: 'Local independent artists',
-      icon: Icons.radio_rounded,
+      label: 'Indie Stream/Podcast',
+      subtitle: 'Local indie music & podcasts',
+      icon: Icons.podcasts_rounded,
       accent: AppTheme.accentPurple,
     ),
     CrimeMapsNavDestination(
       route: '/creator',
       label: 'Creator Portal (Upload)',
-      subtitle: 'Publish & boost your tracks',
+      subtitle: 'Publish & boost music or podcasts',
       icon: Icons.cloud_upload_rounded,
       accent: AppTheme.accentPurple,
       pushOnTop: true,

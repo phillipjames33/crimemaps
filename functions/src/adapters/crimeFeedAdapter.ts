@@ -18,6 +18,27 @@ import {
   readNumber,
   readString,
 } from '../utils/json';
+import { FbiWantedAdapter, FbiWantedConfig } from './fbiWantedAdapter';
+import {
+  LeeCountyBookingsConfig,
+  LeeCountyFlBookingAdapter,
+  OklahomaAgMostWantedAdapter,
+  OklahomaAgMostWantedConfig,
+  SocrataBookingAdapter,
+  SocrataBookingFeedConfig,
+} from './publicBookingAdapters';
+import { deterministicCoordOffset, resolveUsMetroAnchor } from './usMetroAnchors';
+
+export {
+  FbiWantedAdapter,
+  FbiWantedConfig,
+  LeeCountyBookingsConfig,
+  LeeCountyFlBookingAdapter,
+  OklahomaAgMostWantedAdapter,
+  OklahomaAgMostWantedConfig,
+  SocrataBookingAdapter,
+  SocrataBookingFeedConfig,
+};
 
 export interface CrimeFeedAdapter {
   /** Stable identifier for logging / deterministic ID namespacing. */
@@ -84,6 +105,8 @@ function mapRecord(
 export interface SocrataFeedConfig extends BaseFeedConfig {
   domain: string;
   datasetId: string;
+  /** Optional extra SoQL predicate joined with AND (e.g. "location IS NOT NULL"). */
+  whereExtra?: string;
 }
 
 export class SocrataCrimeFeedAdapter implements CrimeFeedAdapter {
@@ -102,8 +125,12 @@ export class SocrataCrimeFeedAdapter implements CrimeFeedAdapter {
   buildUrl(since: Date): string {
     const dateField = this.config.fieldMap.occurredAt;
     const sinceIso = since.toISOString().replace('Z', '');
+    const whereClause =
+      this.config.whereExtra !== undefined && this.config.whereExtra.trim().length > 0
+        ? `${dateField} > '${sinceIso}' AND (${this.config.whereExtra.trim()})`
+        : `${dateField} > '${sinceIso}'`;
     const params = new URLSearchParams({
-      $where: `${dateField} > '${sinceIso}'`,
+      $where: whereClause,
       $order: `${dateField} DESC`,
       $limit: String(this.config.limit ?? DEFAULT_LIMIT),
     });
@@ -129,6 +156,8 @@ export interface ArcGisFeedConfig extends BaseFeedConfig {
   layerUrl: string;
   /** Set true only for private/token-gated ArcGIS layers; public open-data layers reject unused tokens (code 498). */
   requiresToken?: boolean;
+  /** Set 'string' when the layer's date column is esriFieldTypeString (e.g. "YYYY-MM-DD HH:mm:ss"). */
+  dateFieldType?: 'timestamp' | 'string';
 }
 
 export class ArcGisCrimeFeedAdapter implements CrimeFeedAdapter {
@@ -146,8 +175,12 @@ export class ArcGisCrimeFeedAdapter implements CrimeFeedAdapter {
 
   buildUrl(since: Date): string {
     const ts = since.toISOString().substring(0, 19).replace('T', ' ');
+    const whereExpr =
+      this.config.dateFieldType === 'string'
+        ? `${this.config.fieldMap.occurredAt} >= '${ts}'`
+        : `${this.config.fieldMap.occurredAt} >= TIMESTAMP '${ts}'`;
     const params = new URLSearchParams({
-      where: `${this.config.fieldMap.occurredAt} >= TIMESTAMP '${ts}'`,
+      where: whereExpr,
       orderByFields: `${this.config.fieldMap.occurredAt} DESC`,
       outFields: '*',
       outSR: '4326',
@@ -278,99 +311,6 @@ export interface InterpolFeedConfig {
   id: string;
   /** Maximum number of U.S. arrest-warrant notices with photos to inspect. */
   limit?: number;
-}
-
-interface UsMetroAnchor {
-  citySlug: string;
-  cityName: string;
-  stateCode: string;
-  latitude: number;
-  longitude: number;
-  pattern: RegExp;
-}
-
-const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
-  {
-    citySlug: 'atlanta',
-    cityName: 'Atlanta',
-    stateCode: 'GA',
-    latitude: 33.7605,
-    longitude: -84.3885,
-    pattern: /\b(atlanta|decatur|georgia|fort benning|savannah)\b/i,
-  },
-  {
-    citySlug: 'chicago',
-    cityName: 'Chicago',
-    stateCode: 'IL',
-    latitude: 41.8835,
-    longitude: -87.6320,
-    pattern: /\b(chicago|illinois)\b/i,
-  },
-  {
-    citySlug: 'houston',
-    cityName: 'Houston',
-    stateCode: 'TX',
-    latitude: 29.7589,
-    longitude: -95.3677,
-    pattern: /\b(houston)\b/i,
-  },
-  {
-    citySlug: 'dallas',
-    cityName: 'Dallas',
-    stateCode: 'TX',
-    latitude: 32.7767,
-    longitude: -96.7970,
-    pattern: /\b(dallas|fort worth|el paso|del rio|texas)\b/i,
-  },
-  {
-    citySlug: 'los_angeles',
-    cityName: 'Los Angeles',
-    stateCode: 'CA',
-    latitude: 34.0522,
-    longitude: -118.2437,
-    pattern: /\b(los angeles|pasadena|hollywood|compton|long beach)\b/i,
-  },
-  {
-    citySlug: 'san_francisco',
-    cityName: 'San Francisco',
-    stateCode: 'CA',
-    latitude: 37.7749,
-    longitude: -122.4194,
-    pattern: /\b(san francisco|oakland|sacramento|california)\b/i,
-  },
-  {
-    citySlug: 'new_york',
-    cityName: 'New York',
-    stateCode: 'NY',
-    latitude: 40.7128,
-    longitude: -74.0060,
-    pattern: /\b(new york|brooklyn|bronx|queens|manhattan|rochester)\b/i,
-  },
-  {
-    citySlug: 'miami',
-    cityName: 'Miami',
-    stateCode: 'FL',
-    latitude: 25.7617,
-    longitude: -80.1918,
-    pattern: /\b(miami|florida|broward|fort lauderdale|orlando|tampa|deerfield)\b/i,
-  },
-];
-
-function resolveUsMetroAnchor(placeOfBirth: string): UsMetroAnchor | null {
-  for (const anchor of US_METRO_ANCHORS) {
-    if (anchor.pattern.test(placeOfBirth)) return anchor;
-  }
-  return null;
-}
-
-function deterministicCoordOffset(seed: string): { dLat: number; dLng: number } {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  }
-  const normA = ((hash & 0xff) / 255 - 0.5) * 0.028;
-  const normB = (((hash >> 8) & 0xff) / 255 - 0.5) * 0.028;
-  return { dLat: normA, dLng: normB };
 }
 
 function parseWarrantCharges(detail: JsonRecord): string[] {
@@ -653,7 +593,11 @@ export type CrimeFeedSourceConfig =
   | ({ type: 'arcgis' } & ArcGisFeedConfig)
   | ({ type: 'spotcrime' } & SpotCrimeFeedConfig)
   | ({ type: 'interpol' } & InterpolFeedConfig)
-  | ({ type: 'miami_dade_bookings' } & MiamiDadeBookingsConfig);
+  | ({ type: 'miami_dade_bookings' } & MiamiDadeBookingsConfig)
+  | ({ type: 'fbi_wanted' } & FbiWantedConfig)
+  | ({ type: 'oklahoma_ag_wanted' } & OklahomaAgMostWantedConfig)
+  | ({ type: 'lee_county_bookings' } & LeeCountyBookingsConfig)
+  | ({ type: 'socrata_bookings' } & SocrataBookingFeedConfig);
 
 export interface CrimeFeedSecrets {
   spotCrimeApiKey?: string;
@@ -670,18 +614,23 @@ export interface CrimeFeedFactoryOptions {
   clock?: () => Date;
 }
 
+const SUPPORTED_SOURCE_TYPES = new Set([
+  'socrata',
+  'arcgis',
+  'spotcrime',
+  'interpol',
+  'miami_dade_bookings',
+  'fbi_wanted',
+  'oklahoma_ag_wanted',
+  'lee_county_bookings',
+  'socrata_bookings',
+]);
+
 function isSourceConfig(value: unknown): value is CrimeFeedSourceConfig {
   const r = asRecord(value);
   if (r === null) return false;
   const type = r['type'];
-  return (
-    (type === 'socrata' ||
-      type === 'arcgis' ||
-      type === 'spotcrime' ||
-      type === 'interpol' ||
-      type === 'miami_dade_bookings') &&
-    typeof r['id'] === 'string'
-  );
+  return typeof type === 'string' && SUPPORTED_SOURCE_TYPES.has(type) && typeof r['id'] === 'string';
 }
 
 export function parseFeedSources(json: string | undefined): CrimeFeedSourceConfig[] {
@@ -724,6 +673,20 @@ export function createCrimeFeedAdapters(options: CrimeFeedFactoryOptions): Crime
         break;
       case 'miami_dade_bookings':
         adapters.push(new MiamiDadeJailBookingAdapter(source, fetcher, options.clock));
+        break;
+      case 'fbi_wanted':
+        adapters.push(new FbiWantedAdapter(source, fetcher, options.clock));
+        break;
+      case 'oklahoma_ag_wanted':
+        adapters.push(new OklahomaAgMostWantedAdapter(source, fetcher, options.clock));
+        break;
+      case 'lee_county_bookings':
+        adapters.push(new LeeCountyFlBookingAdapter(source, fetcher, options.clock));
+        break;
+      case 'socrata_bookings':
+        adapters.push(
+          new SocrataBookingAdapter(source, options.secrets.socrataAppToken, fetcher, options.clock),
+        );
         break;
     }
   }

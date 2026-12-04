@@ -10,6 +10,8 @@ enum TrackStatus {
   flaggedDmca,
   @JsonValue('processing')
   processing,
+  @JsonValue('rejected')
+  rejected,
 }
 
 @freezed
@@ -27,6 +29,7 @@ abstract class RightsWarranty with _$RightsWarranty {
 
 @freezed
 abstract class IndieTrack with _$IndieTrack {
+  @JsonSerializable(explicitToJson: true)
   const factory IndieTrack({
     required String id,
     required String artistId,

@@ -121,6 +121,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // AppBar title & content type filter chips are visible.
+        expect(find.text('Indie Stream/Podcast'), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('stream-filter-all')), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('stream-filter-music')), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('stream-filter-podcasts')), findsOneWidget);
+
         // City selector pills are visible.
         expect(find.text('Atlanta'), findsOneWidget);
         expect(find.text('Savannah'), findsOneWidget);
@@ -153,6 +159,74 @@ void main() {
         );
         await tester.pump();
         expect(reportedFromMiniPlayer?.id, equals('trk-atl-001'));
+      },
+    );
+
+    test(
+      'All | Music | Podcasts filter cleanly separates music tracks and podcast episodes',
+      () async {
+        final anchor = DateTime.utc(2026, 11, 23, 18);
+        final repo = FirestoreTrackRepository(
+          clock: () => anchor,
+          liveModeOverride: () => false,
+        );
+        final audio = AudioPlayerService.headless();
+        addTearDown(audio.dispose);
+
+        final container = ProviderContainer(
+          overrides: <Override>[
+            trackRepositoryProvider.overrideWithValue(repo),
+            audioPlayerServiceProvider.overrideWithValue(audio),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final controller = container.read(geoRadioControllerProvider.notifier);
+        final podcast = IndieTrack(
+          id: 'pod-atl-001',
+          artistId: 'host-atl-crime',
+          artistName: 'Peachtree Files',
+          title: 'Episode 1: Cold Case on Auburn Ave',
+          genre: 'Podcast / True Crime',
+          audioUrl: 'https://example.com/episode1.mp3',
+          coverArtUrl: '',
+          durationSec: 1800,
+          citySlug: 'atlanta',
+          cityName: 'Atlanta',
+          stateCode: 'GA',
+          zipCode: '30308',
+          rightsWarranty: RightsWarranty(
+            owns100Percent: true,
+            signedName: 'Jordan Blake',
+            signedAt: anchor,
+            version: '2026-v1.0',
+          ),
+        );
+
+        final added = await controller.addPublishedTrack(podcast);
+        expect(added, isTrue);
+
+        // All filter includes both music and podcasts
+        expect(
+          container.read(geoRadioControllerProvider).queue.any((t) => t.id == 'pod-atl-001'),
+          isTrue,
+        );
+        expect(
+          container.read(geoRadioControllerProvider).queue.any((t) => t.id == 'trk-atl-001'),
+          isTrue,
+        );
+
+        // Podcasts filter shows only podcast episodes
+        await controller.setContentFilter(StreamContentFilter.podcasts);
+        final podcastQueue = container.read(geoRadioControllerProvider).queue;
+        expect(podcastQueue.length, equals(1));
+        expect(podcastQueue.first.id, equals('pod-atl-001'));
+
+        // Music filter excludes podcasts
+        await controller.setContentFilter(StreamContentFilter.music);
+        final musicQueue = container.read(geoRadioControllerProvider).queue;
+        expect(musicQueue.any((t) => t.id == 'pod-atl-001'), isFalse);
+        expect(musicQueue.any((t) => t.id == 'trk-atl-001'), isTrue);
       },
     );
   });

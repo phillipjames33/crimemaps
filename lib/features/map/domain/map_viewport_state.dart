@@ -9,17 +9,17 @@ part 'map_viewport_state.g.dart';
 @freezed
 abstract class MapViewportState with _$MapViewportState {
   const factory MapViewportState({
-    @Default(MapScope.area) MapScope scope,
+    @Default(MapScope.city) MapScope scope,
     @Default(33.7756) double centerLat,
     @Default(-84.3963) double centerLng,
-    @Default(12.6) double zoom,
-    @Default(45.0) double tilt,
+    @Default(11.5) double zoom,
+    @Default(30.0) double tilt,
     @Default(0.0) double bearing,
     @Default('atlanta') String activeCitySlug,
     @Default('Atlanta') String activeCityName,
     @Default('GA') String activeStateCode,
     @Default('30308') String activeZipCode,
-    @Default(true) bool carFollowMode,
+    @Default(false) bool carFollowMode,
     @Default(true) bool showMemorialsLayer,
     @Default(true) bool showIncidentsLayer,
     @Default(true) bool showTerritoriesLayer,

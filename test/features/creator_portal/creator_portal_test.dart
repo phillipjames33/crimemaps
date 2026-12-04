@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:crime_maps/core/config/compliance_constants.dart';
 import 'package:crime_maps/core/theme/app_theme.dart';
 import 'package:crime_maps/features/creator_portal/data/creator_upload_repository.dart';
@@ -144,9 +146,115 @@ void main() {
       expect(track.rightsWarranty.signedName, equals('Marcus Vance'));
       expect(track.status, equals(TrackStatus.active));
     });
+
+    test('supports M4A (audio/mp4) podcast uploads, cover art payload, and progress updates', () async {
+      final List<double> progressEvents = <double>[];
+      final TrackUploadRequest request = TrackUploadRequest(
+        artistId: 'host-test',
+        artistName: 'Peachtree Files',
+        title: 'True Crime Episode 1',
+        genre: 'Podcast / True Crime',
+        citySlug: 'atlanta',
+        cityName: 'Atlanta',
+        stateCode: 'GA',
+        zipCode: '30308',
+        audioFileName: 'episode_01.m4a',
+        audioMimeType: 'audio/x-m4a',
+        audioSizeBytes: 512000,
+        owns100Percent: true,
+        signedName: 'Jordan Blake',
+        signedAt: DateTime.now().toUtc(),
+        attestationVersion: ComplianceConstants.rightsAttestationVersion,
+      );
+
+      final Uint8List wavBytes = generateDemoWavBytes();
+      expect(wavBytes.length, greaterThan(44));
+      expect(String.fromCharCodes(wavBytes.sublist(0, 4)), equals('RIFF'));
+      expect(String.fromCharCodes(wavBytes.sublist(8, 12)), equals('WAVE'));
+
+      final IndieTrack track = await repository.uploadTrack(
+        request,
+        binaryPayload: UploadBinaryPayload(
+          audioBytes: wavBytes,
+          coverBytes: Uint8List.fromList(<int>[0x89, 0x50, 0x4E, 0x47]),
+          coverFileName: 'cover.png',
+          coverMimeType: 'image/png',
+        ),
+        onProgress: progressEvents.add,
+      );
+
+      expect(track.genre, equals('Podcast / True Crime'));
+      expect(track.status, equals(TrackStatus.active));
+      expect(progressEvents, isNotEmpty);
+      expect(progressEvents.last, equals(1.0));
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('audio/x-m4a', 'ep.m4a'),
+        equals('audio/mp4'),
+      );
+      expect(
+        CreatorUploadRepositoryImpl.sanitizeFileName('../../my track (1).m4a', 'm4a'),
+        equals('my_track_1_.m4a'),
+      );
+    });
+
+    test('blocks live Firebase upload with CreatorAuthRequiredException when signed out', () async {
+      final CreatorUploadRepository liveRepo = CreatorUploadRepositoryImpl(
+        liveModeOverride: () => true,
+        currentUidOverride: () => null,
+      );
+      final TrackUploadRequest request = TrackUploadRequest(
+        artistId: 'artist-anon',
+        artistName: 'Unsigned Host',
+        title: 'Live Episode',
+        genre: 'Podcast / Culture & News',
+        citySlug: 'atlanta',
+        cityName: 'Atlanta',
+        stateCode: 'GA',
+        zipCode: '30308',
+        audioFileName: 'demo.wav',
+        audioMimeType: 'audio/wav',
+        audioSizeBytes: 24044,
+        owns100Percent: true,
+        signedName: 'Jordan Blake',
+        signedAt: DateTime.now().toUtc(),
+        attestationVersion: ComplianceConstants.rightsAttestationVersion,
+      );
+
+      expect(
+        () => liveRepo.uploadTrack(
+          request,
+          binaryPayload: UploadBinaryPayload(audioBytes: generateDemoWavBytes()),
+        ),
+        throwsA(isA<CreatorAuthRequiredException>()),
+      );
+    });
   });
 
   group('CreatorPortalController & Screen Widget Tests', () {
+    testWidgets('shows signed-out live auth gate card with 1-tap Sign In to Publish button', (WidgetTester tester) async {
+      final CreatorUploadRepository liveRepo = CreatorUploadRepositoryImpl(
+        liveModeOverride: () => true,
+        currentUidOverride: () => null,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            creatorUploadRepositoryProvider.overrideWithValue(liveRepo),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const CreatorPortalScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('creator_auth_gate_card')), findsOneWidget);
+      expect(find.byKey(const Key('creator_sign_in_button')), findsOneWidget);
+      expect(find.text('Sign In to Publish'), findsOneWidget);
+      expect(find.text('Indie Stream/Podcast Distribution'), findsOneWidget);
+    });
     testWidgets('enforces 100% warranty checkbox and signature before enabling upload', (WidgetTester tester) async {
       IndieTrack? publishedTrack;
 

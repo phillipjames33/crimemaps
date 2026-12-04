@@ -18,18 +18,24 @@ import '../map_controller.dart';
 /// - Right: Filter Control Panel toggle (`Key('map_filter_toggle_button')`)
 ///   with a subtle cyan dot indicator whenever any filter is active.
 ///
-/// Expanding the Filter Control Panel reveals scope pills, all 11 city
-/// quick-jump presets, incident filters (category, severity, mugshots only,
-/// saved only), and all map layers & view controls.
+/// Expanding the Filter Control Panel reveals scope pills (`City`,
+/// `My Area (5 mi)`, `State`), all 35 major U.S. city quick-jump presets
+/// (with inline city filter), incident filters (category, severity, mugshots
+/// only, saved only), and all map layers & view controls.
 class ScopeToggleBar extends ConsumerStatefulWidget {
   const ScopeToggleBar({
     super.key,
     this.onOpenMenu,
+    this.onNavigateToQuery,
   });
 
   /// Triggered when tapping the upper-left `☰` button. Defaults to opening the
   /// nearest enclosing [Scaffold]'s drawer.
   final VoidCallback? onOpenMenu;
+
+  /// Triggered when tapping the compact Navigate icon in the search pill for a
+  /// typed address, place, ZIP, or city query.
+  final void Function(String query)? onNavigateToQuery;
 
   @override
   ConsumerState<ScopeToggleBar> createState() => _ScopeToggleBarState();
@@ -37,17 +43,21 @@ class ScopeToggleBar extends ConsumerStatefulWidget {
 
 class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
   late final TextEditingController _searchController;
+  late final TextEditingController _cityFilterController;
+  String _cityFilter = '';
   bool _panelExpanded = false;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
+    _cityFilterController = TextEditingController();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _cityFilterController.dispose();
     super.dispose();
   }
 
@@ -70,6 +80,14 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
         viewport.showSavedOnly;
 
     final bool isTilted3d = viewport.tilt > 0.0;
+    final trimmedCityFilter = _cityFilter.trim().toLowerCase();
+    final filteredCities = trimmedCityFilter.isEmpty
+        ? MapController.cityPresets
+        : MapController.cityPresets.where((CityPreset p) {
+            return p.cityName.toLowerCase().contains(trimmedCityFilter) ||
+                p.stateCode.toLowerCase().contains(trimmedCityFilter) ||
+                p.zipCode.contains(trimmedCityFilter);
+          }).toList(growable: false);
 
     return Align(
       alignment: Alignment.topCenter,
@@ -147,6 +165,27 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                           ),
                         ),
                       ),
+                      if (viewport.searchQuery.trim().isNotEmpty &&
+                          widget.onNavigateToQuery != null)
+                        IconButton(
+                          key: const Key('map_search_navigate_button'),
+                          tooltip: 'Navigate to searched place',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(
+                            Icons.directions_rounded,
+                            size: 19,
+                            color: AppTheme.accentCyan,
+                          ),
+                          onPressed: () {
+                            final query = viewport.searchQuery.trim();
+                            if (query.isEmpty) return;
+                            FocusScope.of(context).unfocus();
+                            setState(() {
+                              _panelExpanded = false;
+                            });
+                            widget.onNavigateToQuery!(query);
+                          },
+                        ),
                       if (viewport.searchQuery.isNotEmpty)
                         IconButton(
                           key: const Key('map_search_clear_button'),
@@ -256,7 +295,7 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            // 1. Scope: My Area (5 mi) | City | State
+                            // 1. Scope: City (Primary) | My Area (5 mi) | State
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: <Widget>[
@@ -293,23 +332,23 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                               children: <Widget>[
                                 Expanded(
                                   child: _ScopePill(
-                                    key: const Key('scope_pill_area'),
-                                    label: 'My Area (5 mi)',
-                                    selected: viewport.scope == MapScope.area,
-                                    icon: Icons.my_location_rounded,
-                                    onTap: () =>
-                                        controller.setScope(MapScope.area),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: _ScopePill(
                                     key: const Key('scope_pill_city'),
                                     label: 'City',
                                     selected: viewport.scope == MapScope.city,
                                     icon: Icons.location_city_rounded,
                                     onTap: () =>
                                         controller.setScope(MapScope.city),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: _ScopePill(
+                                    key: const Key('scope_pill_area'),
+                                    label: 'My Area (5 mi)',
+                                    selected: viewport.scope == MapScope.area,
+                                    icon: Icons.my_location_rounded,
+                                    onTap: () =>
+                                        controller.setScope(MapScope.area),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -327,62 +366,134 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                             ),
                             const SizedBox(height: 12),
 
-                            // 2. City Quick-Jump Presets (all 11 cities)
-                            const _SectionLabel('CITY QUICK-JUMP'),
-                            const SizedBox(height: 6),
-                            SizedBox(
-                              height: 30,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: MapController.cityPresets.length,
-                                separatorBuilder:
-                                    (BuildContext context, int index) =>
-                                        const SizedBox(width: 6),
-                                itemBuilder: (BuildContext context, int index) {
-                                  final preset =
-                                      MapController.cityPresets[index];
-                                  final isSelected =
-                                      preset.citySlug == viewport.activeCitySlug;
-                                  return InkWell(
-                                    key: Key('city_preset_${preset.citySlug}'),
-                                    borderRadius: BorderRadius.circular(14),
-                                    onTap: () {
-                                      _searchController.clear();
-                                      controller.selectCityPreset(preset);
+                            // 2. City Quick-Jump Presets (35 major U.S. cities)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: <Widget>[
+                                _SectionLabel(
+                                  'CITY QUICK-JUMP (${filteredCities.length})',
+                                ),
+                                SizedBox(
+                                  width: 136,
+                                  height: 26,
+                                  child: TextField(
+                                    key: const Key('city_preset_filter_field'),
+                                    controller: _cityFilterController,
+                                    onChanged: (String value) {
+                                      setState(() {
+                                        _cityFilter = value;
+                                      });
                                     },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
+                                    style: const TextStyle(
+                                      color: AppTheme.textPrimary,
+                                      fontSize: 11,
+                                    ),
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      filled: true,
+                                      fillColor: AppTheme.surfaceElevated,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 8,
                                         vertical: 5,
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? AppTheme.accentCyan
-                                                .withValues(alpha: 0.18)
-                                            : AppTheme.surfaceElevated,
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? AppTheme.accentCyan
-                                              : AppTheme.borderSubtle,
+                                      hintText: 'Filter cities...',
+                                      hintStyle: const TextStyle(
+                                        color: AppTheme.textSecondary,
+                                        fontSize: 10.5,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        borderSide: const BorderSide(
+                                          color: AppTheme.borderSubtle,
                                         ),
                                       ),
-                                      child: Text(
-                                        preset.displayLabel,
-                                        style: TextStyle(
-                                          color: isSelected
-                                              ? AppTheme.accentCyan
-                                              : AppTheme.textSecondary,
-                                          fontSize: 11.5,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        borderSide: const BorderSide(
+                                          color: AppTheme.borderSubtle,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        borderSide: const BorderSide(
+                                          color: AppTheme.accentCyan,
                                         ),
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              height: 30,
+                              child: filteredCities.isEmpty
+                                  ? const Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        'No matching city preset',
+                                        style: TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    )
+                                  : ListView.separated(
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: filteredCities.length,
+                                      separatorBuilder:
+                                          (BuildContext context, int index) =>
+                                              const SizedBox(width: 6),
+                                      itemBuilder:
+                                          (BuildContext context, int index) {
+                                        final preset = filteredCities[index];
+                                        final isSelected = preset.citySlug ==
+                                            viewport.activeCitySlug;
+                                        return InkWell(
+                                          key: Key(
+                                            'city_preset_${preset.citySlug}',
+                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          onTap: () {
+                                            _searchController.clear();
+                                            controller.selectCityPreset(preset);
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? AppTheme.accentCyan
+                                                      .withValues(alpha: 0.18)
+                                                  : AppTheme.surfaceElevated,
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: isSelected
+                                                    ? AppTheme.accentCyan
+                                                    : AppTheme.borderSubtle,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              preset.displayLabel,
+                                              style: TextStyle(
+                                                color: isSelected
+                                                    ? AppTheme.accentCyan
+                                                    : AppTheme.textSecondary,
+                                                fontSize: 11.5,
+                                                fontWeight: isSelected
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
                             ),
                             const SizedBox(height: 12),
 

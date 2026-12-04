@@ -107,7 +107,7 @@ void main() {
       expect(find.text('Historical Crime Heatmaps'), findsOneWidget);
       expect(find.text('Custom Geofence Alerts'), findsOneWidget);
       expect(find.text('Civic Camera Radar'), findsOneWidget);
-      expect(find.text('Indie Geo-Radio'), findsOneWidget);
+      expect(find.text('Indie Stream/Podcast'), findsOneWidget);
 
       // Verify pricing plans
       expect(find.text('Pro Annual'), findsOneWidget);

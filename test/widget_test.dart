@@ -75,7 +75,7 @@ void main() {
       expect(find.byKey(const Key('crime_maps_nav_drawer')), findsOneWidget);
       expect(find.text('Live Crime Map'), findsOneWidget);
       expect(find.text('Hip-Hop Memorials'), findsOneWidget);
-      expect(find.text('Indie Geo-Radio'), findsOneWidget);
+      expect(find.text('Indie Stream/Podcast'), findsOneWidget);
       expect(find.text('Creator Portal (Upload)'), findsOneWidget);
 
       // Scroll drawer list so lower items & disclaimer tile are built in viewport.

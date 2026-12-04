@@ -7,7 +7,7 @@ part of 'creator_portal_controller.dart';
 // **************************************************************************
 
 String _$creatorPortalControllerHash() =>
-    r'f8d036d34f0a6cc629e8fa4db44c6a68e01a4038';
+    r'40381f4ee55cf0850011908aefa567bf07ec7ec7';
 
 /// See also [CreatorPortalController].
 @ProviderFor(CreatorPortalController)

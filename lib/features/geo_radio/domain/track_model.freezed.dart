@@ -504,8 +504,8 @@ return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre
 }
 
 /// @nodoc
-@JsonSerializable()
 
+@JsonSerializable(explicitToJson: true)
 class _IndieTrack implements IndieTrack {
   const _IndieTrack({required this.id, required this.artistId, required this.artistName, required this.title, required this.genre, required this.audioUrl, required this.coverArtUrl, required this.durationSec, required this.citySlug, required this.cityName, required this.stateCode, required this.zipCode, this.boostedUntil, this.boostTargetZip, required this.rightsWarranty, this.status = TrackStatus.active, this.playCount = 0, this.likeCount = 0});
   factory _IndieTrack.fromJson(Map<String, dynamic> json) => _$IndieTrackFromJson(json);

@@ -23,8 +23,11 @@ import '../../territories/presentation/territory_providers.dart';
 import '../../territories/presentation/widgets/territory_context_sheet.dart';
 import '../data/map_style_loader.dart';
 import '../domain/map_viewport_state.dart';
+import '../domain/navigation_route_model.dart';
 import 'map_controller.dart';
 import 'map_marker_icon_service.dart';
+import 'navigation_controller.dart';
+import 'widgets/navigation_hud.dart';
 import 'widgets/scope_toggle_bar.dart';
 
 /// All 16 coast-to-coast Hip-Hop Memorials for direct portrait-pin rendering
@@ -69,7 +72,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
 
   GoogleMapController? _mapController;
   String? _darkMapStyle;
-  double _renderedZoom = 12.6;
+  double _renderedZoom = 11.5;
   bool _isUpdatingFromGesture = false;
 
   late final MapMarkerIconService _iconService;
@@ -82,6 +85,23 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     super.initState();
     _iconService = widget.markerIconService ?? MapMarkerIconService.instance;
     unawaited(_loadMapStyle());
+    unawaited(_snapToClosestCityOnLaunch());
+  }
+
+  Future<void> _snapToClosestCityOnLaunch() async {
+    try {
+      final fix = await ref
+          .read(locationGatewayProvider)
+          .getCurrentLocation()
+          .timeout(const Duration(seconds: 4));
+      if (!mounted) return;
+      ref.read(mapControllerProvider.notifier).snapToClosestMajorCityIfUnset(
+            latitude: fix.latitude,
+            longitude: fix.longitude,
+          );
+    } catch (_) {
+      // Gracefully keep default major city viewport on timeout or GPS error.
+    }
   }
 
   Future<void> _loadMapStyle() async {
@@ -167,6 +187,164 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     }
   }
 
+  GeoPoint _resolveNavigationOrigin() {
+    final liveFix = ref.read(userLocationStreamProvider).valueOrNull;
+    if (liveFix != null && !liveFix.isSimulated) {
+      return GeoPoint(
+        latitude: liveFix.latitude,
+        longitude: liveFix.longitude,
+      );
+    }
+    final viewport = ref.read(mapControllerProvider);
+    return GeoPoint(
+      latitude: viewport.centerLat,
+      longitude: viewport.centerLng,
+    );
+  }
+
+  Future<void> _fitRouteBounds(NavigationRoute route) async {
+    final controller = _mapController;
+    if (controller == null || route.polylinePoints.isEmpty) return;
+
+    var minLat = route.origin.latitude;
+    var maxLat = route.origin.latitude;
+    var minLng = route.origin.longitude;
+    var maxLng = route.origin.longitude;
+
+    for (final point in route.polylinePoints) {
+      if (point.latitude < minLat) minLat = point.latitude;
+      if (point.latitude > maxLat) maxLat = point.latitude;
+      if (point.longitude < minLng) minLng = point.longitude;
+      if (point.longitude > maxLng) maxLng = point.longitude;
+    }
+
+    if ((maxLat - minLat).abs() < 0.002) {
+      minLat -= 0.002;
+      maxLat += 0.002;
+    }
+    if ((maxLng - minLng).abs() < 0.002) {
+      minLng -= 0.002;
+      maxLng += 0.002;
+    }
+
+    try {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngBounds(
+          LatLngBounds(
+            southwest: LatLng(minLat, minLng),
+            northeast: LatLng(maxLat, maxLng),
+          ),
+          72,
+        ),
+      );
+    } catch (_) {
+      // Ignore if platform map view is detached or bounds cannot animate yet.
+    }
+  }
+
+  void _startNavigationToIncident(Incident incident) {
+    final origin = _resolveNavigationOrigin();
+    unawaited(
+      ref.read(navigationControllerProvider.notifier).previewRoute(
+            origin: origin,
+            destination: GeoPoint(
+              latitude: incident.geo.latitude,
+              longitude: incident.geo.longitude,
+            ),
+            destinationLabel: incident.placeName.isNotEmpty
+                ? incident.placeName
+                : incident.title,
+            destinationAddress: incident.address,
+          ),
+    );
+  }
+
+  void _startNavigationToMemorial(HipHopMemorial memorial) {
+    final origin = _resolveNavigationOrigin();
+    unawaited(
+      ref.read(navigationControllerProvider.notifier).previewRoute(
+            origin: origin,
+            destination: GeoPoint(
+              latitude: memorial.latitude,
+              longitude: memorial.longitude,
+            ),
+            destinationLabel: '${memorial.artistName} Memorial',
+            destinationAddress: memorial.address,
+          ),
+    );
+  }
+
+  Future<void> _startNavigationToSearchQuery(
+    String query,
+    List<HipHopMemorial> allMemorials,
+    List<Incident> allIncidents,
+  ) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+
+    final origin = _resolveNavigationOrigin();
+    final lower = trimmed.toLowerCase();
+
+    // 1. Check built-in city presets first.
+    final preset = MapController.matchCityPreset(trimmed);
+    if (preset != null) {
+      await ref.read(navigationControllerProvider.notifier).previewRoute(
+            origin: origin,
+            destination: GeoPoint(
+              latitude: preset.latitude,
+              longitude: preset.longitude,
+            ),
+            destinationLabel: preset.displayLabel,
+            destinationAddress: '${preset.displayLabel} ${preset.zipCode}',
+          );
+      return;
+    }
+
+    // 2. Check loaded Hip-Hop Memorials locally (resilient if Geocoding API is restricted).
+    for (final memorial in allMemorials) {
+      if (memorial.artistName.toLowerCase().contains(lower) ||
+          memorial.landmarkName.toLowerCase().contains(lower) ||
+          memorial.address.toLowerCase().contains(lower)) {
+        await ref.read(navigationControllerProvider.notifier).previewRoute(
+              origin: origin,
+              destination: GeoPoint(
+                latitude: memorial.latitude,
+                longitude: memorial.longitude,
+              ),
+              destinationLabel: '${memorial.artistName} Memorial',
+              destinationAddress: memorial.address,
+            );
+        return;
+      }
+    }
+
+    // 3. Check loaded incidents locally.
+    for (final incident in allIncidents) {
+      if (incident.title.toLowerCase().contains(lower) ||
+          incident.placeName.toLowerCase().contains(lower) ||
+          incident.address.toLowerCase().contains(lower)) {
+        await ref.read(navigationControllerProvider.notifier).previewRoute(
+              origin: origin,
+              destination: GeoPoint(
+                latitude: incident.geo.latitude,
+                longitude: incident.geo.longitude,
+              ),
+              destinationLabel: incident.placeName.isNotEmpty
+                  ? incident.placeName
+                  : incident.title,
+              destinationAddress: incident.address,
+            );
+        return;
+      }
+    }
+
+    // 4. Geocode freeform street address or coordinates via Google Geocoding API.
+    await ref.read(navigationControllerProvider.notifier).previewRouteToQuery(
+          origin: origin,
+          query: trimmed,
+        );
+  }
+
   void _openIncidentSheet(Incident incident) {
     unawaited(
       _focusCoordinate(
@@ -180,6 +358,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         context,
         incident: incident,
         onRequestRemoval: widget.onRequestOffenderRemoval,
+        onNavigate: _startNavigationToIncident,
       ),
     );
   }
@@ -197,6 +376,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         context,
         memorial: memorial,
         onUpgradeToPro: widget.onUpgradeToPro,
+        onNavigate: _startNavigationToMemorial,
       ),
     );
   }
@@ -505,6 +685,39 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     return polygons;
   }
 
+  Set<Polyline> _buildRoutePolylines(NavigationRoute? route) {
+    if (route == null || route.polylinePoints.length < 2) {
+      return const <Polyline>{};
+    }
+
+    final points = route.polylinePoints
+        .map((GeoPoint p) => LatLng(p.latitude, p.longitude))
+        .toList(growable: false);
+
+    return <Polyline>{
+      Polyline(
+        polylineId: const PolylineId('nav_route_glow'),
+        points: points,
+        color: AppTheme.accentCyan.withValues(alpha: 0.28),
+        width: 11,
+        jointType: JointType.round,
+        startCap: Cap.roundCap,
+        endCap: Cap.roundCap,
+        zIndex: 4,
+      ),
+      Polyline(
+        polylineId: const PolylineId('nav_route_core'),
+        points: points,
+        color: AppTheme.accentCyan,
+        width: 5,
+        jointType: JointType.round,
+        startCap: Cap.roundCap,
+        endCap: Cap.roundCap,
+        zIndex: 5,
+      ),
+    };
+  }
+
   Set<Circle> _buildDensityCircles(List<ResidentialDensityCell> cells) {
     final circles = <Circle>{};
     for (final cell in cells) {
@@ -585,6 +798,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
   @override
   Widget build(BuildContext context) {
     final viewport = ref.watch(mapControllerProvider);
+    final navState = ref.watch(navigationControllerProvider);
     final incidentsAsync = ref.watch(scopedIncidentsProvider);
     final memorialsAsync = ref.watch(_allMapMemorialsProvider);
     final territoriesAsync = ref.watch(territoriesForAreaProvider);
@@ -610,15 +824,50 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       }
     });
 
+    ref.listen<NavigationState>(navigationControllerProvider,
+        (NavigationState? previous, NavigationState next) {
+      if (next.status == NavigationStatus.preview &&
+          next.route != null &&
+          next.route != previous?.route) {
+        unawaited(_fitRouteBounds(next.route!));
+      } else if (next.status == NavigationStatus.navigating &&
+          previous?.status != NavigationStatus.navigating) {
+        final origin = next.route?.origin;
+        ref.read(mapControllerProvider.notifier).setCarFollowMode(
+              true,
+              zoom: 16.5,
+              tilt: 45.0,
+              centerLat: origin?.latitude,
+              centerLng: origin?.longitude,
+            );
+      } else if (next.status == NavigationStatus.idle &&
+          previous?.status != NavigationStatus.idle &&
+          ref.read(mapControllerProvider).carFollowMode) {
+        ref.read(mapControllerProvider.notifier).setCarFollowMode(
+              false,
+              zoom: 11.5,
+              tilt: 30.0,
+            );
+      }
+    });
+
     ref.listen<AsyncValue<UserLocationFix>>(userLocationStreamProvider,
         (AsyncValue<UserLocationFix>? previous,
             AsyncValue<UserLocationFix> next) {
       next.whenData((UserLocationFix fix) {
-        if (!fix.isSimulated && ref.read(mapControllerProvider).carFollowMode) {
+        if (fix.isSimulated) return;
+        if (ref.read(mapControllerProvider).carFollowMode) {
           ref.read(mapControllerProvider.notifier).updateFromUserLocation(
                 latitude: fix.latitude,
                 longitude: fix.longitude,
                 heading: fix.heading,
+              );
+        }
+        if (ref.read(navigationControllerProvider).status ==
+            NavigationStatus.navigating) {
+          ref.read(navigationControllerProvider.notifier).updateUserPosition(
+                latitude: fix.latitude,
+                longitude: fix.longitude,
               );
         }
       });
@@ -672,6 +921,31 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       showCameras: viewport.showCamerasLayer,
     );
 
+    final activeRoute = navState.route;
+    if (activeRoute != null && navState.status != NavigationStatus.idle) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('nav_destination'),
+          position: LatLng(
+            activeRoute.destination.latitude,
+            activeRoute.destination.longitude,
+          ),
+          zIndexInt: 6,
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueCyan,
+          ),
+          infoWindow: InfoWindow(
+            title: activeRoute.destinationLabel,
+            snippet: activeRoute.destinationAddress,
+          ),
+        ),
+      );
+    }
+
+    final polylines = navState.status != NavigationStatus.idle
+        ? _buildRoutePolylines(activeRoute)
+        : const <Polyline>{};
+
     final polygons = viewport.showTerritoriesLayer
         ? _buildTerritoryPolygons(territories)
         : const <Polygon>{};
@@ -696,6 +970,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       tiltGesturesEnabled: true,
       rotateGesturesEnabled: true,
       markers: markers,
+      polylines: polylines,
       polygons: polygons,
       circles: circles,
       onMapCreated: (GoogleMapController controller) {
@@ -725,7 +1000,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           // Full-screen dark car-navigation Google Map
           Positioned.fill(child: mapWidget),
 
-          // Single minimalist floating top search bar (+ optional active radar banner)
+          // Single minimalist floating top search bar (+ optional active nav HUD / radar banner)
           Positioned(
             top: 0,
             left: 0,
@@ -741,7 +1016,18 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
                     ScopeToggleBar(
                       onOpenMenu: () =>
                           _scaffoldKey.currentState?.openDrawer(),
+                      onNavigateToQuery: (String query) => unawaited(
+                        _startNavigationToSearchQuery(
+                          query,
+                          allMemorials,
+                          allIncidents,
+                        ),
+                      ),
                     ),
+                    if (navState.status != NavigationStatus.idle) ...<Widget>[
+                      const SizedBox(height: 8),
+                      const NavigationHud(),
+                    ],
                     if (widget.topBanner != null) ...<Widget>[
                       const SizedBox(height: 8),
                       widget.topBanner!,
