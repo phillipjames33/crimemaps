@@ -3,6 +3,7 @@ import {
   DEFAULT_JAILBASE_COUNTY_SOURCES,
   JailBaseAdapter,
 } from '../adapters/jailBaseAdapter';
+import { CanadianCountyOkBookingAdapter } from '../adapters/publicBookingAdapters';
 import { normalizeCrimeRecord } from '../handlers/ingestCrimeFeeds';
 import {
   BinaryFetcher,
@@ -64,7 +65,7 @@ describe('JailBaseAdapter & factory wiring', () => {
 
     const records = await adapter.fetchRecords(new Date('2026-11-20T00:00:00Z'));
     expect(calls).toHaveLength(1);
-    expect(calls[0].url).toBe('https://jailbase-jailbase.p.rapidapi.com/recent?source_id=ok-ocso&page=1');
+    expect(calls[0].url).toBe('https://jailbase-jailbase.p.rapidapi.com/recent/?source_id=ok-ocso&page=1');
     expect(calls[0].headers?.['X-RapidAPI-Key']).toBe('test-rapidapi-key');
     expect(calls[0].headers?.['X-RapidAPI-Host']).toBe('jailbase-jailbase.p.rapidapi.com');
 
@@ -108,6 +109,7 @@ describe('mugshotPhotoProxy SSRF allowlist & CORS response', () => {
     expect(isAllowedMugshotImageUrl('https://oklahoma.gov/content/dam/ok/en/oag/mug.jpg')).toBe(true);
     expect(isAllowedMugshotImageUrl('https://ws-public.interpol.int/notices/v1/red/123/images/1')).toBe(true);
     expect(isAllowedMugshotImageUrl('https://imgstore.jailbase.com/small/arrested/ok-ocso/a.jpg')).toBe(true);
+    expect(isAllowedMugshotImageUrl('https://www.ccsheriff.net/files/media/Personal-123.JPG')).toBe(true);
 
     expect(isAllowedMugshotImageUrl('http://www.fbi.gov/insecure.jpg')).toBe(false);
     expect(isAllowedMugshotImageUrl('https://169.254.169.254/latest/meta-data/')).toBe(false);
@@ -156,5 +158,46 @@ describe('mugshotPhotoProxy SSRF allowlist & CORS response', () => {
     expect(headers['Content-Type']).toBe('image/jpeg');
     expect(headers['Cache-Control']).toContain('max-age=86400');
     expect(Buffer.isBuffer(sentBody)).toBe(true);
+  });
+});
+
+describe('CanadianCountyOkBookingAdapter (Oklahoma City Metro)', () => {
+  it('normalizes live Canadian County OK bookings with ccsheriff.net mugshots into Oklahoma City', async () => {
+    const fetcher: HttpFetcher = async () =>
+      mockJsonResponse({
+        inmatesSlider: {
+          data: [
+            {
+              BookingID: '55935',
+              BookingDate: '2026-12-04T19:36:00',
+              FullName: 'EXAMPLE, ALEX JORDAN',
+              FName: 'ALEX',
+              LName: 'EXAMPLE',
+              Pic: 'Personal-177926-20261204.JPG',
+              City: 'YUKON',
+              State: 'OK',
+              Zip: '73099',
+              Charges: 'ASSAULT AND BATTERY<br> &bull; PUBLIC INTOXICATION',
+            },
+          ],
+        },
+      });
+
+    const now = new Date('2026-12-04T22:00:00Z');
+    const adapter = new CanadianCountyOkBookingAdapter({ id: 'ccso_ok', limit: 10 }, fetcher, () => now);
+    const records = await adapter.fetchRecords(new Date('2026-11-20T00:00:00Z'));
+    expect(records).toHaveLength(1);
+    const normalized = normalizeCrimeRecord(records[0], now);
+    expect(normalized?.citySlug).toBe('oklahoma_city');
+    expect(normalized?.stateCode).toBe('OK');
+    expect(normalized?.hasMugshot).toBe(true);
+    expect(normalized?.allegedOffender?.bookingPhotoUrl).toBe(
+      'https://www.ccsheriff.net/files/media/Personal-177926-20261204.JPG',
+    );
+    expect(normalized?.allegedOffender?.charges).toEqual([
+      'ASSAULT AND BATTERY',
+      'PUBLIC INTOXICATION',
+    ]);
+    expect(normalized?.allegedOffender?.disclaimer).toBe(PRESUMED_INNOCENT_DISCLAIMER);
   });
 });

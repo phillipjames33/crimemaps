@@ -168,6 +168,8 @@ class AppEnv {
         host.endsWith('.jailbase.com') ||
         host == 'www.sheriffleefl.org' ||
         host == 'sheriffleefl.org' ||
+        host == 'www.ccsheriff.net' ||
+        host == 'ccsheriff.net' ||
         (host.startsWith('jailbase') && host.endsWith('.s3.amazonaws.com'));
   }
 

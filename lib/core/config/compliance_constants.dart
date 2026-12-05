@@ -61,6 +61,10 @@ class ComplianceConstants {
       url: 'https://data.okc.gov/',
     ),
     OfficialDataSource(
+      name: "Canadian County Sheriff's Office (OKC Metro)",
+      url: 'https://www.ccsheriff.net/inmate-search',
+    ),
+    OfficialDataSource(
       name: "Lee County Sheriff's Office (FL) Public Bookings",
       url: 'https://www.sheriffleefl.org/booking-search/',
     ),

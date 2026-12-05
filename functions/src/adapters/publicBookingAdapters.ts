@@ -431,3 +431,137 @@ export class SocrataBookingAdapter {
     return out;
   }
 }
+
+// ────────── Canadian County Sheriff's Office (Oklahoma City Metro) ──────────
+
+export interface CanadianCountyOkBookingsConfig {
+  id: string;
+  endpoint?: string;
+  limit?: number;
+}
+
+const CANADIAN_COUNTY_OK_DEFAULT_URL =
+  'https://www.ccsheriff.net/dmxConnect/api/Booking/bookieSlides.php';
+const CANADIAN_COUNTY_OK_MEDIA_BASE = 'https://www.ccsheriff.net/files/media/';
+
+const OKC_METRO_CANADIAN_ZIPS: Readonly<Record<string, { lat: number; lng: number }>> = {
+  '73099': { lat: 35.5067, lng: -97.7625 }, // Yukon (OKC Metro)
+  '73064': { lat: 35.3842, lng: -97.7245 }, // Mustang (OKC Metro)
+  '73078': { lat: 35.6420, lng: -97.7464 }, // Piedmont (OKC Metro)
+  '73036': { lat: 35.5323, lng: -97.9550 }, // El Reno
+  '73127': { lat: 35.4934, lng: -97.6245 }, // West Oklahoma City
+  '73128': { lat: 35.4642, lng: -97.6584 }, // West Oklahoma City
+  '73170': { lat: 35.3510, lng: -97.5600 }, // South Oklahoma City
+  '73107': { lat: 35.4795, lng: -97.5648 }, // Oklahoma City
+  '73108': { lat: 35.4480, lng: -97.5650 }, // Oklahoma City
+  '73109': { lat: 35.4240, lng: -97.5150 }, // Oklahoma City
+  '73112': { lat: 35.5240, lng: -97.5680 }, // Oklahoma City
+  '73119': { lat: 35.4240, lng: -97.5540 }, // Oklahoma City
+  '73132': { lat: 35.5520, lng: -97.6190 }, // NW Oklahoma City
+  '73142': { lat: 35.5950, lng: -97.6380 }, // NW Oklahoma City
+  '73162': { lat: 35.5750, lng: -97.6100 }, // NW Oklahoma City
+};
+
+function parseHtmlCharges(raw: string | null): string[] {
+  if (raw === null || raw.trim().length === 0) {
+    return ['Public County Jail Booking (Alleged)'];
+  }
+  const parts = raw
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/&bull;|&#8226;/gi, '\n')
+    .replace(/&amp;/gi, '&')
+    .replace(/<[^>]+>/g, ' ')
+    .split(/\r?\n/)
+    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .filter((s) => s.length > 0);
+  return parts.length > 0 ? parts.slice(0, 6) : ['Public County Jail Booking (Alleged)'];
+}
+
+/**
+ * Fetches live daily county jail bookings WITH official JPEG mugshots from the
+ * Canadian County Sheriff's Office (Oklahoma City Metro — Yukon, Mustang,
+ * Piedmont, West OKC, El Reno) public JSON endpoint (`ccsheriff.net`).
+ */
+export class CanadianCountyOkBookingAdapter {
+  readonly provider: CrimeFeedProvider = 'canadian_county_ok_bookings';
+
+  constructor(
+    private readonly config: CanadianCountyOkBookingsConfig,
+    private readonly fetcher: HttpFetcher = defaultFetcher,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
+
+  get id(): string {
+    return this.config.id;
+  }
+
+  async fetchRecords(_since: Date): Promise<RawCrimeRecord[]> {
+    const limit = this.config.limit ?? 40;
+    const base = this.config.endpoint ?? CANADIAN_COUNTY_OK_DEFAULT_URL;
+    const url = `${base}?limit=${limit}`;
+    const payload = asRecord(await fetchJson(this.fetcher, url, DEFAULT_HEADERS));
+    if (payload === null) return [];
+
+    const slider = asRecord(payload['inmatesSlider']);
+    const rows = asArray(slider?.['data'])
+      .map(asRecord)
+      .filter((r): r is JsonRecord => r !== null);
+
+    const now = this.clock();
+    const out: RawCrimeRecord[] = [];
+    for (const row of rows.slice(0, limit)) {
+      const bookingId = readString(row, 'BookingID') ?? readString(row, 'BookingNum');
+      const fullNameRaw = readString(row, 'FullName');
+      const pic = readString(row, 'Pic');
+      if (bookingId === null || fullNameRaw === null) continue;
+
+      const fName = readString(row, 'FName') ?? '';
+      const lName = readString(row, 'LName') ?? '';
+      const displayName =
+        fName.length > 0 && lName.length > 0
+          ? `${fName} ${lName}`.trim()
+          : fullNameRaw.trim();
+
+      const charges = parseHtmlCharges(readString(row, 'Charges'));
+      const bookDate = readDate(row, 'BookingDate') ?? now;
+      const zip = (readString(row, 'Zip') ?? '').slice(0, 5);
+      const cityRaw = (readString(row, 'City') ?? 'Oklahoma City').trim();
+      const anchor = OKC_METRO_CANADIAN_ZIPS[zip] ?? { lat: 35.4820, lng: -97.6200 };
+      const { dLat, dLng } = deterministicCoordOffset(`ccso_ok_${bookingId}`);
+      const photoUrl =
+        pic !== null && pic.trim().length > 0
+          ? `${CANADIAN_COUNTY_OK_MEDIA_BASE}${encodeURIComponent(pic.trim())}`
+          : null;
+
+      // Keep occurredAt >24h old for bulk daily bookings so FCM alerts don't flood.
+      const occurredAt = new Date(
+        Math.min(bookDate.getTime(), now.getTime() - 26 * 60 * 60 * 1000),
+      );
+
+      out.push({
+        provider: 'canadian_county_ok_bookings',
+        externalId: `ccso_${bookingId}`,
+        title: `County Booking: ${charges[0].slice(0, 72)}`,
+        description: charges.join(' • '),
+        address: `${cityRaw}, OK ${zip}`.trim(),
+        placeName: `Canadian County Booking (${cityRaw}, OKC Metro)`,
+        placeType: 'county_booking',
+        latitude: anchor.lat + dLat,
+        longitude: anchor.lng + dLng,
+        cityName: 'Oklahoma City',
+        citySlug: 'oklahoma_city',
+        stateCode: 'OK',
+        occurredAt,
+        sourceAgency: "Canadian County Sheriff's Office (OKC Metro • ccsheriff.net)",
+        booking: {
+          name: displayName,
+          bookingPhotoUrl: photoUrl,
+          charges,
+          bookingDate: bookDate,
+          sourceAgency: "Canadian County Sheriff's Office (OKC Metro • ccsheriff.net)",
+        },
+      });
+    }
+    return out;
+  }
+}

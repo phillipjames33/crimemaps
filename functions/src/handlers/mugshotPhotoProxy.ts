@@ -39,6 +39,8 @@ const EXACT_ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   'imgstore.jailbase.com',
   'www.sheriffleefl.org',
   'sheriffleefl.org',
+  'www.ccsheriff.net',
+  'ccsheriff.net',
 ]);
 
 /**

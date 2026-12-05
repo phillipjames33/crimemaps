@@ -356,7 +356,7 @@ export class JailBaseAdapter implements CrimeFeedAdapter {
       source_id: sourceId,
       page: String(page),
     });
-    return `${base}/recent?${params.toString()}`;
+    return `${base}/recent/?${params.toString()}`;
   }
 
   buildHeaders(): Record<string, string> {

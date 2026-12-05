@@ -21,6 +21,8 @@ import {
 import { FbiWantedAdapter, FbiWantedConfig } from './fbiWantedAdapter';
 import { JailBaseAdapter, JailBaseFeedConfig } from './jailBaseAdapter';
 import {
+  CanadianCountyOkBookingAdapter,
+  CanadianCountyOkBookingsConfig,
   LeeCountyBookingsConfig,
   LeeCountyFlBookingAdapter,
   OklahomaAgMostWantedAdapter,
@@ -599,6 +601,7 @@ export type CrimeFeedSourceConfig =
   | ({ type: 'oklahoma_ag_wanted' } & OklahomaAgMostWantedConfig)
   | ({ type: 'lee_county_bookings' } & LeeCountyBookingsConfig)
   | ({ type: 'socrata_bookings' } & SocrataBookingFeedConfig)
+  | ({ type: 'canadian_county_ok_bookings' } & CanadianCountyOkBookingsConfig)
   | ({ type: 'jailbase' } & JailBaseFeedConfig);
 
 export interface CrimeFeedSecrets {
@@ -627,6 +630,7 @@ const SUPPORTED_SOURCE_TYPES = new Set([
   'oklahoma_ag_wanted',
   'lee_county_bookings',
   'socrata_bookings',
+  'canadian_county_ok_bookings',
   'jailbase',
 ]);
 
@@ -691,6 +695,9 @@ export function createCrimeFeedAdapters(options: CrimeFeedFactoryOptions): Crime
         adapters.push(
           new SocrataBookingAdapter(source, options.secrets.socrataAppToken, fetcher, options.clock),
         );
+        break;
+      case 'canadian_county_ok_bookings':
+        adapters.push(new CanadianCountyOkBookingAdapter(source, fetcher, options.clock));
         break;
       case 'jailbase': {
         const key = options.secrets.jailBaseApiKey;
