@@ -63,7 +63,7 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
 
 - **Neutral Documentary Content:** The **Hip-Hop Memorials** directory and map portrait pins present 16 publicly documented U.S. cultural history locations using neutral journalistic summaries, verified public intersections/addresses, non-graphic Google Street View landmark views, and public police/court/press citations.
 - **Commercial-Safe Free-Licensed Photos & Visible Attribution:** All 16 bundled images in `assets/memorials/` are verified Public Domain, CC BY, CC BY-SA, or Wikimedia Attribution photographs (zero copyrighted press agency photos, zero Wikipedia non-free fair use, zero Non-Commercial `NC` licenses). Every card displays visible creator and license attribution on-screen and inside the tap-to-view portrait dialog, backed by the full source registry in [assets/memorials/ATTRIBUTION.md](../assets/memorials/ATTRIBUTION.md).
-- **Official Open-Data Arrest, Booking & Warrant Sources:** Public crime, booking, and warrant entries come strictly from 21 official municipal, county, state, federal, and international public open-data feeds (including FBI Wanted API, Oklahoma Attorney General Most Wanted, Oklahoma City PD, Lee/Fulton/King/Miami-Dade County bookings, Chicago/SF/Dallas/Detroit/Memphis/Charlotte/Nashville/Las Vegas/Columbus/Kansas City/Baton Rouge/Gainesville PD open data, INTERPOL Red Notices, and OpenStreetMap) — never commercial mugshot aggregator scraping.
+- **Official Open-Data Arrest, Booking & Warrant Sources:** Public crime, booking, and warrant entries come strictly from 23 official municipal, county, state, federal, and international public open-data feeds (including Canadian County Sheriff's Office OKC Metro, Oklahoma Attorney General Most Wanted, Oklahoma City PD, FBI Wanted API, Lee/Fulton/King/Miami-Dade County bookings, Chicago/SF/Dallas/Detroit/Memphis/Charlotte/Nashville/Las Vegas/Columbus/Kansas City/Baton Rouge/Gainesville PD open data, INTERPOL Red Notices, JailBase U.S. County Jail API, and OpenStreetMap) — never commercial mugshot aggregator scraping.
 
 ---
 
@@ -73,7 +73,7 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
   1. The Google Play Store **Default store listing → Full description**.
   2. The in-app upper-left **`☰` Navigation Drawer** footer and interactive **"Data Sources & Disclaimer"** dialog (`ComplianceConstants.nonGovernmentDisclaimer` + `ComplianceConstants.officialDataSources`).
   3. The live public web portal (`https://crimemaps-515702.web.app/`).
-- **Direct Official Source URLs Listed Across Store, App & Web (21 Portals):**
+- **Direct Official Source URLs Listed Across Store, App & Web (23 Portals):**
   - Chicago PD Open Data: `https://data.cityofchicago.org/`
   - San Francisco PD Open Data: `https://data.sfgov.org/`
   - Dallas PD Open Data: `https://www.dallasopendata.com/`
@@ -83,6 +83,7 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
   - FBI Wanted Public API: `https://www.fbi.gov/wanted`
   - Oklahoma Attorney General Most Wanted: `https://oklahoma.gov/oag/news/okmostwanted.html`
   - Oklahoma City PD Open Data: `https://data.okc.gov/`
+  - Canadian County Sheriff's Office (OKC Metro): `https://www.ccsheriff.net/inmate-search`
   - Lee County Sheriff's Office (FL) Public Bookings: `https://www.sheriffleefl.org/booking-search/`
   - Fulton County Sheriff's Office Jail Roster: `https://sharefulton.fultoncountyga.gov/`
   - King County Adult Jail Bookings: `https://data.kingcounty.gov/`

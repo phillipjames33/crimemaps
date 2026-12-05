@@ -49,6 +49,7 @@ Crime Maps aggregates public records strictly from official open-data portals:
 • FBI Wanted: https://www.fbi.gov/wanted
 • Oklahoma AG Most Wanted: https://oklahoma.gov/oag/news/okmostwanted.html
 • Oklahoma City PD: https://data.okc.gov/
+• Canadian County Sheriff (OKC Metro): https://www.ccsheriff.net/inmate-search
 • Lee County Sheriff (FL): https://www.sheriffleefl.org/booking-search/
 • Fulton County Jail (GA): https://sharefulton.fultoncountyga.gov/
 • King County Jail (WA): https://data.kingcounty.gov/
@@ -60,6 +61,7 @@ Crime Maps aggregates public records strictly from official open-data portals:
 • Baton Rouge PD: https://data.brla.gov/
 • Gainesville PD: https://data.cityofgainesville.org/
 • INTERPOL Red Notices: https://www.interpol.int/How-we-work/Notices/Red-Notices/View-Red-Notices
+• JailBase County Jail API: https://www.jailbase.com/api/
 • OpenStreetMap Civic Data: https://www.openstreetmap.org/
 
 CIVIC CAMERA TRANSPARENCY & PRIVACY AWARENESS
@@ -82,7 +84,7 @@ CRIME MAPS PRO (OPTIONAL SUBSCRIPTION)
 Crime Maps launch highlights:
 • Closest-city dark car-nav safety map covering Oklahoma City + 35 major U.S. cities
 • Turn-by-turn Google navigation with live maneuver HUD, ETA & 1-tap Google Maps handoff
-• 21 official public crime, booking & warrant portals (FBI Wanted, OK AG Most Wanted, OCPD & more)
+• 23 official public crime, booking & warrant portals (Canadian County OKC Metro, OK AG, OCPD, FBI Wanted & more)
 • Coast-to-Coast Hip-Hop Memorials with 16 documented landmarks & open-licensed portraits
 • Civic Camera Transparency layer with 100% on-device spatial caching
 • Indie Stream/Podcast (All | Music | Podcasts) & Creator Portal audio/podcast uploads
