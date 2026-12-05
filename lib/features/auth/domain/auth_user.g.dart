@@ -10,6 +10,7 @@ _AppUser _$AppUserFromJson(Map<String, dynamic> json) => _AppUser(
   uid: json['uid'] as String,
   email: json['email'] as String,
   displayName: json['displayName'] as String,
+  phoneNumber: json['phoneNumber'] as String?,
   isArtist: json['isArtist'] as bool? ?? false,
   isPro: json['isPro'] as bool? ?? false,
   provider:
@@ -24,6 +25,7 @@ Map<String, dynamic> _$AppUserToJson(_AppUser instance) => <String, dynamic>{
   'uid': instance.uid,
   'email': instance.email,
   'displayName': instance.displayName,
+  'phoneNumber': instance.phoneNumber,
   'isArtist': instance.isArtist,
   'isPro': instance.isPro,
   'provider': _$AuthProviderTypeEnumMap[instance.provider]!,

@@ -271,7 +271,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   }
 
   Future<void> _openSignInFlow() async {
-    await showAuthSheet(context);
+    await showAuthSheet(context, requirePublisherContact: true);
     if (!mounted) return;
     final AppUser? signedInUser = ref.read(authControllerProvider).user;
     if (signedInUser != null) {
@@ -288,18 +288,28 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   Future<void> _submitUpload(CreatorPortalState portalState) async {
     if (!_canUpload) return;
 
-    // Live Firebase Auth Gate: open AuthSheet cleanly if signed out instead
-    // of throwing `permission-denied` from Storage / Firestore rules.
+    // Publish Auth & Contact Gate: require both email and phone number when
+    // signing in to publish in live mode, or whenever a signed-in publisher
+    // is missing their email or phone number.
     final AppUser? currentUser = ref.read(authControllerProvider).user;
-    if (portalState.isLiveFirebaseMode && currentUser == null) {
+    final bool needsLiveSignIn =
+        portalState.isLiveFirebaseMode && currentUser == null;
+    final bool missingContactOnSignedInUser =
+        currentUser != null && !currentUser.hasPublisherContact;
+
+    if (needsLiveSignIn || missingContactOnSignedInUser) {
       await _openSignInFlow();
       if (!mounted) return;
-      if (ref.read(authControllerProvider).user == null) {
+      final AppUser? updatedUser = ref.read(authControllerProvider).user;
+      final bool stillBlocked =
+          (portalState.isLiveFirebaseMode && updatedUser == null) ||
+              (updatedUser != null && !updatedUser.hasPublisherContact);
+      if (stillBlocked) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             backgroundColor: AppTheme.accentAmber,
             content: Text(
-              'Please sign in to publish your audio to Indie Stream/Podcast.',
+              'Please sign in with both your email and phone number to publish to Indie Stream/Podcast.',
               style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
             ),
           ),
@@ -508,6 +518,8 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
         data: (CreatorPortalState state) {
           final bool needsSignIn =
               state.isLiveFirebaseMode && authUser == null;
+          final bool needsPublisherContact =
+              authUser != null && !authUser.hasPublisherContact;
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Center(
@@ -519,10 +531,17 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       if (needsSignIn) ...<Widget>[
-                        _buildAuthGateCard(),
+                        _buildAuthGateCard(missingContactOnly: false),
+                        const SizedBox(height: 16),
+                      ] else if (needsPublisherContact) ...<Widget>[
+                        _buildAuthGateCard(missingContactOnly: true),
                         const SizedBox(height: 16),
                       ],
-                      _buildUploadCard(state, needsSignIn: needsSignIn),
+                      _buildUploadCard(
+                        state,
+                        needsSignIn: needsSignIn,
+                        needsPublisherContact: needsPublisherContact,
+                      ),
                       const SizedBox(height: 24),
                       _buildPublishedTracksHeader(
                         state.publishedTracks.length,
@@ -541,26 +560,30 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     );
   }
 
-  Widget _buildAuthGateCard() {
+  Widget _buildAuthGateCard({required bool missingContactOnly}) {
+    final Color accentColor =
+        missingContactOnly ? AppTheme.accentAmber : AppTheme.accentCyan;
     return Container(
       key: const Key('creator_auth_gate_card'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: <Color>[
-            AppTheme.accentCyan.withValues(alpha: 0.14),
+            accentColor.withValues(alpha: 0.14),
             AppTheme.surfaceDark,
           ],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.accentCyan.withValues(alpha: 0.55)),
+        border: Border.all(color: accentColor.withValues(alpha: 0.55)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Icon(
-            Icons.lock_person_rounded,
-            color: AppTheme.accentCyan,
+          Icon(
+            missingContactOnly
+                ? Icons.contact_phone_outlined
+                : Icons.lock_person_rounded,
+            color: accentColor,
             size: 26,
           ),
           const SizedBox(width: 12),
@@ -568,19 +591,28 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text(
-                  'Sign In Required for Live Uploads',
-                  style: TextStyle(
+                Text(
+                  missingContactOnly
+                      ? 'Email & phone number required to publish'
+                      : 'Sign in with your email and phone number to publish',
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Authenticate with Email or Google so your 100% Indie rights '
-                  'warranty and uploaded audio link directly to your creator account.',
-                  style: TextStyle(
+                Text(
+                  missingContactOnly
+                      ? 'Add your phone number and confirm your email address '
+                          'before publishing to Indie Stream/Podcast. Your phone '
+                          'number is stored privately on your account and never '
+                          'shown publicly.'
+                      : 'Authenticate with your email and phone number so your '
+                          '100% Indie rights warranty and uploaded audio link '
+                          'directly to your creator account. Your phone number '
+                          'stays private and is never shown on public tracks.',
+                  style: const TextStyle(
                     fontSize: 12,
                     color: AppTheme.textSecondary,
                     height: 1.35,
@@ -588,10 +620,21 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                 ),
                 const SizedBox(height: 10),
                 ElevatedButton.icon(
-                  key: const Key('creator_sign_in_button'),
+                  key: missingContactOnly
+                      ? const Key('creator_add_phone_button')
+                      : const Key('creator_sign_in_button'),
                   onPressed: () => unawaited(_openSignInFlow()),
-                  icon: const Icon(Icons.login_rounded, size: 16),
-                  label: const Text('Sign In to Publish'),
+                  icon: Icon(
+                    missingContactOnly
+                        ? Icons.phone_outlined
+                        : Icons.login_rounded,
+                    size: 16,
+                  ),
+                  label: Text(
+                    missingContactOnly
+                        ? 'Add Phone Number to Publish'
+                        : 'Sign In to Publish',
+                  ),
                 ),
               ],
             ),
@@ -604,6 +647,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   Widget _buildUploadCard(
     CreatorPortalState state, {
     required bool needsSignIn,
+    required bool needsPublisherContact,
   }) {
     final DateFormat formatter = DateFormat('yyyy-MM-dd HH:mm');
     final String formattedDate = formatter.format(DateTime.now().toUtc());
@@ -1125,13 +1169,21 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                           color: Color(0xFF06131F),
                         ),
                       )
-                    : Icon(needsSignIn ? Icons.login_rounded : Icons.publish),
+                    : Icon(
+                        needsSignIn
+                            ? Icons.login_rounded
+                            : needsPublisherContact
+                                ? Icons.contact_phone_outlined
+                                : Icons.publish,
+                      ),
                 label: Text(
                   state.isUploading
                       ? 'Uploading $progressPct%...'
                       : needsSignIn
                           ? 'Sign In & Publish to Indie Stream/Podcast'
-                          : 'Certify Rights & Publish to Indie Stream/Podcast',
+                          : needsPublisherContact
+                              ? 'Add Phone Number & Publish'
+                              : 'Certify Rights & Publish to Indie Stream/Podcast',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 onPressed: (_canUpload && !state.isUploading)

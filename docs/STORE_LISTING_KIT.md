@@ -111,7 +111,7 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 
 | Data Category | Collected? | Shared with 3rd Parties? | Optional / Guest Supported? | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **Email Address & User ID** | Yes (if signed in) | No (Firebase Auth processor only) | Yes — full map & free removal work as guest | Account management, Pro sync, Creator upload attribution |
+| **Email Address, Phone Number & User ID** | Yes (if signed in; email & phone required to publish) | No (Firebase Auth & private `users/{uid}` only) | Yes — full map & free removal work as guest | Account management, creator/publisher contact verification, Pro sync |
 | **Approximate / Precise Location** | Processed on-device; coarse geohash query sent to Firestore | No | Yes — 35 city presets work without GPS | Closest-city centering, turn-by-turn navigation, nearby public incidents, local Indie Stream/Podcast, on-device civic camera proximity alerts |
 | **Purchase History** | Yes (via RevenueCat) | No (Apple/Google/RevenueCat processors) | Optional | Unlock Crime Maps Pro & Creator Boosts |
 | **User Content (Audio / Submissions)** | Only if uploaded by user | No | Optional | Indie Stream/Podcast audio/podcast streaming & moderated historical notes |

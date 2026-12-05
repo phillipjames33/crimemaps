@@ -22,6 +22,7 @@ class AuthUiState {
   final String? infoMessage;
 
   bool get isAuthenticated => user != null;
+  bool get hasPublisherContact => user?.hasPublisherContact ?? false;
 
   AuthUiState copyWith({
     AppUser? user,
@@ -70,12 +71,16 @@ class AuthController extends _$AuthController {
   Future<bool> signInWithEmail({
     required String email,
     required String password,
+    String? phoneNumber,
+    bool requirePhoneNumber = false,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true, clearInfo: true);
     try {
       final user = await _repository.signInWithEmail(
         email: email,
         password: password,
+        phoneNumber: phoneNumber,
+        requirePhoneNumber: requirePhoneNumber,
       );
       if (!_disposed) {
         state = state.copyWith(user: user, isLoading: false);
@@ -94,6 +99,8 @@ class AuthController extends _$AuthController {
     required String password,
     required String displayName,
     bool isArtist = false,
+    String? phoneNumber,
+    bool requirePhoneNumber = false,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true, clearInfo: true);
     try {
@@ -102,6 +109,8 @@ class AuthController extends _$AuthController {
         password: password,
         displayName: displayName,
         isArtist: isArtist,
+        phoneNumber: phoneNumber,
+        requirePhoneNumber: requirePhoneNumber,
       );
       if (!_disposed) {
         state = state.copyWith(user: user, isLoading: false);
@@ -121,6 +130,32 @@ class AuthController extends _$AuthController {
       final user = await _repository.signInWithProvider(provider);
       if (!_disposed) {
         state = state.copyWith(user: user, isLoading: false);
+      }
+      return true;
+    } catch (e) {
+      if (!_disposed) {
+        state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      }
+      return false;
+    }
+  }
+
+  Future<bool> updatePublisherContact({
+    required String email,
+    required String phoneNumber,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true, clearInfo: true);
+    try {
+      final user = await _repository.updatePublisherContact(
+        email: email,
+        phoneNumber: phoneNumber,
+      );
+      if (!_disposed) {
+        state = state.copyWith(
+          user: user,
+          isLoading: false,
+          infoMessage: 'Publisher contact saved.',
+        );
       }
       return true;
     } catch (e) {

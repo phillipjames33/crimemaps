@@ -12,6 +12,8 @@ abstract class AuthRepository {
   Future<AppUser> signInWithEmail({
     required String email,
     required String password,
+    String? phoneNumber,
+    bool requirePhoneNumber = false,
   });
 
   Future<AppUser> signUpWithEmail({
@@ -19,9 +21,18 @@ abstract class AuthRepository {
     required String password,
     required String displayName,
     bool isArtist = false,
+    String? phoneNumber,
+    bool requirePhoneNumber = false,
   });
 
   Future<AppUser> signInWithProvider(AuthProviderType provider);
+
+  /// Updates the signed-in user's private publisher contact details
+  /// (`email` and `phoneNumber`) stored on `users/{uid}`.
+  Future<AppUser> updatePublisherContact({
+    required String email,
+    required String phoneNumber,
+  });
 
   Future<void> sendPasswordReset(String email);
 

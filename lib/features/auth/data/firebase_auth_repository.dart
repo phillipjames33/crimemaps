@@ -28,18 +28,73 @@ class FirebaseAuthRepository implements AuthRepository {
     if (_useLiveFirebase) {
       _firebaseSub = fb.FirebaseAuth.instance.authStateChanges().listen(
         (fb.User? user) {
-          _currentUser = user == null ? null : _mapFirebaseUser(user);
-          if (!_controller.isClosed) {
-            _controller.add(_currentUser);
+          if (user == null) {
+            _emitUser(null);
+            return;
           }
+          final mapped = _mapFirebaseUser(
+            user,
+            existingPhone: _currentUser?.uid == user.uid
+                ? _currentUser?.phoneNumber
+                : null,
+          );
+          _emitUser(mapped);
+          unawaited(_hydratePhoneFromFirestore(mapped));
         },
       );
       final existing = fb.FirebaseAuth.instance.currentUser;
-      _currentUser = existing == null ? null : _mapFirebaseUser(existing);
+      if (existing != null) {
+        final mapped = _mapFirebaseUser(existing);
+        _currentUser = mapped;
+        unawaited(_hydratePhoneFromFirestore(mapped));
+      }
     }
   }
 
   static const Uuid _uuid = Uuid();
+
+  /// Strips formatting characters and validates a 10–15 digit phone number,
+  /// returning a normalized E.164-style string (e.g. `+14055550199`).
+  ///
+  /// Throws [AuthFailureException] when invalid or when [required] is true and
+  /// [rawPhone] is blank.
+  static String? normalizePhoneNumber(
+    String? rawPhone, {
+    bool required = false,
+  }) {
+    final String trimmed = rawPhone?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      if (required) {
+        throw const AuthFailureException(
+          'Enter a valid phone number (at least 10 digits).',
+        );
+      }
+      return null;
+    }
+    if (!RegExp(r'^[+\d\s\-\(\)\.]+$').hasMatch(trimmed)) {
+      throw const AuthFailureException(
+        'Enter a valid phone number (at least 10 digits).',
+      );
+    }
+    final String digits = trimmed.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 10 || digits.length > 15) {
+      throw const AuthFailureException(
+        'Enter a valid phone number (at least 10 digits).',
+      );
+    }
+    if (digits.length == 10) {
+      return '+1$digits';
+    }
+    return '+$digits';
+  }
+
+  static String _validateEmail(String email) {
+    final String trimmed = email.trim().toLowerCase();
+    if (!trimmed.contains('@') || trimmed.length < 5) {
+      throw const AuthFailureException('Enter a valid email address.');
+    }
+    return trimmed;
+  }
 
   final StreamController<AppUser?> _controller =
       StreamController<AppUser?>.broadcast();
@@ -67,16 +122,19 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<AppUser> signInWithEmail({
     required String email,
     required String password,
+    String? phoneNumber,
+    bool requirePhoneNumber = false,
   }) async {
-    final trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail.contains('@') || trimmedEmail.length < 5) {
-      throw const AuthFailureException('Enter a valid email address.');
-    }
+    final trimmedEmail = _validateEmail(email);
     if (password.length < 6) {
       throw const AuthFailureException(
         'Password must be at least 6 characters.',
       );
     }
+    final String? normalizedPhone = normalizePhoneNumber(
+      phoneNumber,
+      required: requirePhoneNumber,
+    );
 
     if (_useLiveFirebase) {
       try {
@@ -88,7 +146,13 @@ class FirebaseAuthRepository implements AuthRepository {
         if (fbUser == null) {
           throw const AuthFailureException('Sign-in returned no user profile.');
         }
-        final mapped = _mapFirebaseUser(fbUser);
+        AppUser mapped = _mapFirebaseUser(
+          fbUser,
+          overridePhone: normalizedPhone,
+        );
+        if (mapped.phoneNumber == null) {
+          mapped = await _hydratePhoneFromFirestore(mapped);
+        }
         await _syncUserDocument(mapped);
         _emitUser(mapped);
         return mapped;
@@ -102,6 +166,7 @@ class FirebaseAuthRepository implements AuthRepository {
       uid: 'usr-${_uuid.v4().substring(0, 8)}',
       email: trimmedEmail,
       displayName: _titleCase(fallbackName),
+      phoneNumber: normalizedPhone,
       provider: AuthProviderType.email,
       createdAt: DateTime.now().toUtc(),
     );
@@ -115,20 +180,23 @@ class FirebaseAuthRepository implements AuthRepository {
     required String password,
     required String displayName,
     bool isArtist = false,
+    String? phoneNumber,
+    bool requirePhoneNumber = false,
   }) async {
-    final trimmedEmail = email.trim().toLowerCase();
     final trimmedName = displayName.trim();
     if (trimmedName.length < 2) {
       throw const AuthFailureException('Enter your display name.');
     }
-    if (!trimmedEmail.contains('@') || trimmedEmail.length < 5) {
-      throw const AuthFailureException('Enter a valid email address.');
-    }
+    final trimmedEmail = _validateEmail(email);
     if (password.length < 6) {
       throw const AuthFailureException(
         'Password must be at least 6 characters.',
       );
     }
+    final String? normalizedPhone = normalizePhoneNumber(
+      phoneNumber,
+      required: requirePhoneNumber,
+    );
 
     if (_useLiveFirebase) {
       try {
@@ -146,6 +214,7 @@ class FirebaseAuthRepository implements AuthRepository {
           uid: fbUser.uid,
           email: trimmedEmail,
           displayName: trimmedName,
+          phoneNumber: normalizedPhone,
           isArtist: isArtist,
           provider: AuthProviderType.email,
           createdAt: DateTime.now().toUtc(),
@@ -162,6 +231,7 @@ class FirebaseAuthRepository implements AuthRepository {
       uid: 'usr-${_uuid.v4().substring(0, 8)}',
       email: trimmedEmail,
       displayName: trimmedName,
+      phoneNumber: normalizedPhone,
       isArtist: isArtist,
       provider: AuthProviderType.email,
       createdAt: DateTime.now().toUtc(),
@@ -186,7 +256,8 @@ class FirebaseAuthRepository implements AuthRepository {
         if (fbUser == null) {
           throw const AuthFailureException('Provider sign-in cancelled.');
         }
-        final mapped = _mapFirebaseUser(fbUser, overrideProvider: provider);
+        AppUser mapped = _mapFirebaseUser(fbUser, overrideProvider: provider);
+        mapped = await _hydratePhoneFromFirestore(mapped);
         await _syncUserDocument(mapped);
         _emitUser(mapped);
         return mapped;
@@ -206,6 +277,52 @@ class FirebaseAuthRepository implements AuthRepository {
     );
     _emitUser(demoUser);
     return demoUser;
+  }
+
+  @override
+  Future<AppUser> updatePublisherContact({
+    required String email,
+    required String phoneNumber,
+  }) async {
+    final AppUser? existing = _currentUser;
+    if (existing == null) {
+      throw const AuthFailureException(
+        'Please sign in before saving publisher contact details.',
+      );
+    }
+    final String trimmedEmail = _validateEmail(email);
+    final String normalizedPhone = normalizePhoneNumber(
+      phoneNumber,
+      required: true,
+    )!;
+
+    final AppUser updated = existing.copyWith(
+      email: trimmedEmail,
+      phoneNumber: normalizedPhone,
+    );
+
+    if (_useLiveFirebase) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(updated.uid)
+            .set(
+          <String, dynamic>{
+            'email': updated.email,
+            'phoneNumber': updated.phoneNumber,
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+      } on FirebaseException catch (e) {
+        throw AuthFailureException(
+          e.message ?? 'Could not save publisher contact details.',
+        );
+      }
+    }
+
+    _emitUser(updated);
+    return updated;
   }
 
   @override
@@ -271,29 +388,79 @@ class FirebaseAuthRepository implements AuthRepository {
   AppUser _mapFirebaseUser(
     fb.User user, {
     AuthProviderType? overrideProvider,
+    String? overridePhone,
+    String? existingPhone,
   }) {
+    final String? firebasePhone =
+        (user.phoneNumber != null && user.phoneNumber!.trim().isNotEmpty)
+            ? user.phoneNumber!.trim()
+            : null;
+    final String? resolvedPhone =
+        overridePhone ?? firebasePhone ?? existingPhone;
     return AppUser(
       uid: user.uid,
       email: user.email ?? '',
       displayName: (user.displayName != null && user.displayName!.isNotEmpty)
           ? user.displayName!
           : (user.email?.split('@').first ?? 'Crime Maps User'),
+      phoneNumber: resolvedPhone,
       provider: overrideProvider ?? AuthProviderType.email,
       createdAt: user.metadata.creationTime?.toUtc(),
     );
   }
 
+  Future<AppUser> _hydratePhoneFromFirestore(AppUser user) async {
+    if (!_useLiveFirebase) return user;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+      final Map<String, dynamic>? data = doc.data();
+      if (data == null) return user;
+
+      AppUser hydrated = user;
+      final String? storedPhone = (data['phoneNumber'] as String?)?.trim();
+      if (storedPhone != null &&
+          storedPhone.isNotEmpty &&
+          (hydrated.phoneNumber == null ||
+              hydrated.phoneNumber!.trim().isEmpty)) {
+        hydrated = hydrated.copyWith(phoneNumber: storedPhone);
+      }
+      final String? storedEmail = (data['email'] as String?)?.trim();
+      if (storedEmail != null &&
+          storedEmail.isNotEmpty &&
+          hydrated.email.trim().isEmpty) {
+        hydrated = hydrated.copyWith(email: storedEmail);
+      }
+      if (data['isArtist'] == true && !hydrated.isArtist) {
+        hydrated = hydrated.copyWith(isArtist: true);
+      }
+      if (hydrated != user && _currentUser?.uid == user.uid) {
+        _emitUser(hydrated);
+      }
+      return hydrated;
+    } catch (_) {
+      return user;
+    }
+  }
+
   Future<void> _syncUserDocument(AppUser user) async {
     try {
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).set(
-        <String, dynamic>{
-          'displayName': user.displayName,
-          'email': user.email,
-          'isArtist': user.isArtist,
-          'updatedAt': FieldValue.serverTimestamp(),
-        },
-        SetOptions(merge: true),
-      );
+      final Map<String, dynamic> payload = <String, dynamic>{
+        'displayName': user.displayName,
+        'email': user.email,
+        'isArtist': user.isArtist,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      final String? phone = user.phoneNumber?.trim();
+      if (phone != null && phone.isNotEmpty) {
+        payload['phoneNumber'] = phone;
+      }
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .set(payload, SetOptions(merge: true));
     } catch (_) {
       // Non-fatal if Firestore offline.
     }

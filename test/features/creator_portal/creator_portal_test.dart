@@ -2,6 +2,9 @@ import 'dart:typed_data';
 
 import 'package:crime_maps/core/config/compliance_constants.dart';
 import 'package:crime_maps/core/theme/app_theme.dart';
+import 'package:crime_maps/features/auth/domain/auth_user.dart';
+import 'package:crime_maps/features/auth/presentation/auth_controller.dart';
+import 'package:crime_maps/features/auth/presentation/auth_sheet.dart';
 import 'package:crime_maps/features/creator_portal/data/creator_upload_repository.dart';
 import 'package:crime_maps/features/creator_portal/domain/track_upload_request.dart';
 import 'package:crime_maps/features/creator_portal/presentation/creator_portal_screen.dart';
@@ -252,9 +255,205 @@ void main() {
 
       expect(find.byKey(const Key('creator_auth_gate_card')), findsOneWidget);
       expect(find.byKey(const Key('creator_sign_in_button')), findsOneWidget);
+      expect(
+        find.text('Sign in with your email and phone number to publish'),
+        findsOneWidget,
+      );
       expect(find.text('Sign In to Publish'), findsOneWidget);
       expect(find.text('Indie Stream/Podcast Distribution'), findsOneWidget);
+
+      // Tapping Sign In to Publish opens AuthSheet requiring email & phone.
+      await tester.tap(find.byKey(const Key('creator_sign_in_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AuthSheet), findsOneWidget);
+      expect(find.byKey(const Key('auth_phone_field')), findsOneWidget);
+      expect(
+        find.text('Phone Number (Required to Publish)'),
+        findsOneWidget,
+      );
     });
+
+    testWidgets(
+      'already signed-in user missing phone number sees publisher contact gate, saves phone, and unlocks publishing',
+      (WidgetTester tester) async {
+        final ProviderContainer container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        // Sign in without a phone number (e.g. Google/Email without phone).
+        await container
+            .read(authControllerProvider.notifier)
+            .signInWithProvider(AuthProviderType.google);
+        expect(container.read(authControllerProvider).user?.phoneNumber, isNull);
+
+        IndieTrack? publishedTrack;
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: CreatorPortalScreen(
+                onTrackPublished: (IndieTrack track) {
+                  publishedTrack = track;
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Auth Gate banner for missing phone number must appear.
+        expect(find.byKey(const Key('creator_auth_gate_card')), findsOneWidget);
+        expect(
+          find.text('Email & phone number required to publish'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('creator_add_phone_button')), findsOneWidget);
+        expect(find.text('Add Phone Number to Publish'), findsOneWidget);
+
+        // Tap Add Phone Number to Publish -> opens AuthSheet with publisher contact form.
+        await tester.tap(find.byKey(const Key('creator_add_phone_button')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Publisher Contact Required (Email & Phone)'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('auth_phone_field')), findsOneWidget);
+        expect(find.byKey(const Key('auth_save_contact_button')), findsOneWidget);
+
+        // Enter valid phone number and save.
+        await tester.enterText(
+          find.byKey(const Key('auth_phone_field')),
+          '(405) 555-0199',
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('auth_save_contact_button')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('auth_save_contact_button')));
+        await tester.pumpAndSettle();
+
+        // Sheet dismissed, phone saved, and auth gate banner is now gone!
+        expect(find.byType(AuthSheet), findsNothing);
+        expect(
+          container.read(authControllerProvider).user?.phoneNumber,
+          equals('+14055550199'),
+        );
+        expect(find.byKey(const Key('creator_auth_gate_card')), findsNothing);
+
+        // Complete upload form and publish cleanly.
+        await tester.tap(find.byKey(const Key('creator_demo_audio_button')));
+        await tester.pumpAndSettle();
+
+        final Finder checkboxFinder =
+            find.byKey(const Key('creator_warranty_checkbox'));
+        await tester.ensureVisible(checkboxFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(checkboxFinder);
+        await tester.pumpAndSettle();
+
+        final Finder signatureField =
+            find.byKey(const Key('creator_signature_field'));
+        await tester.ensureVisible(signatureField);
+        await tester.pumpAndSettle();
+        await tester.enterText(signatureField, 'Marcus Vance');
+        await tester.pumpAndSettle();
+
+        final Finder uploadButton =
+            find.byKey(const Key('creator_upload_submit_button'));
+        await tester.ensureVisible(uploadButton);
+        await tester.pumpAndSettle();
+        await tester.tap(uploadButton);
+        await tester.pumpAndSettle();
+
+        expect(publishedTrack, isNotNull);
+        expect(publishedTrack!.rightsWarranty.owns100Percent, isTrue);
+      },
+    );
+
+    testWidgets(
+      'tapping upload while signed in without phone opens AuthSheet instead of uploading until phone is saved',
+      (WidgetTester tester) async {
+        final ProviderContainer container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        await container
+            .read(authControllerProvider.notifier)
+            .signInWithProvider(AuthProviderType.apple);
+
+        IndieTrack? publishedTrack;
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: CreatorPortalScreen(
+                onTrackPublished: (IndieTrack track) {
+                  publishedTrack = track;
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Fill out audio, warranty, and signature.
+        await tester.tap(find.byKey(const Key('creator_demo_audio_button')));
+        await tester.pumpAndSettle();
+
+        final Finder checkboxFinder =
+            find.byKey(const Key('creator_warranty_checkbox'));
+        await tester.ensureVisible(checkboxFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(checkboxFinder);
+        await tester.pumpAndSettle();
+
+        final Finder signatureField =
+            find.byKey(const Key('creator_signature_field'));
+        await tester.ensureVisible(signatureField);
+        await tester.pumpAndSettle();
+        await tester.enterText(signatureField, 'Jordan Blake');
+        await tester.pumpAndSettle();
+
+        // Tap Upload -> should open AuthSheet for Publisher Contact, NOT upload yet.
+        final Finder uploadButton =
+            find.byKey(const Key('creator_upload_submit_button'));
+        await tester.ensureVisible(uploadButton);
+        await tester.pumpAndSettle();
+        await tester.tap(uploadButton);
+        await tester.pumpAndSettle();
+
+        expect(publishedTrack, isNull);
+        expect(find.byType(AuthSheet), findsOneWidget);
+        expect(
+          find.text('Publisher Contact Required (Email & Phone)'),
+          findsOneWidget,
+        );
+
+        // Save valid phone number -> sheet dismisses and upload completes!
+        await tester.enterText(
+          find.byKey(const Key('auth_phone_field')),
+          '405-555-0199',
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('auth_save_contact_button')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('auth_save_contact_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AuthSheet), findsNothing);
+        expect(
+          container.read(authControllerProvider).user?.phoneNumber,
+          equals('+14055550199'),
+        );
+        expect(publishedTrack, isNotNull);
+        expect(publishedTrack!.rightsWarranty.signedName, equals('Jordan Blake'));
+      },
+    );
     testWidgets('enforces 100% warranty checkbox and signature before enabling upload', (WidgetTester tester) async {
       IndieTrack? publishedTrack;
 
