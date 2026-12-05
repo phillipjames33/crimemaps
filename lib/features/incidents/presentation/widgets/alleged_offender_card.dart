@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/config/app_env.dart';
 import '../../../../core/config/compliance_constants.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/incident_model.dart';
@@ -311,6 +312,9 @@ class _BookingPhotoAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasUrl = photoUrl != null && photoUrl!.trim().isNotEmpty;
+    final resolvedUrl = hasUrl
+        ? AppEnv.resolveMugshotImageUrl(photoUrl!, forceProxy: true)
+        : '';
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Container(
@@ -320,7 +324,7 @@ class _BookingPhotoAvatar extends StatelessWidget {
         child: hasUrl
             ? (kIsWeb
                 ? Image.network(
-                    photoUrl!,
+                    resolvedUrl,
                     fit: BoxFit.cover,
                     loadingBuilder: (
                       BuildContext context,
@@ -344,7 +348,10 @@ class _BookingPhotoAvatar extends StatelessWidget {
                         const _FallbackBookingAvatar(),
                   )
                 : CachedNetworkImage(
-                    imageUrl: photoUrl!,
+                    imageUrl: resolvedUrl,
+                    httpHeaders: const <String, String>{
+                      'User-Agent': 'CrimeMapsCivicSafety/1.0',
+                    },
                     fit: BoxFit.cover,
                     placeholder: (BuildContext context, String url) =>
                         const Center(

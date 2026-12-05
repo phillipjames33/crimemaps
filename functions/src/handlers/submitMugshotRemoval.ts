@@ -169,6 +169,7 @@ export async function runSubmitMugshotRemoval(
       const redactedOffender = redactOffender(existingOffender, requestId, now);
       tx.update(incidentRef, {
         allegedOffender: redactedOffender,
+        hasMugshot: false,
       });
     }
 

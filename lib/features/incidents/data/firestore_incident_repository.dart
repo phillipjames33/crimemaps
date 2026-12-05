@@ -171,37 +171,117 @@ class FirestoreIncidentRepository implements IncidentRepository {
               query.limit(limit),
           strictMode: true,
         );
-        final incidents = snapshots
+        final baseIncidents = snapshots
             .map(_incidentFromSnapshot)
             .whereType<Incident>()
-            .toList()
-          ..sort((Incident a, Incident b) => b.occurredAt.compareTo(a.occurredAt));
-        return incidents.take(limit).toList();
+            .toList();
+        final mugshots = citySlug != null && citySlug.isNotEmpty
+            ? await _fetchMugshotIncidents(
+                field: 'citySlug',
+                value: citySlug.toLowerCase(),
+                limit: 40,
+              )
+            : const <Incident>[];
+        return _mergeWithMugshots(
+          mugshots: mugshots,
+          base: baseIncidents,
+          limit: limit,
+        );
 
       case MapScope.city:
         final normalizedCity = (citySlug ?? 'atlanta').toLowerCase();
-        final querySnapshot = await _incidentsCollection
-            .where('citySlug', isEqualTo: normalizedCity)
-            .orderBy('occurredAt', descending: true)
-            .limit(limit)
-            .get();
-        return querySnapshot.docs
-            .map(_incidentFromSnapshot)
-            .whereType<Incident>()
-            .toList();
+        final results = await Future.wait<List<Incident>>(<Future<List<Incident>>>[
+          _incidentsCollection
+              .where('citySlug', isEqualTo: normalizedCity)
+              .orderBy('occurredAt', descending: true)
+              .limit(limit)
+              .get()
+              .then(
+                (QuerySnapshot<Map<String, dynamic>> snap) =>
+                    snap.docs.map(_incidentFromSnapshot).whereType<Incident>().toList(),
+              ),
+          _fetchMugshotIncidents(
+            field: 'citySlug',
+            value: normalizedCity,
+            limit: 60,
+          ),
+        ]);
+        return _mergeWithMugshots(
+          mugshots: results[1],
+          base: results[0],
+          limit: limit,
+        );
 
       case MapScope.state:
         final normalizedState = (stateCode ?? 'GA').toUpperCase();
-        final querySnapshot = await _incidentsCollection
-            .where('stateCode', isEqualTo: normalizedState)
-            .orderBy('occurredAt', descending: true)
-            .limit(limit)
-            .get();
-        return querySnapshot.docs
-            .map(_incidentFromSnapshot)
-            .whereType<Incident>()
-            .toList();
+        final results = await Future.wait<List<Incident>>(<Future<List<Incident>>>[
+          _incidentsCollection
+              .where('stateCode', isEqualTo: normalizedState)
+              .orderBy('occurredAt', descending: true)
+              .limit(limit)
+              .get()
+              .then(
+                (QuerySnapshot<Map<String, dynamic>> snap) =>
+                    snap.docs.map(_incidentFromSnapshot).whereType<Incident>().toList(),
+              ),
+          _fetchMugshotIncidents(
+            field: 'stateCode',
+            value: normalizedState,
+            limit: 80,
+          ),
+        ]);
+        return _mergeWithMugshots(
+          mugshots: results[1],
+          base: results[0],
+          limit: limit,
+        );
     }
+  }
+
+  /// Queries unredacted mugshot records for [field] == [value] so mugshot pins
+  /// are never buried behind newer non-mugshot CAD/dispatch incidents.
+  Future<List<Incident>> _fetchMugshotIncidents({
+    required String field,
+    required String value,
+    required int limit,
+  }) async {
+    try {
+      final snap = await _incidentsCollection
+          .where(field, isEqualTo: value)
+          .where('hasMugshot', isEqualTo: true)
+          .limit(limit)
+          .get();
+      return snap.docs
+          .map(_incidentFromSnapshot)
+          .whereType<Incident>()
+          .toList()
+        ..sort((Incident a, Incident b) => b.occurredAt.compareTo(a.occurredAt));
+    } catch (_) {
+      return const <Incident>[];
+    }
+  }
+
+  List<Incident> _mergeWithMugshots({
+    required List<Incident> mugshots,
+    required List<Incident> base,
+    required int limit,
+  }) {
+    final seen = <String>{};
+    final merged = <Incident>[];
+    for (final item in mugshots) {
+      if (seen.add(item.id)) {
+        merged.add(item);
+      }
+    }
+    for (final item in base) {
+      if (seen.add(item.id)) {
+        merged.add(item);
+      }
+    }
+    if (merged.length > limit + mugshots.length) {
+      return merged.take(limit + mugshots.length).toList();
+    }
+    return merged;
   }
 
   List<Incident> _fetchMockByScope({

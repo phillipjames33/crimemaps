@@ -548,19 +548,36 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       return incidents.map(_buildSingleIncidentMarker).toSet();
     }
 
-    // Zoom-bucket spatial clustering for wide state zoom levels.
+    // Always keep mugshot photo pins unclustered on top (up to 40 per viewport)
+    // so circular mugshot faces remain immediately visible even at wide zoom.
+    final result = <Marker>{};
+    final otherIncidents = <Incident>[];
+    int renderedMugshots = 0;
+    for (final incident in incidents) {
+      if (_hasMugshotPhoto(incident) && renderedMugshots < 40) {
+        result.add(_buildSingleIncidentMarker(incident));
+        renderedMugshots += 1;
+      } else {
+        otherIncidents.add(incident);
+      }
+    }
+
+    if (otherIncidents.isEmpty) {
+      return result;
+    }
+
+    // Zoom-bucket spatial clustering for non-mugshot incidents at wide zoom.
     final zoomDelta = (11.4 - _renderedZoom).clamp(0.0, 6.0);
     final gridDegrees = 0.05 * math.pow(2.0, zoomDelta * 0.85);
     final buckets = <String, List<Incident>>{};
 
-    for (final incident in incidents) {
+    for (final incident in otherIncidents) {
       final latBucket = (incident.geo.latitude / gridDegrees).floor();
       final lngBucket = (incident.geo.longitude / gridDegrees).floor();
       final key = '${latBucket}_$lngBucket';
       buckets.putIfAbsent(key, () => <Incident>[]).add(incident);
     }
 
-    final result = <Marker>{};
     for (final entry in buckets.entries) {
       final group = entry.value;
       if (group.length == 1) {

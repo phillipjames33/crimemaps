@@ -47,6 +47,7 @@ export type CrimeFeedProvider =
   | 'oklahoma_ag_wanted'
   | 'lee_county_bookings'
   | 'socrata_bookings'
+  | 'jailbase'
   | 'mock';
 
 export interface IncidentSourceRef {
@@ -70,6 +71,8 @@ export interface Incident {
   streetViewUrl: string | null;
   sourceAgency: string;
   allegedOffender: AllegedOffender | null;
+  /** True when an unredacted public booking/warrant photo URL is attached. */
+  hasMugshot?: boolean;
   /** Firestore TTL field. Set ONLY when `allegedOffender` is present. */
   expireAt: Date | null;
   source: IncidentSourceRef;

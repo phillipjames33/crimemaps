@@ -94,4 +94,5 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
   - Baton Rouge PD Open Data: `https://data.brla.gov/`
   - Gainesville PD Open Data: `https://data.cityofgainesville.org/`
   - INTERPOL Public Red Notices: `https://www.interpol.int/How-we-work/Notices/Red-Notices/View-Red-Notices`
+  - JailBase U.S. County Jail API: `https://www.jailbase.com/api/`
   - OpenStreetMap Public Civic Data: `https://www.openstreetmap.org/`

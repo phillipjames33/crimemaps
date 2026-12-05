@@ -153,4 +153,45 @@ class AppEnv {
         '&fov=85&pitch=5'
         '&key=$googleMapsApiKey';
   }
+
+  /// Returns true when [rawUrl] is an allowlisted official `.gov`, INTERPOL,
+  /// or JailBase HTTPS image URL that can be served through our CORS-safe
+  /// `mugshotPhotoProxy` Cloud Function.
+  static bool isProxyableMugshotUrl(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || uri.scheme.toLowerCase() != 'https') return false;
+    final host = uri.host.toLowerCase();
+    return host.endsWith('.gov') ||
+        host == 'ws-public.interpol.int' ||
+        host == 'www.interpol.int' ||
+        host == 'jailbase.com' ||
+        host.endsWith('.jailbase.com') ||
+        host == 'www.sheriffleefl.org' ||
+        host == 'sheriffleefl.org' ||
+        (host.startsWith('jailbase') && host.endsWith('.s3.amazonaws.com'));
+  }
+
+  /// Wraps an allowlisted mugshot URL with our CORS-safe Firebase Hosting
+  /// rewrite (`/api/mugshot-proxy`), preventing Web CORS and upstream CDN 403s.
+  static String buildMugshotProxyUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (!isProxyableMugshotUrl(trimmed)) return trimmed;
+    final encoded = Uri.encodeQueryComponent(trimmed);
+    return 'https://$firebaseProjectId.web.app/api/mugshot-proxy?url=$encoded';
+  }
+
+  /// Resolves the best image URL for rendering a public mugshot photo:
+  /// on Web (or when [forceProxy] is true), routes non-CORS official/JailBase
+  /// URLs through our CORS-safe proxy.
+  static String resolveMugshotImageUrl(
+    String rawUrl, {
+    bool forceProxy = false,
+  }) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return trimmed;
+    if ((kIsWeb || forceProxy) && isProxyableMugshotUrl(trimmed)) {
+      return buildMugshotProxyUrl(trimmed);
+    }
+    return trimmed;
+  }
 }

@@ -106,6 +106,10 @@ class ComplianceConstants {
           'https://www.interpol.int/How-we-work/Notices/Red-Notices/View-Red-Notices',
     ),
     OfficialDataSource(
+      name: 'JailBase U.S. County Jail API',
+      url: 'https://www.jailbase.com/api/',
+    ),
+    OfficialDataSource(
       name: 'OpenStreetMap Public Civic Data',
       url: 'https://www.openstreetmap.org/',
     ),

@@ -19,6 +19,7 @@ import {
   readString,
 } from '../utils/json';
 import { FbiWantedAdapter, FbiWantedConfig } from './fbiWantedAdapter';
+import { JailBaseAdapter, JailBaseFeedConfig } from './jailBaseAdapter';
 import {
   LeeCountyBookingsConfig,
   LeeCountyFlBookingAdapter,
@@ -597,12 +598,14 @@ export type CrimeFeedSourceConfig =
   | ({ type: 'fbi_wanted' } & FbiWantedConfig)
   | ({ type: 'oklahoma_ag_wanted' } & OklahomaAgMostWantedConfig)
   | ({ type: 'lee_county_bookings' } & LeeCountyBookingsConfig)
-  | ({ type: 'socrata_bookings' } & SocrataBookingFeedConfig);
+  | ({ type: 'socrata_bookings' } & SocrataBookingFeedConfig)
+  | ({ type: 'jailbase' } & JailBaseFeedConfig);
 
 export interface CrimeFeedSecrets {
   spotCrimeApiKey?: string;
   socrataAppToken?: string;
   arcgisToken?: string;
+  jailBaseApiKey?: string;
 }
 
 export interface CrimeFeedFactoryOptions {
@@ -624,6 +627,7 @@ const SUPPORTED_SOURCE_TYPES = new Set([
   'oklahoma_ag_wanted',
   'lee_county_bookings',
   'socrata_bookings',
+  'jailbase',
 ]);
 
 function isSourceConfig(value: unknown): value is CrimeFeedSourceConfig {
@@ -688,6 +692,13 @@ export function createCrimeFeedAdapters(options: CrimeFeedFactoryOptions): Crime
           new SocrataBookingAdapter(source, options.secrets.socrataAppToken, fetcher, options.clock),
         );
         break;
+      case 'jailbase': {
+        const key = options.secrets.jailBaseApiKey;
+        if (key !== undefined && key.trim().length > 0) {
+          adapters.push(new JailBaseAdapter(source, key, fetcher, options.clock));
+        }
+        break;
+      }
     }
   }
   return adapters.length > 0 ? adapters : [new MockCrimeFeedAdapter(options.clock)];

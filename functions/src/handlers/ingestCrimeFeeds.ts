@@ -87,6 +87,13 @@ export function normalizeCrimeRecord(
       ? computeBookingExpiry(raw.booking.bookingDate)
       : null;
 
+  const hasMugshot = Boolean(
+    allegedOffender !== null &&
+      !allegedOffender.redacted &&
+      allegedOffender.bookingPhotoUrl !== null &&
+      allegedOffender.bookingPhotoUrl.trim().length > 0,
+  );
+
   return {
     id,
     title: raw.title.trim(),
@@ -108,6 +115,7 @@ export function normalizeCrimeRecord(
     streetViewUrl: raw.streetViewUrl ?? null,
     sourceAgency: raw.sourceAgency.trim(),
     allegedOffender,
+    hasMugshot,
     expireAt,
     source: {
       provider: raw.provider,
@@ -204,7 +212,7 @@ export async function runIngestCrimeFeeds(
       if (existingOffender?.redacted === true) {
         preservedRedactions += 1;
         const { allegedOffender: _omit, ...withoutOffender } = incident;
-        batch.set(refs[idx], withoutOffender, { merge: true });
+        batch.set(refs[idx], { ...withoutOffender, hasMugshot: false }, { merge: true });
       } else {
         batch.set(refs[idx], incident, { merge: true });
       }

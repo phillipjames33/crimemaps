@@ -15,13 +15,14 @@ import { getStorage } from 'firebase-admin/storage';
 import * as logger from 'firebase-functions/logger';
 import { defineBoolean, defineSecret, defineString } from 'firebase-functions/params';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
-import { onCall } from 'firebase-functions/v2/https';
+import { onCall, onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import { createCameraFeedAdapters } from './adapters/cameraFeedAdapter';
 import { createCrimeFeedAdapters } from './adapters/crimeFeedAdapter';
 import { buildSeedTerritories, buildSeedTracks } from './data/mockSeed';
 import { runIngestCrimeFeeds } from './handlers/ingestCrimeFeeds';
+import { runMugshotPhotoProxy } from './handlers/mugshotPhotoProxy';
 import { runHighSeverityIncident } from './handlers/onHighSeverityIncident';
 import { runOnTrackUploaded, StorageQuarantineOps } from './handlers/onTrackUploaded';
 import { runSubmitMugshotRemoval } from './handlers/submitMugshotRemoval';
@@ -40,6 +41,7 @@ const spotCrimeApiKeySecret = defineSecret('SPOTCRIME_API_KEY');
 const socrataAppTokenSecret = defineSecret('SOCRATA_APP_TOKEN');
 const arcgisTokenSecret = defineSecret('ARCGIS_TOKEN');
 const deflockApiKeySecret = defineSecret('DEFLOCK_API_KEY');
+const jailBaseApiKeySecret = defineSecret('JAILBASE_API_KEY');
 
 function isUsableSecret(val: unknown): val is string {
   if (typeof val !== 'string') return false;
@@ -85,7 +87,12 @@ export const ingestCrimeFeeds = onSchedule(
     region: 'us-central1',
     timeoutSeconds: 300,
     memory: '512MiB',
-    secrets: [spotCrimeApiKeySecret, socrataAppTokenSecret, arcgisTokenSecret],
+    secrets: [
+      spotCrimeApiKeySecret,
+      socrataAppTokenSecret,
+      arcgisTokenSecret,
+      jailBaseApiKeySecret,
+    ],
   },
   async () => {
     const app = ensureAdminApp();
@@ -102,6 +109,7 @@ export const ingestCrimeFeeds = onSchedule(
         spotCrimeApiKey: readSecretOrEnv(spotCrimeApiKeySecret, 'SPOTCRIME_API_KEY'),
         socrataAppToken: readSecretOrEnv(socrataAppTokenSecret, 'SOCRATA_APP_TOKEN'),
         arcgisToken: readSecretOrEnv(arcgisTokenSecret, 'ARCGIS_TOKEN'),
+        jailBaseApiKey: readSecretOrEnv(jailBaseApiKeySecret, 'JAILBASE_API_KEY'),
       },
       clock: () => now,
     });
@@ -215,6 +223,25 @@ export const submitMugshotRemoval = onCall(
       requesterUid: request.auth?.uid ?? null,
       now: new Date(),
       logger,
+    });
+  },
+);
+
+// ───────────── 6. CORS-Safe Allowlisted Mugshot Photo Proxy ─────────────
+export const mugshotPhotoProxy = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    cors: true,
+  },
+  async (req, res) => {
+    await runMugshotPhotoProxy({
+      req: {
+        method: req.method,
+        query: req.query as Record<string, unknown>,
+      },
+      res,
     });
   },
 );

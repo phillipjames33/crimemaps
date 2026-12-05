@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
+
+import '../../../core/config/app_env.dart';
 
 /// Signature for injectable HTTP image byte fetching (useful in unit tests).
 typedef MarkerImageByteFetcher = Future<Uint8List?> Function(String url);
@@ -21,7 +24,7 @@ class MapMarkerIconService {
     AssetBundle? bundle,
     http.Client? httpClient,
     MarkerImageByteFetcher? fetchBytes,
-    Duration httpTimeout = const Duration(seconds: 4),
+    Duration httpTimeout = const Duration(seconds: 7),
     double rasterScale = 2.0,
   }) : _bundle = bundle,
        _httpClient = httpClient,
@@ -330,16 +333,46 @@ class MapMarkerIconService {
 
     final ownedClient = _httpClient == null;
     final client = _httpClient ?? http.Client();
-    try {
-      final response = await client.get(uri).timeout(_httpTimeout);
-      if (response.statusCode >= 200 &&
-          response.statusCode < 300 &&
-          response.bodyBytes.isNotEmpty) {
-        _fetchedPhotoBytesCache[photoUrl] = response.bodyBytes;
-        return response.bodyBytes;
+    final List<Uri> candidateUris = <Uri>[];
+    if (kIsWeb) {
+      final proxied = Uri.tryParse(AppEnv.resolveMugshotImageUrl(photoUrl));
+      if (proxied != null && proxied.hasScheme) {
+        candidateUris.add(proxied);
       }
-    } catch (_) {
-      // Fall back gracefully on network/CORS/timeout failures.
+      if (candidateUris.isEmpty || candidateUris.first.toString() != uri.toString()) {
+        candidateUris.add(uri);
+      }
+    } else {
+      candidateUris.add(uri);
+      if (AppEnv.isProxyableMugshotUrl(photoUrl)) {
+        final proxied = Uri.tryParse(AppEnv.buildMugshotProxyUrl(photoUrl));
+        if (proxied != null && proxied.toString() != uri.toString()) {
+          candidateUris.add(proxied);
+        }
+      }
+    }
+
+    try {
+      for (final candidate in candidateUris) {
+        try {
+          const headers = kIsWeb
+              ? null
+              : <String, String>{
+                  'User-Agent': 'CrimeMapsCivicSafety/1.0',
+                  'Accept': 'image/*',
+                };
+          final response =
+              await client.get(candidate, headers: headers).timeout(_httpTimeout);
+          if (response.statusCode >= 200 &&
+              response.statusCode < 300 &&
+              response.bodyBytes.isNotEmpty) {
+            _fetchedPhotoBytesCache[photoUrl] = response.bodyBytes;
+            return response.bodyBytes;
+          }
+        } catch (_) {
+          // Try next candidate URL (e.g. CORS/CDN proxy fallback).
+        }
+      }
     } finally {
       if (ownedClient) {
         client.close();
