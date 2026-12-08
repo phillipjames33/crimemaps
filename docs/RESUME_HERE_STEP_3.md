@@ -1,77 +1,69 @@
-# Crime Maps — Resume Here (Step 3: Final Google Play Console Actions)
+# Crime Maps — Resume Here (Step 3: Google Play Closed Testing & Production Launch Status)
 
-> **Where We Left Off:** Everything automatable in code, live Cloud Functions, Firebase Hosting, QA-verified screenshots, signed AAB/APK builds, and Google Play Console app/policy/listing/release drafts is **DONE**. Only the 3 manual browser uploads & Google Payments merchant profile setup below require your hands in Play Console.
+> **Current Status (Updated 2026-12-07):** **Submission #2 (`Closed testing - Alpha`) is APPROVED & PUBLISHED** (`Policy status: No issues found`, `0` policy tasks). **`1.0.0 (2)` (`versionCode 2`)** is live on Closed Testing - Alpha across 178 countries/regions, **16 tester emails** are configured, **Data safety** (Phone number) and **Main store listing** (23 official data sources + Indie Stream/Podcast) are updated, and **Submission #4 (`Dec 7, 2026, 8:13 PM`)** is **`Changes in review`** with zero errors.
 
 - **Google Play Account:** `phillip@crimemapsai.com` (Personal Account `CrimeMaps`, Account ID `6782521364678333368`)
-- **Play Console App Created:** **Crime Maps** (`com.crimemaps.crime_maps`, **App ID `4972632198261277290`**)
-- **Already Completed & Saved in Play Console (`11 of 12` setup tasks complete, `0` policy tasks):**
-  - App Created (`Crime Maps`, Free, English US, Play App Signing accepted & Automatic protection enabled)
-  - All 11 App Content & Policy Declarations (Privacy Policy, App Access, Ads, IARC Content Rating `Teen`, Target Audience `18+`, Government/Financial/Health = No, Advertising ID, App-level Trader Status, **Data Safety** with Account/Data Deletion URL `https://crimemaps-515702.web.app/removal.html`)
-  - Store Settings (`Maps & Navigation`, `phillip@crimemapsai.com`, `https://crimemaps-515702.web.app/`)
-  - Main Store Listing Copy Draft (`App name`, `Short description`, `Full description` updated with Detroit PD & Memphis PD)
-  - **Internal Testing:** Draft release `1.0.0 (1)` with release notes + **`Crime Maps Internal Testers`** (`phillip@crimemapsai.com`) saved (**2 of 3 complete**)
-  - **Closed Testing - Alpha:** All **178 countries/regions** targeted + **`Crime Maps Internal Testers`** + feedback email `phillip@crimemapsai.com` saved
-  - **Android Manifest & AAB Hardened:** Unused `ACCESS_BACKGROUND_LOCATION` / `FOREGROUND_SERVICE_LOCATION` removed (`GeolocatorLocationService` kept bound with no FGS type, so only `mediaPlayback` FGS needs declaring in Play Console — zero background-location demo video required!)
-  - **All 5 Screenshots Play-Compliant:** Converted to **1080×2100 24-bit RGB PNG** (ratio `1.944 <= 2.0`, zero alpha channel) so Google Play accepts every upload on the first try!
+- **Play Console App:** **Crime Maps** (`com.crimemaps.crime_maps`, **App ID `4972632198261277290`**)
+- **Internal Testing Opt-In Link:** `https://play.google.com/apps/internaltest/4699352920812930320`
+- **Closed Testing - Alpha Opt-In Link:** `https://play.google.com/apps/testing/com.crimemaps.crime_maps`
+- **Main Store Listing Console URL:** `https://play.google.com/console/u/0/developers/6782521364678333368/app/4972632198261277290/main-store-listing`
 
 ---
 
-## Step 3.1 — Upload the Signed App Bundle (`app-release.aab`)
-1. Open Internal Testing Release `1.0.0 (1)`:
-   `https://play.google.com/console/u/0/developers/6782521364678333368/app/4972632198261277290/tracks/4699352920812930320/releases/1/prepare`
-2. Drag and drop this newly rebuilt, `jarsigner`-verified signed AAB onto **Drop app bundles here to upload**:
-   - `c:\Users\phill\Downloads\crimemaps\build\app\outputs\bundle\release\app-release.aab`
-3. Click **Next** → **Save** → **Start rollout to Internal testing** (add your test Gmail / `phillip@crimemapsai.com` email list so you can install right from the Play Store opt-in link!).
+## 1. Completed Google Play Console & Store Launch Milestones
+
+- [x] **App Setup & Policy Compliance (`12 of 12` Complete, `0` Policy Tasks):**
+  - App created (`Crime Maps`, Free, English US, Play App Signing & Automatic protection enabled), Store Settings (`Maps & Navigation`, `phillip@crimemapsai.com`, `https://crimemaps-515702.web.app/`), and all 11 App Content declarations completed (Privacy Policy, App Access, Ads, IARC `Teen`, Target Audience `18+`, Government/Financial/Health = No, Advertising ID, App-level Trader Status, Data Safety with Account/Data Deletion URL `https://crimemaps-515702.web.app/removal.html`).
+  - **Submission #2 APPROVED & PUBLISHED (Dec 6, 2026):** Misleading Claims policy issue (`4987447973157656400`) fully resolved; Play Console **Policy status** shows **`No issues found`** (`0` policy tasks).
+- [x] **Closed Testing - Alpha Active Release (`1.0.0 (2)` — Live Dec 7, 2026, 11:19 AM):**
+  - Signed **`1.0.0 (2)`** (`versionCode 2`, `54.4 MB`, zero test AdMob IDs, `jarsigner -verify` passed) uploaded and released to selected testers across **178 countries/regions**.
+  - **Tester Lists Configured (`16` total emails):** `Crime Maps Internal Testers` (`1` user) + `Phils App Test Group` (`15` users). Dashboard currently shows **`0 / 12` opted in** (the 14-day countdown starts once 12+ testers opt in).
+- [x] **Data Safety Updated (Dec 7, 2026):**
+  - Added **Phone number** under *Personal info*: **Collected only**, **NOT shared**, **Not ephemeral**, **Optional** (required only for creators publishing audio/podcasts in Indie Stream/Podcast), Purposes: **Account management** + **Fraud prevention, security, and compliance**. Stored privately on `users/{uid}` — never exposed on public `tracks/` documents.
+- [x] **Main Store Listing Updated (Dec 7, 2026):**
+  - **Short description** updated (`73/80` chars) and **Full description** updated (`3,929/4,000` chars) with prominent top Non-Government Entity Disclaimer, Indie Stream/Podcast copy, and all **23 official public data source URLs** mirrored 1-to-1 with the app (`☰` drawer -> *Data Sources & Disclaimer*) and `https://crimemaps-515702.web.app/`.
+  - Existing 5 phone screenshots remain live and intact (Play Console blocks automated browser file uploads; see Optional Step below to manually drag-and-drop the 5 refreshed Map-First PNGs).
+- [x] **Submission #4 Sent for Review (`Dec 7, 2026, 8:13 PM` -> `Changes in review`):**
+  - All 4 ready changes (`Phils App Test Group`, Short description, Full description, Data safety) submitted cleanly with **zero errors**.
+- [x] **Google Payments Merchant Profile, All 5 SKUs & RevenueCat Billing End-to-End LIVE:**
+  - Subscriptions: `pro_monthly` (`monthly-base`, `$6.99/mo`, **Active**) & `pro_annual` (`annual-base`, `$49.99/yr`, **Active**).
+  - One-time products: `boost_24h_zip` (`$4.99`), `boost_7d_city` (`$19.99`), `boost_30d_metro` (`$49.99`) — all **Active** across countries/regions.
+  - **RevenueCat `Crime Maps Android` (`app4470811710`):** **`3/3 Valid credentials`** + live Play Console -> Pub/Sub (`projects/plasma-system-516601-n8/topics/Play-Store-Notifications`) -> RevenueCat **Test notification received (`HTTP 200`)**.
+- [x] **Live Production Backend, AdMob, Hosting & QA Health Verified (Dec 7, 2026):**
+  - **Production HTTP Health (`https://crimemaps-515702.web.app`):** `/` (`HTTP 200`, `17,820` B), `/app/` (`HTTP 200`, `1,867` B), `/app-ads.txt` (`HTTP 200`, `59` B), and `/api/mugshot-proxy` (`HTTP 200`, `222,512` B `image/png`, `Access-Control-Allow-Origin: *`; bare request `HTTP 400` SSRF guard).
+  - **Live Firestore (`crimemaps-515702`):** **5,272 live incidents**, **235 live official mugshots** (`43` OKC Metro mugshots / `527` live OKC incidents), **23 Official Public Data Sources**, and **3,280+ live OSM civic cameras**.
+  - **QA Gate (Flutter 3.38.5 / Dart 3.10.4):** `flutter analyze --no-pub --fatal-infos` (**0 issues**), `flutter test --no-pub` (**77/77 passed**), `functions` build & Jest (**5/5 suites, 42/42 passed**).
 
 ---
 
-## Step 3.2 — Upload Icon, Feature Graphic & 5 QA-Verified Screenshots
-1. Open **Main store listing**:
-   `https://play.google.com/console/u/0/developers/6782521364678333368/app/4972632198261277290/main-store-listing`
-2. Upload these exact files:
-   - **App icon (`512×512`):** `c:\Users\phill\Downloads\crimemaps\assets\store\app_icon_512x512.png`
-   - **Feature graphic (`1024×500`):** `c:\Users\phill\Downloads\crimemaps\assets\store\feature_graphic_1024x500.png`
-   - **Phone screenshots (`1080×2100`, 24-bit RGB PNG, upload in numbered order 01 → 05):**
+## 2. Google Play Non-Blocking Advisories Audit ("For your next release")
+
+Audited on Dec 7, 2026 with **0 files changed** (preserving 100% parity with the live signed `1.0.0 (2)` AAB):
+
+1. **`com.google.android.gms:play-services-safetynet:18.0.0` (Keep as-is for `1.0.0`):**
+   - Pulled transitively by `:firebase_app_check` (`0.3.2+10`) -> `com.google.firebase:firebase-appcheck-safetynet:16.1.2` -> `play-services-safetynet:18.0.0`.
+   - `FlutterFirebaseAppCheckPlugin.java` imports and invokes `SafetyNetAppCheckProviderFactory.getInstance()`, so force-excluding it in Gradle risks `NoClassDefFoundError`.
+   - **Safe at runtime:** `lib/core/services/firebase_bootstrap.dart` uses `AndroidProvider.playIntegrity` in release builds (SafetyNet is never called). Clean removal is deferred to a future FlutterFire v4 major upgrade (`firebase_core: ^4.x` + `firebase_app_check: ^0.4.x`).
+2. **Android 15 Edge-to-Edge (No native edits needed for `1.0.0`):**
+   - `compileSdk = 36`, `targetSdk = 36`, `minSdk = 24`. `values/styles.xml` and `values-night/styles.xml` contain **zero** deprecated `statusBarColor`, `navigationBarColor`, `navigationBarDividerColor`, `windowOptOutEdgeToEdgeEnforcement`, or cutout XML attributes.
+   - Merged release `AndroidManifest.xml` has **zero** `screenOrientation` locks or `resizeableActivity="false"` restrictions, and Dart has **zero** deprecated `SystemChrome` bar-color calls (`SafeArea` used across map HUD, drawer, and detail sheets).
+   - Advisory originates from Flutter 3.38.5's Android embedding (`io.flutter:flutter_embedding_release`) guarded API `< 35` backward-compatibility calls; launcher `com.ryanheise.audioservice.AudioServiceActivity` was intentionally left unchanged so installed tester shortcuts and `audio_service` engine lifecycle remain intact.
+
+---
+
+## 3. Remaining Owner Actions Before Public Production Rollout
+
+1. **Opt In 12+ Testers for 14 Continuous Days (Required by Google Play Personal Account Policy):**
+   - Share the Closed Testing opt-in link with the **16 invited emails** (`Crime Maps Internal Testers` + `Phils App Test Group`):
+     - `https://play.google.com/apps/testing/com.crimemaps.crime_maps`
+   - Once **12 or more** testers opt in (currently `0 / 12` on Dashboard) and remain opted in for **14 continuous days**, Google Play unlocks **Apply for Production access**.
+2. **Optional — Refresh Store Listing Screenshots Manually (Map-First UI):**
+   - Because Play Console blocks automated browser file uploads, the 5 earlier phone screenshots remain live. Whenever convenient, open **Main store listing** (`https://play.google.com/console/u/0/developers/6782521364678333368/app/4972632198261277290/main-store-listing`) and drag-and-drop the 5 refreshed `1080×2100` 24-bit RGB Map-First PNGs in numbered order (`01` -> `05`), then click **Save**:
      1. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\01_hiphop_memorials.png`
      2. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\02_crime_map.png`
      3. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\03_geo_radio.png`
      4. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\04_camera_radar.png`
      5. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\05_pro_paywall.png`
-3. Click **Save** at the bottom right (this brings *Finish setting up your app* to **12 of 12 complete**!).
-
-> **Before Public Production Rollout (After Internal/Closed Testing):**
-> - Replace Google's official test AdMob IDs in local `.env` (and iOS `Secrets.xcconfig`) with your live production AdMob App ID & Banner Unit ID, bump `version:` in `pubspec.yaml` (`1.0.0+2`), and rebuild `app-release.aab` so production ads earn live revenue.
-> - Remember Google Play's personal-account rule: **Closed testing - Alpha** requires at least **12 opted-in testers for 14 continuous days** before Production unlocks.
-
----
-
-## Step 3.3 — Google Payments Merchant Profile & All 5 Play Console SKUs (**COMPLETED**)
-- [x] Google Payments merchant profile active.
-- [x] All 5 SKUs created, priced across all countries/regions, and **Active** in Google Play Console:
-  - Subscription `pro_monthly` → Base plan `monthly-base` (`$6.99/mo`, **Active**)
-  - Subscription `pro_annual` → Base plan `annual-base` (`$49.99/yr`, **Active**)
-  - One-time product `boost_24h_zip` → Purchase option `buy-default` (`$4.99`, **Active**)
-  - One-time product `boost_7d_city` → Purchase option `buy-default` (`$19.99`, **Active**)
-  - One-time product `boost_30d_metro` → Purchase option `buy-default` (`$49.99`, **Active**)
-
-## Final Launch Status — Nearly 100% Complete!
-- [x] **Internal Testing (`1.0.0 (1)`): LIVE** — Opt-in link: `https://play.google.com/apps/internaltest/4699352920812930320`
-- [x] **Closed Testing - Alpha (`1.0.0 (1)`): SUBMITTED & IN REVIEW** (178 countries, **12 of 12** setup complete, zero errors) — Web opt-in link: `https://play.google.com/apps/testing/com.crimemaps.crime_maps`
-- [x] **All 5 Google Play SKUs Active & RevenueCat Base Plans Synced:** `pro_monthly:monthly-base`, `pro_annual:annual-base`, `boost_24h_zip`, `boost_7d_city`, `boost_30d_metro` linked to `pro_access` & `default` Offering in RevenueCat (`CrimeMapsAi`).
-- [x] **Live Production AdMob (`phillip@crimemapsai.com`) & Signed `1.0.0+2` AAB Ready:** Real Android & iOS AdMob apps + Banner units created, real `google_mobile_ads` `BannerAd` integrated, `https://crimemaps-515702.web.app/app-ads.txt` deployed, local `.env` & `ios/Flutter/Secrets.xcconfig` updated, and signed **`1.0.0 (2)`** `build/app/outputs/bundle/release/app-release.aab` (`54.0 MB`, zero test IDs) built & verified!
-
-- [x] **RevenueCat × Google Play Billing End-to-End LIVE & VERIFIED (`3/3 Valid credentials` + Live RTDN Ping):**
-  - Uploaded `plasma-system-516601-n8-*.json` into RevenueCat `Crime Maps Android` (`app4470811710`) → **`Valid credentials`** (all 3 checks passed: subscription purchase validation, in-app product catalog, and subscription catalog & base plans).
-  - Connected **Real-Time Developer Notifications** (`projects/plasma-system-516601-n8/topics/Play-Store-Notifications` with `google-play-developer-notifications@system.gserviceaccount.com` granted `Pub/Sub Publisher`) and confirmed live Play Console → Pub/Sub → RevenueCat **Test notification received** (`HTTP 200`).
-
-- [x] **Google Play Misleading Claims Policy Rejection Resolved & Resubmitted (`Submission #2 — In Review`):**
-  - Diagnosed rejection (`Policy status` issue `4987447973157656400`: Default store listing Full description needed clear non-government disclaimer + official public data source URLs).
-  - Updated Play Console Full description (`3,875` chars) with top `DISCLAIMER:` + all 8 official public data source URLs (`data.cityofchicago.org`, `data.sfgov.org`, `dallasopendata.com`, `data.detroitmi.gov`, `data.memphistn.gov`, `gis-mdc.opendata.arcgis.com`, `interpol.int`, `openstreetmap.org`) and resubmitted all 16 changes (**Submission #2 `In review`**, automated pre-review quick checks passed with zero errors).
-  - Mirrored disclaimer & clickable source links in-app (`☰` drawer → *Data Sources & Disclaimer*), `hosting/index.html`, and `docs/STORE_LISTING_KIT.md`.
-- [x] **Minimalist Map-First UI, Closest-City Launch, Google Routes Nav, OKC & Multi-State Live Mugshots, Indie Stream/Podcast & Creator Uploads (`1.0.0+2` Ready):**
-  - Launches directly to the user's closest major city (`MapScope.city` default, `My Area` secondary) with **Oklahoma City + 35 U.S. metros**, unclustered circular artist portrait & mugshot photo pins (served via live CORS-safe `/api/mugshot-proxy`), upper-left `☰` navigation drawer, unified top search pill + collapsible Filter Control Panel, zero bottom nav, zero sponsor banner, **Google Routes API v2 + Geocoding API** turn-by-turn navigation, **Indie Stream/Podcast** rename (`All | Music | Podcasts`), and end-to-end functional **Creator Portal** audio/cover uploads.
-  - **Live Production Data Verified (`crimemaps-515702`):** **5,272 live incidents**, **235 live official mugshots** (`43` live Oklahoma City Metro mugshots via Canadian County Sheriff's Office + Oklahoma AG Most Wanted + `527` live OKC incidents), **23 Official Public Data Sources** (with `JailBaseAdapter` + `JAILBASE_API_KEY` v2 bound in Secret Manager), and **3,280+ live OSM civic cameras**.
-  - Rebuilt signed **`1.0.0 (2)`** `build/app/outputs/bundle/release/app-release.aab` (`54.4 MB`, `jarsigner -verify` passed) + `app-release.apk` (`63.9 MB`) + 5 refreshed `1080x2100` 24-bit RGB screenshots (`assets/store/screenshots/01..05_*.png`) + live Web deploy at `https://crimemaps-515702.web.app/app/` (**69/69 Flutter tests, 42/42 Functions Jest tests, 0 lint issues**).
-
-## Only 1 Post-Review Launch Step Remaining
-- **Closed Testing (12 Testers × 14 Days) + Upload `1.0.0 (2)` Map-First AAB & Refreshed Screenshots:** Once Google Play approves Closed Testing - Alpha (Submission #2), share `https://play.google.com/apps/testing/com.crimemaps.crime_maps` with 12 testers for 14 continuous days, and drag-and-drop your newly rebuilt **`1.0.0 (2)`** `build/app/outputs/bundle/release/app-release.aab` and the 5 refreshed `1080×2100` screenshots in `assets/store/screenshots/` into Play Console before promoting to public Production!
+3. **Keystore Backup & iOS Archive (When Ready for App Store):**
+   - Back up local gitignored `android/upload-keystore.jks` and `android/key.properties` safely outside the repository.
+   - On macOS/Xcode: create local `ios/Flutter/Secrets.xcconfig`, run `cd ios && pod install`, archive, and attach review notes from `docs/APP_STORE_COMPLIANCE.md`.
