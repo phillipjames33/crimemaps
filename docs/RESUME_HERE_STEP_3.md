@@ -29,10 +29,11 @@
   - Subscriptions: `pro_monthly` (`monthly-base`, `$6.99/mo`, **Active**) & `pro_annual` (`annual-base`, `$49.99/yr`, **Active**).
   - One-time products: `boost_24h_zip` (`$4.99`), `boost_7d_city` (`$19.99`), `boost_30d_metro` (`$49.99`) — all **Active** across countries/regions.
   - **RevenueCat `Crime Maps Android` (`app4470811710`):** **`3/3 Valid credentials`** + live Play Console -> Pub/Sub (`projects/plasma-system-516601-n8/topics/Play-Store-Notifications`) -> RevenueCat **Test notification received (`HTTP 200`)**.
-- [x] **Live Production Backend, AdMob, Hosting & QA Health Verified (Dec 7, 2026):**
-  - **Production HTTP Health (`https://crimemaps-515702.web.app`):** `/` (`HTTP 200`, `17,820` B), `/app/` (`HTTP 200`, `1,867` B), `/app-ads.txt` (`HTTP 200`, `59` B), and `/api/mugshot-proxy` (`HTTP 200`, `222,512` B `image/png`, `Access-Control-Allow-Origin: *`; bare request `HTTP 400` SSRF guard).
-  - **Live Firestore (`crimemaps-515702`):** **5,272 live incidents**, **235 live official mugshots** (`43` OKC Metro mugshots / `527` live OKC incidents), **23 Official Public Data Sources**, and **3,280+ live OSM civic cameras**.
-  - **QA Gate (Flutter 3.38.5 / Dart 3.10.4):** `flutter analyze --no-pub --fatal-infos` (**0 issues**), `flutter test --no-pub` (**77/77 passed**), `functions` build & Jest (**5/5 suites, 42/42 passed**).
+- [x] **Live Production Backend, AdMob, Hosting & QA Health Verified (Dec 7, 2026 — `1.0.0+3` Built):**
+  - **Production HTTP Health (`https://crimemaps-515702.web.app`):** `/` (`HTTP 200`, `18,159` B), `/app/` (`HTTP 200`, `1,863` B), `/app-ads.txt` (`HTTP 200`, `59` B), and `/api/mugshot-proxy` (`10/10` multi-city `HTTP 200`, `Access-Control-Allow-Origin: *`; bare request `HTTP 400` SSRF guard).
+  - **Live Firestore (`crimemaps-515702`):** **11,588+ live incidents**, **785 live official mugshots across ALL 35/35 U.S. preset cities (`0` empty cities; `71` live OKC mugshots)**, **24 Official Public Data Sources** (adding Texas DPS Most Wanted + Lee County FL live JPEG mugshots), **69 Coast-to-Coast Hip-Hop Memorials** across **30 U.S. cities** (41 bundled commercial-safe free-licensed photos), and **3,280+ live OSM civic cameras**.
+  - **Signed `1.0.0 (3)` Ready (`pubspec.yaml` `1.0.0+3`):** Built & verified `build/app/outputs/bundle/release/app-release.aab` (`55.31 MB`, `jarsigner -verify` passed) + `app-release.apk` (`65.09 MB`) with non-poisoning mugshot pin retry, proxy-first fetching, bold `58×68` photo pins, tappable `76×92` zoom booking portraits, and all 69 Hip-Hop Memorials.
+  - **QA Gate (Flutter 3.38.5 / Dart 3.10.4):** `flutter analyze --no-pub --fatal-infos` (**0 issues**), `flutter test --no-pub` (**80/80 passed**), `functions` build & Jest (**5/5 suites, 48/48 passed**).
 
 ---
 
@@ -53,17 +54,20 @@ Audited on Dec 7, 2026 with **0 files changed** (preserving 100% parity with the
 
 ## 3. Remaining Owner Actions Before Public Production Rollout
 
-1. **Opt In 12+ Testers for 14 Continuous Days (Required by Google Play Personal Account Policy):**
+1. **Upload Fresh `1.0.0 (3)` to Closed Testing - Alpha (Recommended First Thing in the AM):**
+   - Drag and drop your freshly rebuilt, `jarsigner`-verified **`1.0.0 (3)`** AAB into Play Console → **Closed testing - Alpha → Create new release** so all 15 testers immediately get the **pin retry/proxy-first mugshot fix, tappable full-size booking portraits, and all 69 Coast-to-Coast Hip-Hop Memorials**:
+     - `c:\Users\phill\Downloads\crimemaps\build\app\outputs\bundle\release\app-release.aab` (`55.31 MB`)
+2. **Opt In 12+ Testers for 14 Continuous Days (Required by Google Play Personal Account Policy):**
    - Share the Closed Testing opt-in link with the **16 invited emails** (`Crime Maps Internal Testers` + `Phils App Test Group`):
      - `https://play.google.com/apps/testing/com.crimemaps.crime_maps`
    - Once **12 or more** testers opt in (currently `0 / 12` on Dashboard) and remain opted in for **14 continuous days**, Google Play unlocks **Apply for Production access**.
-2. **Optional — Refresh Store Listing Screenshots Manually (Map-First UI):**
+3. **Optional — Refresh Store Listing Screenshots Manually (Map-First UI):**
    - Because Play Console blocks automated browser file uploads, the 5 earlier phone screenshots remain live. Whenever convenient, open **Main store listing** (`https://play.google.com/console/u/0/developers/6782521364678333368/app/4972632198261277290/main-store-listing`) and drag-and-drop the 5 refreshed `1080×2100` 24-bit RGB Map-First PNGs in numbered order (`01` -> `05`), then click **Save**:
      1. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\01_hiphop_memorials.png`
      2. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\02_crime_map.png`
      3. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\03_geo_radio.png`
      4. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\04_camera_radar.png`
      5. `c:\Users\phill\Downloads\crimemaps\assets\store\screenshots\05_pro_paywall.png`
-3. **Keystore Backup & iOS Archive (When Ready for App Store):**
+4. **Keystore Backup & iOS Archive (When Ready for App Store):**
    - Back up local gitignored `android/upload-keystore.jks` and `android/key.properties` safely outside the repository.
    - On macOS/Xcode: create local `ios/Flutter/Secrets.xcconfig`, run `cd ios && pod install`, archive, and attach review notes from `docs/APP_STORE_COMPLIANCE.md`.

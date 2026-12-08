@@ -31,12 +31,12 @@ DISCLAIMER: Crime Maps is an independent private application and is NOT affiliat
 Navigate your city with real-time public safety intelligence, turn-by-turn routing, civic camera transparency, and 100% independent local music & podcasts — all in one dark car-navigation app.
 
 CLOSEST-CITY SAFETY MAP & TURN-BY-TURN NAVIGATION
-• Opens directly onto your closest major U.S. city with instant City, My Area (5 mi), and State views, plus 35 U.S. city presets including Oklahoma City, Atlanta, Chicago, Dallas, Houston, Miami, Phoenix, Nashville, Charlotte, Las Vegas, Detroit, and Memphis.
-• Search any address, incident, or landmark and launch dark car-nav turn-by-turn Google routing with live maneuver cards, ETA, glowing route line, and 1-tap Google Maps handoff.
+• Opens to your closest major U.S. city (City, My Area 5 mi, State) across 35 metros incl. Oklahoma City, Atlanta, Chicago, Dallas, Houston, Miami, Phoenix, Nashville, Charlotte, Las Vegas, Detroit & Memphis.
+• Search any address, incident, or landmark for dark car-nav turn-by-turn Google routing with live maneuver cards, ETA, route polyline & 1-tap Google Maps handoff.
 • Filter by Violent, Property, Traffic/DUI, High & Critical, Mugshots, or Saved bookmarks, with free Street View and Pro 3D Flyovers.
 
 COAST-TO-COAST HIP-HOP MEMORIALS
-• Explore 16 publicly documented cultural history sites across the U.S. with verified addresses, Street View headers, free-licensed archival portraits & murals, and 1-tap navigation.
+• Explore 69 publicly documented cultural history sites across 30 U.S. cities with verified addresses, Street View headers, free-licensed archival portraits & murals, and 1-tap navigation.
 
 OFFICIAL PUBLIC DATA SOURCES
 Crime Maps aggregates public records strictly from official open-data portals:
@@ -50,6 +50,7 @@ Crime Maps aggregates public records strictly from official open-data portals:
 • Oklahoma AG Most Wanted: https://oklahoma.gov/oag/news/okmostwanted.html
 • Oklahoma City PD: https://data.okc.gov/
 • Canadian County Sheriff (OKC Metro): https://www.ccsheriff.net/inmate-search
+• Texas DPS Most Wanted: https://www.dps.texas.gov/Texas10MostWanted/MostWanted/StillWanted
 • Lee County Sheriff (FL): https://www.sheriffleefl.org/booking-search/
 • Fulton County Jail (GA): https://sharefulton.fultoncountyga.gov/
 • King County Jail (WA): https://data.kingcounty.gov/
@@ -84,8 +85,8 @@ CRIME MAPS PRO (OPTIONAL SUBSCRIPTION)
 Crime Maps launch highlights:
 • Closest-city dark car-nav safety map covering Oklahoma City + 35 major U.S. cities
 • Turn-by-turn Google navigation with live maneuver HUD, ETA & 1-tap Google Maps handoff
-• 23 official public crime, booking & warrant portals (Canadian County OKC Metro, OK AG, OCPD, FBI Wanted & more)
-• Coast-to-Coast Hip-Hop Memorials with 16 documented landmarks & open-licensed portraits
+• 24 official public crime, booking & warrant portals across all 35 U.S. cities (785+ live mugshots)
+• Coast-to-Coast Hip-Hop Memorials expanded to 69 documented landmarks across 30 U.S. cities
 • Civic Camera Transparency layer with 100% on-device spatial caching
 • Indie Stream/Podcast (All | Music | Podcasts) & Creator Portal audio/podcast uploads
 • Presumption of Innocence notice, 45-day automatic expiration & 100% free record removal
