@@ -30,60 +30,53 @@ export function deterministicCoordOffset(seed: string): { dLat: number; dLng: nu
 }
 
 /**
- * Major U.S. metro pattern table for INTERPOL Red Notices (`place_of_birth`)
- * and fallback text geocoding across mugshot-permitting states & major metros.
+ * Major U.S. metro pattern table for INTERPOL Red Notices (`place_of_birth`),
+ * FBI Wanted narratives, US Marshals notices, and fallback text geocoding across
+ * all 35 preset U.S. cities. Specific cities are ordered BEFORE broad state fallbacks.
  */
 export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
-  // Oklahoma
-  {
-    citySlug: 'oklahoma_city',
-    cityName: 'Oklahoma City',
-    stateCode: 'OK',
-    latitude: 35.4676,
-    longitude: -97.5164,
-    pattern: /\b(oklahoma city|okc|edmond|norman|midwest city|moore|yukon|oklahoma)\b/i,
-  },
+  // Oklahoma (Tulsa before broad Oklahoma)
   {
     citySlug: 'tulsa',
     cityName: 'Tulsa',
     stateCode: 'OK',
     latitude: 36.1540,
     longitude: -95.9928,
-    pattern: /\b(tulsa|broken arrow|jenks|owasso|sapulpa|bixby)\b/i,
+    pattern: /\b(tulsa|broken arrow|jenks|owasso|sapulpa|bixby|muskogee|tahlequah)\b/i,
   },
-  // Georgia
+  {
+    citySlug: 'oklahoma_city',
+    cityName: 'Oklahoma City',
+    stateCode: 'OK',
+    latitude: 35.4676,
+    longitude: -97.5164,
+    pattern: /\b(oklahoma city|okc|edmond|norman|midwest city|moore|yukon|mustang|el reno|lawton|enid|oklahoma)\b/i,
+  },
+  // Georgia (Savannah / Coastal & South GA before Atlanta)
+  {
+    citySlug: 'savannah',
+    cityName: 'Savannah',
+    stateCode: 'GA',
+    latitude: 32.0809,
+    longitude: -81.0912,
+    pattern: /\b(savannah|chatham county|pooler|brunswick,?\s*ga|statesboro|hinesville|valdosta|augusta,?\s*ga|macon,?\s*ga|coastal georgia)\b/i,
+  },
   {
     citySlug: 'atlanta',
     cityName: 'Atlanta',
     stateCode: 'GA',
     latitude: 33.7605,
     longitude: -84.3885,
-    pattern: /\b(atlanta|decatur|georgia|fort benning|savannah|marietta|macon|augusta)\b/i,
+    pattern: /\b(atlanta|decatur,?\s*ga|fulton county|dekalb county|gwinnett|cobb county|marietta,?\s*ga|fort benning|georgia)\b/i,
   },
-  // Florida
-  {
-    citySlug: 'miami',
-    cityName: 'Miami',
-    stateCode: 'FL',
-    latitude: 25.7617,
-    longitude: -80.1918,
-    pattern: /\b(miami|broward|fort lauderdale|deerfield|hialeah|florida)\b/i,
-  },
-  {
-    citySlug: 'tampa',
-    cityName: 'Tampa',
-    stateCode: 'FL',
-    latitude: 27.9506,
-    longitude: -82.4572,
-    pattern: /\b(tampa|st\.? petersburg|clearwater|hillsborough|pinellas|sarasota)\b/i,
-  },
+  // Florida (Jacksonville, Orlando, Tampa, Fort Myers before broad Florida/Miami)
   {
     citySlug: 'jacksonville',
     cityName: 'Jacksonville',
     stateCode: 'FL',
     latitude: 30.3322,
     longitude: -81.6557,
-    pattern: /\b(jacksonville|duval|gainesville|tallahassee)\b/i,
+    pattern: /\b(jacksonville,?\s*(?:fl|florida)|duval county|st\.?\s*johns county|st\.?\s*augustine|clay county,?\s*fl|gainesville,?\s*(?:fl|florida)|tallahassee|pensacola|panama city,?\s*fl|north florida)\b/i,
   },
   {
     citySlug: 'orlando',
@@ -91,7 +84,15 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'FL',
     latitude: 28.5383,
     longitude: -81.3792,
-    pattern: /\b(orlando|kissimmee|sanford|daytona)\b/i,
+    pattern: /\b(orlando|kissimmee|osceola county|seminole county|sanford,?\s*fl|daytona|volusia|brevard|melbourne,?\s*fl|ocala|winter park,?\s*fl|central florida)\b/i,
+  },
+  {
+    citySlug: 'tampa',
+    cityName: 'Tampa',
+    stateCode: 'FL',
+    latitude: 27.9506,
+    longitude: -82.4572,
+    pattern: /\b(tampa|st\.?\s*petersburg,?\s*fl|clearwater,?\s*fl|hillsborough|pinellas|sarasota|bradenton|lakeland,?\s*fl)\b/i,
   },
   {
     citySlug: 'fort_myers',
@@ -99,16 +100,32 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'FL',
     latitude: 26.6406,
     longitude: -81.8723,
-    pattern: /\b(fort myers|cape coral|naples|lee county)\b/i,
+    pattern: /\b(fort myers|cape coral|naples,?\s*fl|lee county,?\s*fl)\b/i,
   },
-  // Texas
+  {
+    citySlug: 'miami',
+    cityName: 'Miami',
+    stateCode: 'FL',
+    latitude: 25.7617,
+    longitude: -80.1918,
+    pattern: /\b(miami|miami-dade|broward|fort lauderdale|deerfield|hialeah|west palm beach|boca raton|pompano|homestead,?\s*fl|florida)\b/i,
+  },
+  // Texas (Austin & Houston before broad Texas/Dallas)
+  {
+    citySlug: 'austin',
+    cityName: 'Austin',
+    stateCode: 'TX',
+    latitude: 30.2672,
+    longitude: -97.7431,
+    pattern: /\b(austin,?\s*(?:tx|texas)|travis county|round rock|pflugerville|san marcos,?\s*tx|cedar park|georgetown,?\s*tx|waco|killeen|central texas|san antonio|bexar county)\b/i,
+  },
   {
     citySlug: 'houston',
     cityName: 'Houston',
     stateCode: 'TX',
     latitude: 29.7589,
     longitude: -95.3677,
-    pattern: /\b(houston|galveston|pasadena, tx|harris county)\b/i,
+    pattern: /\b(houston|galveston|pasadena,?\s*tx|harris county|sugar land|baytown|beaumont,?\s*tx|corpus christi|laredo|mcallen|brownsville)\b/i,
   },
   {
     citySlug: 'dallas',
@@ -116,15 +133,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'TX',
     latitude: 32.7767,
     longitude: -96.7970,
-    pattern: /\b(dallas|fort worth|arlington, tx|plano|texas)\b/i,
-  },
-  {
-    citySlug: 'san_antonio',
-    cityName: 'San Antonio',
-    stateCode: 'TX',
-    latitude: 29.4241,
-    longitude: -98.4936,
-    pattern: /\b(san antonio|austin|bexar|del rio|el paso|laredo)\b/i,
+    pattern: /\b(dallas|fort worth|arlington,?\s*tx|plano|irving,?\s*tx|garland,?\s*tx|denton,?\s*tx|tarrant county|el paso|lubbock|amarillo|texas)\b/i,
   },
   // Arizona
   {
@@ -133,24 +142,24 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'AZ',
     latitude: 33.4484,
     longitude: -112.0740,
-    pattern: /\b(phoenix|mesa|scottsdale|glendale, az|tucson|arizona)\b/i,
+    pattern: /\b(phoenix|mesa,?\s*az|scottsdale|glendale,?\s*az|tempe|chandler,?\s*az|maricopa|tucson|flagstaff|arizona)\b/i,
   },
-  // Tennessee
-  {
-    citySlug: 'nashville',
-    cityName: 'Nashville',
-    stateCode: 'TN',
-    latitude: 36.1627,
-    longitude: -86.7816,
-    pattern: /\b(nashville|knoxville|chattanooga|clarksville|tennessee)\b/i,
-  },
+  // Tennessee (Memphis before broad Tennessee/Nashville)
   {
     citySlug: 'memphis',
     cityName: 'Memphis',
     stateCode: 'TN',
     latitude: 35.1495,
     longitude: -90.0490,
-    pattern: /\b(memphis|shelby county)\b/i,
+    pattern: /\b(memphis|shelby county,?\s*tn|bartlett,?\s*tn|germantown,?\s*tn|collierville|west tennessee|jackson,?\s*tn|dyersburg)\b/i,
+  },
+  {
+    citySlug: 'nashville',
+    cityName: 'Nashville',
+    stateCode: 'TN',
+    latitude: 36.1627,
+    longitude: -86.7816,
+    pattern: /\b(nashville|davidson county|smyrna,?\s*tn|hendersonville,?\s*tn|murfreesboro|maury county|clarksville,?\s*tn|knoxville|chattanooga|hamilton county,?\s*tn|tennessee)\b/i,
   },
   // North & South Carolina
   {
@@ -159,7 +168,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'NC',
     latitude: 35.2271,
     longitude: -80.8431,
-    pattern: /\b(charlotte|raleigh|durham|greensboro|north carolina)\b/i,
+    pattern: /\b(charlotte|mecklenburg|raleigh|durham,?\s*nc|greensboro|winston-salem|fayetteville,?\s*nc|asheville|north carolina)\b/i,
   },
   {
     citySlug: 'columbia',
@@ -167,7 +176,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'SC',
     latitude: 34.0007,
     longitude: -81.0348,
-    pattern: /\b(columbia, sc|charleston, sc|greenville, sc|south carolina)\b/i,
+    pattern: /\b(columbia,?\s*(?:sc|south carolina)|richland county,?\s*sc|charleston,?\s*sc|greenville,?\s*sc|spartanburg|myrtle beach|south carolina)\b/i,
   },
   // Ohio
   {
@@ -176,7 +185,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'OH',
     latitude: 39.9612,
     longitude: -82.9988,
-    pattern: /\b(columbus|cincinnati|cleveland|toledo|akron|dayton|ohio)\b/i,
+    pattern: /\b(columbus,?\s*(?:oh|ohio)|franklin county,?\s*oh|cincinnati|cleveland,?\s*(?:oh|ohio)|toledo,?\s*oh|akron|dayton,?\s*oh|youngstown|ohio)\b/i,
   },
   // Nevada
   {
@@ -185,7 +194,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'NV',
     latitude: 36.1699,
     longitude: -115.1398,
-    pattern: /\b(las vegas|henderson|reno|nevada)\b/i,
+    pattern: /\b(las vegas|henderson,?\s*nv|clark county,?\s*nv|reno|sparks,?\s*nv|nevada)\b/i,
   },
   // Louisiana
   {
@@ -194,16 +203,34 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'LA',
     latitude: 29.9511,
     longitude: -90.0715,
-    pattern: /\b(new orleans|baton rouge|shreveport|lafayette|louisiana)\b/i,
+    pattern: /\b(new orleans|orleans parish|jefferson parish|baton rouge|shreveport|lafayette,?\s*la|lake charles|louisiana)\b/i,
   },
-  // Missouri & Kansas
+  // Iowa (Des Moines — explicit 35-city preset!)
+  {
+    citySlug: 'des_moines',
+    cityName: 'Des Moines',
+    stateCode: 'IA',
+    latitude: 41.5868,
+    longitude: -93.6250,
+    pattern: /\b(des moines(?!,?\s*wa)|polk county,?\s*ia|cedar rapids|davenport,?\s*ia|sioux city|council bluffs|iowa city|waterloo,?\s*ia|ames,?\s*ia|iowa)\b/i,
+  },
+  // Kansas (Wichita — before Kansas City; negative lookahead protects "Kansas City")
+  {
+    citySlug: 'wichita',
+    cityName: 'Wichita',
+    stateCode: 'KS',
+    latitude: 37.6872,
+    longitude: -97.3301,
+    pattern: /\b(wichita(?!\s+falls)|sedgwick county|topeka|overland park|olathe|lawrence,?\s*ks|salina,?\s*ks|hutchinson,?\s*ks|kansas(?!\s+city))\b/i,
+  },
+  // Missouri
   {
     citySlug: 'kansas_city',
     cityName: 'Kansas City',
     stateCode: 'MO',
     latitude: 39.0997,
     longitude: -94.5786,
-    pattern: /\b(kansas city|st\.? louis|springfield, mo|missouri|wichita|topeka|kansas)\b/i,
+    pattern: /\b(kansas city|st\.?\s*louis|springfield,?\s*mo|independence,?\s*mo|columbia,?\s*mo|missouri)\b/i,
   },
   // Indiana & Kentucky
   {
@@ -212,7 +239,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'IN',
     latitude: 39.7684,
     longitude: -86.1581,
-    pattern: /\b(indianapolis|fort wayne|indiana)\b/i,
+    pattern: /\b(indianapolis|marion county,?\s*in|fort wayne|evansville,?\s*in|south bend|indiana)\b/i,
   },
   {
     citySlug: 'louisville',
@@ -220,7 +247,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'KY',
     latitude: 38.2527,
     longitude: -85.7585,
-    pattern: /\b(louisville|lexington, ky|kentucky)\b/i,
+    pattern: /\b(louisville|lexington,?\s*ky|bowling green,?\s*ky|covington,?\s*ky|kentucky)\b/i,
   },
   // Alabama & Arkansas
   {
@@ -229,7 +256,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'AL',
     latitude: 33.5186,
     longitude: -86.8104,
-    pattern: /\b(birmingham|mobile, al|montgomery, al|huntsville|alabama)\b/i,
+    pattern: /\b(birmingham,?\s*(?:al|alabama)|mobile,?\s*al|montgomery,?\s*al|huntsville,?\s*al|tuscaloosa|alabama)\b/i,
   },
   {
     citySlug: 'little_rock',
@@ -237,7 +264,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'AR',
     latitude: 34.7465,
     longitude: -92.2896,
-    pattern: /\b(little rock|fort smith|fayetteville, ar|arkansas)\b/i,
+    pattern: /\b(little rock|pulaski county,?\s*ar|fort smith|fayetteville,?\s*ar|pine bluff|jonesboro,?\s*ar|arkansas)\b/i,
   },
   // Midwest & Pacific Northwest
   {
@@ -246,7 +273,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'IL',
     latitude: 41.8835,
     longitude: -87.6320,
-    pattern: /\b(chicago|illinois)\b/i,
+    pattern: /\b(chicago|cook county|aurora,?\s*il|rockford,?\s*il|peoria,?\s*il|springfield,?\s*il|illinois)\b/i,
   },
   {
     citySlug: 'detroit',
@@ -254,7 +281,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'MI',
     latitude: 42.3314,
     longitude: -83.0458,
-    pattern: /\b(detroit|grand rapids|michigan)\b/i,
+    pattern: /\b(detroit|wayne county,?\s*mi|grand rapids|flint,?\s*mi|lansing|ann arbor|michigan)\b/i,
   },
   {
     citySlug: 'milwaukee',
@@ -262,7 +289,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'WI',
     latitude: 43.0389,
     longitude: -87.9065,
-    pattern: /\b(milwaukee|madison, wi|wisconsin)\b/i,
+    pattern: /\b(milwaukee|madison,?\s*wi|green bay|kenosha|racine|wisconsin)\b/i,
   },
   {
     citySlug: 'seattle',
@@ -270,7 +297,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'WA',
     latitude: 47.6062,
     longitude: -122.3321,
-    pattern: /\b(seattle|tacoma|spokane|king county|washington)\b/i,
+    pattern: /\b(seattle|tacoma|spokane|king county|bellevue,?\s*wa|everett,?\s*wa|washington state)\b/i,
   },
   // Colorado, Pennsylvania, California, New York
   {
@@ -279,7 +306,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'CO',
     latitude: 39.7392,
     longitude: -104.9903,
-    pattern: /\b(denver|colorado springs|aurora, co|colorado)\b/i,
+    pattern: /\b(denver|colorado springs|aurora,?\s*co|pueblo,?\s*co|boulder,?\s*co|colorado)\b/i,
   },
   {
     citySlug: 'philadelphia',
@@ -287,7 +314,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'PA',
     latitude: 39.9526,
     longitude: -75.1652,
-    pattern: /\b(philadelphia|pittsburgh|pennsylvania)\b/i,
+    pattern: /\b(philadelphia|pittsburgh|allentown|harrisburg,?\s*pa|erie,?\s*pa|pennsylvania)\b/i,
   },
   {
     citySlug: 'los_angeles',
@@ -295,7 +322,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'CA',
     latitude: 34.0522,
     longitude: -118.2437,
-    pattern: /\b(los angeles|pasadena|hollywood|compton|long beach|san diego)\b/i,
+    pattern: /\b(los angeles|pasadena,?\s*ca|hollywood,?\s*ca|compton|long beach,?\s*ca|san diego|anaheim|riverside,?\s*ca|san bernardino|orange county,?\s*ca)\b/i,
   },
   {
     citySlug: 'san_francisco',
@@ -303,7 +330,7 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'CA',
     latitude: 37.7749,
     longitude: -122.4194,
-    pattern: /\b(san francisco|oakland|sacramento|california)\b/i,
+    pattern: /\b(san francisco|oakland,?\s*ca|san jose,?\s*ca|sacramento|fresno|stockton,?\s*ca|bakersfield|california)\b/i,
   },
   {
     citySlug: 'new_york',
@@ -311,13 +338,30 @@ export const US_METRO_ANCHORS: readonly UsMetroAnchor[] = [
     stateCode: 'NY',
     latitude: 40.7128,
     longitude: -74.0060,
-    pattern: /\b(new york|brooklyn|bronx|queens|manhattan|rochester|albany|buffalo)\b/i,
+    pattern: /\b(new york|brooklyn|bronx|queens,?\s*ny|manhattan|staten island|yonkers|rochester,?\s*ny|albany,?\s*ny|buffalo,?\s*ny|syracuse,?\s*ny)\b/i,
   },
 ];
 
 export function resolveUsMetroAnchor(text: string): UsMetroAnchor | null {
   for (const anchor of US_METRO_ANCHORS) {
     if (anchor.pattern.test(text)) return anchor;
+  }
+  return null;
+}
+
+/**
+ * Resolves a U.S. metro anchor constrained to a specific two-letter state code
+ * (or related FBI field-office states, e.g. `['IA', 'NE']` for Omaha).
+ */
+export function resolveUsMetroAnchorForStates(
+  text: string,
+  stateCodes: readonly string[],
+): UsMetroAnchor | null {
+  const allowed = new Set(stateCodes.map((s) => s.toUpperCase()));
+  for (const anchor of US_METRO_ANCHORS) {
+    if (allowed.has(anchor.stateCode) && anchor.pattern.test(text)) {
+      return anchor;
+    }
   }
   return null;
 }
@@ -486,3 +530,92 @@ export const LEE_COUNTY_FL_ZIPS: Readonly<Record<string, { cityName: string; cit
   '33991': { cityName: 'Cape Coral', citySlug: 'cape_coral', lat: 26.6368, lng: -82.0124 },
   '33993': { cityName: 'Cape Coral', citySlug: 'cape_coral', lat: 26.6789, lng: -82.0361 },
 };
+
+/**
+ * Related states per FBI Field Office slug so multi-state / regional field
+ * offices (e.g., Omaha covering Iowa + Nebraska, Kansas City covering Kansas +
+ * Missouri, Cincinnati covering Columbus OH) resolve specific preset cities first.
+ */
+export const FBI_FIELD_OFFICE_RELATED_STATES: Readonly<Record<string, readonly string[]>> = {
+  omaha: ['IA', 'NE'],
+  kansascity: ['KS', 'MO'],
+  stlouis: ['MO', 'IL'],
+  tampa: ['FL'],
+  miami: ['FL'],
+  jacksonville: ['FL'],
+  atlanta: ['GA'],
+  oklahomacity: ['OK'],
+  sanantonio: ['TX'],
+  dallas: ['TX'],
+  houston: ['TX'],
+  elpaso: ['TX'],
+  cincinnati: ['OH'],
+  cleveland: ['OH'],
+  memphis: ['TN'],
+  nashville: ['TN'],
+  knoxville: ['TN'],
+  columbia: ['SC'],
+  charlotte: ['NC'],
+  philadelphia: ['PA'],
+  pittsburgh: ['PA'],
+  losangeles: ['CA'],
+  sanfrancisco: ['CA'],
+  sacramento: ['CA'],
+  sandiego: ['CA'],
+  newyork: ['NY'],
+  albany: ['NY'],
+  buffalo: ['NY'],
+  newark: ['NY', 'NJ'],
+};
+
+/** Texas municipal/regional anchors for Texas DPS Most Wanted records. */
+export const TEXAS_LOCATION_ANCHORS: readonly UsMetroAnchor[] = [
+  {
+    citySlug: 'austin',
+    cityName: 'Austin',
+    stateCode: 'TX',
+    latitude: 30.2672,
+    longitude: -97.7431,
+    pattern: /\b(austin|travis|round rock|pflugerville|san marcos|cedar park|georgetown|killeen|waco|temple|bryan|college station|new braunfels|san antonio|bexar|del rio|uvalde|kerrville)\b/i,
+  },
+  {
+    citySlug: 'houston',
+    cityName: 'Houston',
+    stateCode: 'TX',
+    latitude: 29.7589,
+    longitude: -95.3677,
+    pattern: /\b(houston|harris|pasadena|katy|spring|humble|baytown|galveston|sugar land|pearland|conroe|beaumont|port arthur|corpus christi|laredo|mcallen|brownsville|edinburg|harlingen|pharr|mission|victoria)\b/i,
+  },
+  {
+    citySlug: 'dallas',
+    cityName: 'Dallas',
+    stateCode: 'TX',
+    latitude: 32.7767,
+    longitude: -96.7970,
+    pattern: /\b(dallas|fort worth|arlington|plano|irving|garland|mesquite|grand prairie|denton|mckinney|frisco|carrollton|tarrant|tyler|longview|lubbock|amarillo|abilene|midland|odessa|el paso|wichita falls)\b/i,
+  },
+];
+
+export const TEXAS_DEFAULT_ANCHOR: MetroAnchor = TEXAS_LOCATION_ANCHORS[0];
+
+/** Tennessee municipal/county anchors for TBI Top 10 Most Wanted records. */
+export const TENNESSEE_LOCATION_ANCHORS: readonly UsMetroAnchor[] = [
+  {
+    citySlug: 'memphis',
+    cityName: 'Memphis',
+    stateCode: 'TN',
+    latitude: 35.1495,
+    longitude: -90.0490,
+    pattern: /\b(memphis|shelby county|bartlett|germantown|collierville|millington|jackson|madison county|dyersburg|tipton|fayette county|west tennessee)\b/i,
+  },
+  {
+    citySlug: 'nashville',
+    cityName: 'Nashville',
+    stateCode: 'TN',
+    latitude: 36.1627,
+    longitude: -86.7816,
+    pattern: /\b(nashville|davidson|smyrna|hendersonville|murfreesboro|rutherford|maury|columbia|clarksville|montgomery county|mcminnville|sumner|wilson|tennessee state prison|knoxville|chattanooga|hamilton county|scott county|washington county)\b/i,
+  },
+];
+
+export const TENNESSEE_DEFAULT_ANCHOR: MetroAnchor = TENNESSEE_LOCATION_ANCHORS[1];

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:crime_maps/core/config/app_env.dart';
 import 'package:crime_maps/features/map/presentation/map_marker_icon_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -64,7 +65,7 @@ void main() {
           <int>[0x89, 0x50, 0x4E, 0x47]);
     });
 
-    test('buildMugshotPin fetches image bytes once, renders 54x64 PNG, and caches by photoUrl',
+    test('buildMugshotPin fetches image bytes once, renders 58x68 PNG, and caches by photoUrl',
         () async {
       final sampleImageBytes =
           Uint8List.fromList(File('assets/memorials/kingvon.jpg').readAsBytesSync());
@@ -96,11 +97,227 @@ void main() {
 
       expect(fetchCount, 1);
       expect(first, isA<BytesMapBitmap>());
-      expect((first as BytesMapBitmap).width, 54.0);
-      expect(first.height, 64.0);
+      expect((first as BytesMapBitmap).width, 58.0);
+      expect(first.height, 68.0);
       expect(first.byteData.sublist(0, 4), <int>[0x89, 0x50, 0x4E, 0x47]);
       expect(identical(first, second), isTrue);
+      expect(
+        service.hasCachedMugshotPhoto(
+          photoUrl: 'https://example.com/mugshot1.jpg',
+          ringColor: const Color(0xFFEF4444),
+        ),
+        isTrue,
+      );
       expect(third, isA<BytesMapBitmap>());
+    });
+
+    test('failed mugshot fetch does NOT poison cache and succeeds cleanly on retry after cooldown',
+        () async {
+      final sampleImageBytes =
+          Uint8List.fromList(File('assets/memorials/kingvon.jpg').readAsBytesSync());
+      var now = DateTime.utc(2026, 12, 8, 12, 0, 0);
+      var attempts = 0;
+
+      final service = MapMarkerIconService(
+        retryCooldown: const Duration(seconds: 15),
+        maxRetries: 3,
+        clock: () => now,
+        fetchBytes: (String url) async {
+          attempts++;
+          if (attempts == 1) {
+            throw Exception('Cold-start 504 timeout');
+          }
+          return sampleImageBytes;
+        },
+      );
+
+      const url = 'https://example.com/transient.jpg';
+      const ring = Color(0xFFEF4444);
+
+      // Attempt 1 fails -> fallback pin returned, NOT cached permanently.
+      final fallback = await service.buildMugshotPin(
+        incidentId: 'inc-retry',
+        photoUrl: url,
+        ringColor: ring,
+      );
+      expect(attempts, 1);
+      expect(fallback, isA<BytesMapBitmap>());
+      expect(service.cacheSize, 0);
+      expect(
+        service.hasCachedMugshotPhoto(photoUrl: url, ringColor: ring),
+        isFalse,
+      );
+      expect(service.canRetryMugshot(url), isFalse);
+
+      // Within 15s cooldown -> does NOT hammer network.
+      now = now.add(const Duration(seconds: 10));
+      await service.buildMugshotPin(
+        incidentId: 'inc-retry',
+        photoUrl: url,
+        ringColor: ring,
+      );
+      expect(attempts, 1);
+      expect(service.canRetryMugshot(url), isFalse);
+
+      // Past 15s cooldown -> retries, succeeds, and caches real photo permanently.
+      now = now.add(const Duration(seconds: 6));
+      expect(service.canRetryMugshot(url), isTrue);
+      final recovered = await service.buildMugshotPin(
+        incidentId: 'inc-retry',
+        photoUrl: url,
+        ringColor: ring,
+      );
+      expect(attempts, 2);
+      expect(recovered, isA<BytesMapBitmap>());
+      expect(service.cacheSize, 1);
+      expect(
+        service.hasCachedMugshotPhoto(photoUrl: url, ringColor: ring),
+        isTrue,
+      );
+      expect(
+        (recovered as BytesMapBitmap).byteData,
+        isNot(equals((fallback as BytesMapBitmap).byteData)),
+      );
+
+      // Subsequent call returns identical cached real-photo descriptor without refetching.
+      final cachedAgain = await service.buildMugshotPin(
+        incidentId: 'inc-retry',
+        photoUrl: url,
+        ringColor: ring,
+      );
+      expect(attempts, 2);
+      expect(identical(recovered, cachedAgain), isTrue);
+    });
+
+    test('failed mugshot fetch stops retrying after maxRetries is exhausted',
+        () async {
+      var now = DateTime.utc(2026, 12, 8, 12, 0, 0);
+      var attempts = 0;
+
+      final service = MapMarkerIconService(
+        retryCooldown: const Duration(seconds: 15),
+        maxRetries: 3,
+        clock: () => now,
+        fetchBytes: (String url) async {
+          attempts++;
+          return null;
+        },
+      );
+
+      const url = 'https://example.com/permanently-404.jpg';
+      const ring = Color(0xFFEF4444);
+
+      // Initial attempt + 3 retries = 4 total attempts.
+      for (int i = 0; i < 6; i++) {
+        await service.buildMugshotPin(
+          incidentId: 'inc-dead',
+          photoUrl: url,
+          ringColor: ring,
+        );
+        now = now.add(const Duration(seconds: 20));
+      }
+
+      expect(attempts, 4);
+      expect(service.canRetryMugshot(url), isFalse);
+      expect(service.cacheSize, 0);
+    });
+
+    test('proxy-first URL resolution handles .gov, INTERPOL, ccsheriff.net, jailbase.com, and already-proxied URLs',
+        () async {
+      final sampleImageBytes =
+          Uint8List.fromList(File('assets/memorials/kingvon.jpg').readAsBytesSync());
+
+      const proxyableSamples = <String>[
+        'https://www.fbi.gov/wanted/topten/sample/@@images/image/thumb',
+        'https://oklahoma.gov/content/dam/ok/en/oag/wanted/sample.jpg',
+        'https://www.dps.texas.gov/Texas10MostWanted/images/sample.jpg',
+        'https://www.tn.gov/content/dam/tn/tbi/images/sample.jpg',
+        'https://www.usmarshals.gov/sites/default/files/sample.jpg',
+        'https://ws-public.interpol.int/notices/v1/red/2025-12345/images/1',
+        'https://www.ccsheriff.net/inmates/photos/12345.jpg',
+        'https://www.sheriffleefl.org/booking/photo.jpg',
+        'https://www.jailbase.com/images/mugshot-1.jpg',
+        'https://imgstore.jailbase.com/small/abc.jpg',
+        'https://jailbase-photos.s3.amazonaws.com/county/mugshot.jpg',
+      ];
+
+      for (final rawUrl in proxyableSamples) {
+        expect(AppEnv.isProxyableMugshotUrl(rawUrl), isTrue, reason: rawUrl);
+        final candidates = MapMarkerIconService.buildCandidatePhotoUris(rawUrl);
+        expect(candidates.length, 2, reason: rawUrl);
+        expect(
+          candidates.first.toString(),
+          startsWith('https://crimemaps-515702.web.app/api/mugshot-proxy?url='),
+          reason: rawUrl,
+        );
+        expect(candidates.last.toString(), rawUrl, reason: rawUrl);
+      }
+
+      // Already-proxied direct endpoints (Lee County & Texas DPS): never double-wrapped.
+      const directProxyUrls = <String>[
+        'https://crimemaps-515702.web.app/api/mugshot-proxy?leeBookingId=987654',
+        'https://crimemaps-515702.web.app/api/mugshot-proxy?txDpsPage=StillWantedDetails&txDpsId=42',
+      ];
+      for (final proxyUrl in directProxyUrls) {
+        expect(AppEnv.isMugshotProxyUrl(proxyUrl), isTrue, reason: proxyUrl);
+        expect(AppEnv.buildMugshotProxyUrl(proxyUrl), proxyUrl, reason: proxyUrl);
+        expect(
+          AppEnv.resolveMugshotImageUrl(proxyUrl, forceProxy: true),
+          proxyUrl,
+          reason: proxyUrl,
+        );
+        final directCandidates =
+            MapMarkerIconService.buildCandidatePhotoUris(proxyUrl);
+        expect(directCandidates.length, 1, reason: proxyUrl);
+        expect(directCandidates.first.toString(), proxyUrl, reason: proxyUrl);
+      }
+
+      // Already-proxied `?url=...` link: requested directly first, raw URL fallback second.
+      const wrappedFbiUrl =
+          'https://crimemaps-515702.web.app/api/mugshot-proxy?url=https%3A%2F%2Fwww.fbi.gov%2Fwanted%2Fsample.jpg';
+      expect(AppEnv.isMugshotProxyUrl(wrappedFbiUrl), isTrue);
+      expect(AppEnv.buildMugshotProxyUrl(wrappedFbiUrl), wrappedFbiUrl);
+      final wrappedCandidates =
+          MapMarkerIconService.buildCandidatePhotoUris(wrappedFbiUrl);
+      expect(wrappedCandidates.length, 2);
+      expect(wrappedCandidates.first.toString(), wrappedFbiUrl);
+      expect(
+        wrappedCandidates.last.toString(),
+        'https://www.fbi.gov/wanted/sample.jpg',
+      );
+
+      // Verify runtime proxy-first fetch falls back to direct URL when proxy fails.
+      final requestedUrls = <String>[];
+      final fallbackService = MapMarkerIconService(
+        fetchBytes: (String url) async {
+          requestedUrls.add(url);
+          if (url.contains('/api/mugshot-proxy')) {
+            return null;
+          }
+          return sampleImageBytes;
+        },
+      );
+
+      const fbiUrl = 'https://www.fbi.gov/wanted/topten/sample.jpg';
+      final pin = await fallbackService.buildMugshotPin(
+        incidentId: 'inc-fbi',
+        photoUrl: fbiUrl,
+        ringColor: const Color(0xFFEF4444),
+      );
+      expect(pin, isA<BytesMapBitmap>());
+      expect(requestedUrls.length, 2);
+      expect(
+        requestedUrls.first,
+        startsWith('https://crimemaps-515702.web.app/api/mugshot-proxy?url='),
+      );
+      expect(requestedUrls.last, fbiUrl);
+      expect(
+        fallbackService.hasCachedMugshotPhoto(
+          photoUrl: fbiUrl,
+          ringColor: const Color(0xFFEF4444),
+        ),
+        isTrue,
+      );
     });
 
     test('buildMugshotPin falls back gracefully on network error or timeout without throwing',

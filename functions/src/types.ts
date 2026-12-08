@@ -48,6 +48,9 @@ export type CrimeFeedProvider =
   | 'lee_county_bookings'
   | 'socrata_bookings'
   | 'canadian_county_ok_bookings'
+  | 'texas_dps_wanted'
+  | 'tbi_wanted'
+  | 'us_marshals_wanted'
   | 'jailbase'
   | 'mock';
 

@@ -65,6 +65,7 @@ export interface HttpResponseLike {
   ok: boolean;
   status: number;
   json(): Promise<unknown>;
+  text?(): Promise<string>;
 }
 
 export type HttpFetcher = (
@@ -78,7 +79,12 @@ export const defaultFetcher: HttpFetcher = async (url, init) => {
     ...init,
     signal: AbortSignal.timeout(15000),
   });
-  return { ok: res.ok, status: res.status, json: () => res.json() as Promise<unknown> };
+  return {
+    ok: res.ok,
+    status: res.status,
+    json: () => res.json() as Promise<unknown>,
+    text: () => res.text(),
+  };
 };
 
 export async function fetchJson(fetcher: HttpFetcher, url: string, headers?: Record<string, string>): Promise<unknown> {
@@ -87,6 +93,18 @@ export async function fetchJson(fetcher: HttpFetcher, url: string, headers?: Rec
     throw new Error(`HTTP ${res.status} fetching ${redactUrlSecrets(url)}`);
   }
   return res.json();
+}
+
+export async function fetchText(fetcher: HttpFetcher, url: string, headers?: Record<string, string>): Promise<string> {
+  const res = await fetcher(url, headers === undefined ? undefined : { headers });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} fetching ${redactUrlSecrets(url)}`);
+  }
+  if (typeof res.text === 'function') {
+    return res.text();
+  }
+  const fallback = await res.json();
+  return typeof fallback === 'string' ? fallback : JSON.stringify(fallback);
 }
 
 /** Strips credential query params from URLs before logging. */

@@ -2,14 +2,14 @@
  * Official FBI Wanted Public API adapter (`https://api.fbi.gov/wanted/v1/list`).
  *
  * Returns official U.S. wanted / fugitive public records with FBI-hosted
- * mugshot / poster photographs mapped across all U.S. FBI Field Offices.
+ * mugshot / poster photographs mapped cleanly across all 35 U.S. preset metros
+ * and U.S. FBI Field Offices while staying well within `api.fbi.gov` rate limits.
  */
 import { CrimeFeedProvider, RawCrimeRecord } from '../types';
 import {
   asArray,
   asRecord,
   defaultFetcher,
-  fetchJson,
   HttpFetcher,
   JsonRecord,
   readString,
@@ -17,48 +17,33 @@ import {
 import {
   deterministicCoordOffset,
   FBI_FIELD_OFFICE_ANCHORS,
+  FBI_FIELD_OFFICE_RELATED_STATES,
   MetroAnchor,
   resolveUsMetroAnchor,
+  resolveUsMetroAnchorForStates,
 } from './usMetroAnchors';
 
 export interface FbiWantedConfig {
   id: string;
-  /** Number of general 50-item pages to fetch (default: 3 => 150 records). */
+  /** Number of general 50-item pages to fetch (default: 18 => 900 nationwide records). */
   pages?: number;
-  /** Priority FBI Field Office slugs to query directly for guaranteed metro coverage. */
+  /** Optional priority FBI Field Office slugs to query directly after general pages. */
   priorityFieldOffices?: readonly string[];
-  /** Maximum total records emitted across all pages/offices (default: 220). */
+  /** Maximum total records emitted across all pages/offices (default: 750). */
   limit?: number;
+  /** Polite delay in ms between small request batches (default: 200; set 0 in unit tests). */
+  requestDelayMs?: number;
 }
-
-const DEFAULT_FBI_FIELD_OFFICES: readonly string[] = [
-  'oklahomacity',
-  'atlanta',
-  'miami',
-  'tampa',
-  'phoenix',
-  'charlotte',
-  'nashville',
-  'lasvegas',
-  'kansascity',
-  'neworleans',
-  'indianapolis',
-  'louisville',
-  'birmingham',
-  'littlerock',
-  'dallas',
-  'houston',
-  'chicago',
-  'detroit',
-  'memphis',
-  'seattle',
-  'milwaukee',
-];
 
 const FBI_HEADERS: Record<string, string> = {
   Accept: 'application/json',
   'User-Agent': 'CrimeMapsCivicSafety/1.0',
 };
+
+function sleep(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function isMissingOrUnidentifiedPoster(item: JsonRecord): boolean {
   const posterClass = (readString(item, 'poster_classification') ?? '').toLowerCase();
@@ -88,20 +73,64 @@ function extractFbiPhotoUrl(item: JsonRecord): string | null {
   return null;
 }
 
-function resolveFbiAnchor(item: JsonRecord): MetroAnchor | null {
-  for (const rawOffice of asArray(item['field_offices'])) {
-    if (typeof rawOffice !== 'string') continue;
-    const key = rawOffice.toLowerCase().replace(/[^a-z]/g, '');
-    const anchor = FBI_FIELD_OFFICE_ANCHORS[key];
-    if (anchor !== undefined) return anchor;
-  }
+function stripHtmlFull(raw: string | null): string {
+  if (raw === null) return '';
+  return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
-  const fallbackText = [
+function cleanHtmlText(raw: string | null): string | undefined {
+  const cleaned = stripHtmlFull(raw);
+  return cleaned.length > 0 ? cleaned.slice(0, 280) : undefined;
+}
+
+function resolveFbiAnchor(item: JsonRecord): MetroAnchor | null {
+  const narrativeText = [
     readString(item, 'title') ?? '',
     readString(item, 'description') ?? '',
+    readString(item, 'place_of_birth') ?? '',
+    asArray(item['locations']).filter((s): s is string => typeof s === 'string').join(' '),
+    stripHtmlFull(readString(item, 'caution')),
+    stripHtmlFull(readString(item, 'details')),
+    stripHtmlFull(readString(item, 'remarks')),
     asArray(item['possible_states']).filter((s): s is string => typeof s === 'string').join(' '),
   ].join(' ');
-  return resolveUsMetroAnchor(fallbackText);
+
+  const officeKeys = asArray(item['field_offices'])
+    .filter((o): o is string => typeof o === 'string')
+    .map((o) => o.toLowerCase().replace(/[^a-z]/g, ''))
+    .filter((o) => o.length > 0);
+
+  // 1. If a field office spans multiple metros or states (e.g. Omaha -> Des Moines IA,
+  //    Kansas City -> Wichita KS, Tampa -> Orlando FL, Atlanta -> Savannah GA,
+  //    Cincinnati/Cleveland -> Columbus OH, San Antonio -> Austin TX), prefer a
+  //    specific metro match within the office's state(s) FIRST.
+  const relatedStates: string[] = [];
+  let primaryOfficeAnchor: MetroAnchor | null = null;
+  for (const key of officeKeys) {
+    const anchor = FBI_FIELD_OFFICE_ANCHORS[key];
+    if (anchor !== undefined && primaryOfficeAnchor === null) {
+      primaryOfficeAnchor = anchor;
+    }
+    const states = FBI_FIELD_OFFICE_RELATED_STATES[key];
+    if (states !== undefined) {
+      for (const st of states) {
+        if (!relatedStates.includes(st)) relatedStates.push(st);
+      }
+    } else if (anchor !== undefined && !relatedStates.includes(anchor.stateCode)) {
+      relatedStates.push(anchor.stateCode);
+    }
+  }
+
+  if (relatedStates.length > 0) {
+    const stateSpecific = resolveUsMetroAnchorForStates(narrativeText, relatedStates);
+    if (stateSpecific !== null) return stateSpecific;
+  }
+
+  // 2. Fall back to the authoritative FBI Field Office anchor.
+  if (primaryOfficeAnchor !== null) return primaryOfficeAnchor;
+
+  // 3. Final fallback: scan narrative text against all 35 U.S. metro anchors.
+  return resolveUsMetroAnchor(narrativeText);
 }
 
 function extractFbiCharges(item: JsonRecord): string[] {
@@ -124,12 +153,6 @@ function extractFbiCharges(item: JsonRecord): string[] {
   return charges.length > 0 ? charges : ['FBI Public Wanted Notice (Alleged)'];
 }
 
-function cleanHtmlText(raw: string | null): string | undefined {
-  if (raw === null) return undefined;
-  const cleaned = raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  return cleaned.length > 0 ? cleaned.slice(0, 280) : undefined;
-}
-
 export class FbiWantedAdapter {
   readonly provider: CrimeFeedProvider = 'fbi_wanted';
   private static readonly BASE_URL = 'https://api.fbi.gov/wanted/v1/list';
@@ -144,22 +167,31 @@ export class FbiWantedAdapter {
     return this.config.id;
   }
 
-  private async fetchPageUrl(url: string): Promise<JsonRecord[]> {
+  private async fetchPageUrl(url: string): Promise<{ items: JsonRecord[]; rateLimited: boolean }> {
     try {
-      const payload = asRecord(await fetchJson(this.fetcher, url, FBI_HEADERS));
-      if (payload === null) return [];
-      return asArray(payload['items'])
+      const res = await this.fetcher(url, { headers: FBI_HEADERS });
+      if (res.status === 429) {
+        return { items: [], rateLimited: true };
+      }
+      if (!res.ok) {
+        return { items: [], rateLimited: false };
+      }
+      const payload = asRecord(await res.json());
+      if (payload === null) return { items: [], rateLimited: false };
+      const items = asArray(payload['items'])
         .map(asRecord)
         .filter((r): r is JsonRecord => r !== null);
+      return { items, rateLimited: false };
     } catch {
-      return [];
+      return { items: [], rateLimited: false };
     }
   }
 
   async fetchRecords(_since: Date): Promise<RawCrimeRecord[]> {
-    const pages = Math.max(1, Math.min(this.config.pages ?? 3, 6));
-    const offices = this.config.priorityFieldOffices ?? DEFAULT_FBI_FIELD_OFFICES;
-    const limit = this.config.limit ?? 220;
+    const pages = Math.max(1, Math.min(this.config.pages ?? 18, 24));
+    const offices = this.config.priorityFieldOffices ?? [];
+    const limit = this.config.limit ?? 750;
+    const delayMs = this.config.requestDelayMs ?? 200;
 
     const urls: string[] = [];
     for (let page = 1; page <= pages; page += 1) {
@@ -168,16 +200,20 @@ export class FbiWantedAdapter {
     for (const office of offices) {
       const cleanOffice = office.toLowerCase().replace(/[^a-z]/g, '');
       if (cleanOffice.length > 0) {
-        urls.push(`${FbiWantedAdapter.BASE_URL}?field_offices=${cleanOffice}&pageSize=15`);
+        urls.push(`${FbiWantedAdapter.BASE_URL}?field_offices=${cleanOffice}&pageSize=20`);
       }
     }
 
     const byUid = new Map<string, JsonRecord>();
-    const BATCH_SIZE = 6;
+    // Small polite batches prevent triggering api.fbi.gov's ~20 req/min HTTP 429 limit.
+    const BATCH_SIZE = 2;
     for (let i = 0; i < urls.length; i += BATCH_SIZE) {
+      if (i > 0) await sleep(delayMs);
       const batch = urls.slice(i, i + BATCH_SIZE);
       const results = await Promise.all(batch.map((u) => this.fetchPageUrl(u)));
-      for (const items of results) {
+      let hitRateLimit = false;
+      for (const { items, rateLimited } of results) {
+        if (rateLimited) hitRateLimit = true;
         for (const item of items) {
           const uid = readString(item, 'uid');
           if (uid !== null && !byUid.has(uid)) {
@@ -185,6 +221,7 @@ export class FbiWantedAdapter {
           }
         }
       }
+      if (hitRateLimit) break;
     }
 
     const now = this.clock();

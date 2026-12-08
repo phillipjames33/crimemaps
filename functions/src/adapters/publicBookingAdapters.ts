@@ -3,6 +3,10 @@
  *  - Oklahoma Office of the Attorney General Most Wanted (`oklahoma.gov`)
  *  - Lee County Sheriff's Office (FL) Public Bookings (`sheriffleefl.org`)
  *  - Socrata Public County Jail / Arrest Logs (Fulton County GA, King County WA, Montgomery County MD)
+ *  - Canadian County Sheriff's Office (OKC Metro • `ccsheriff.net`)
+ *  - Texas Department of Public Safety Most Wanted (`dps.texas.gov`)
+ *  - Tennessee Bureau of Investigation Top 10 Most Wanted (`tn.gov`)
+ *  - U.S. Marshals Service 15 Most Wanted (`usmarshals.gov`)
  */
 import { CrimeFeedProvider, RawCrimeRecord } from '../types';
 import {
@@ -10,6 +14,7 @@ import {
   asRecord,
   defaultFetcher,
   fetchJson,
+  fetchText,
   HttpFetcher,
   JsonRecord,
   readDate,
@@ -21,12 +26,26 @@ import {
   MetroAnchor,
   OKLAHOMA_DEFAULT_ANCHOR,
   OKLAHOMA_LOCATION_ANCHORS,
+  resolveUsMetroAnchor,
+  TENNESSEE_DEFAULT_ANCHOR,
+  TENNESSEE_LOCATION_ANCHORS,
+  TEXAS_DEFAULT_ANCHOR,
+  TEXAS_LOCATION_ANCHORS,
 } from './usMetroAnchors';
 
 const DEFAULT_HEADERS: Record<string, string> = {
   Accept: 'application/json',
   'User-Agent': 'CrimeMapsCivicSafety/1.0',
 };
+
+const BROWSER_HTML_HEADERS: Record<string, string> = {
+  Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+  'Accept-Language': 'en-US,en;q=0.9',
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+};
+
+const DEFAULT_MUGSHOT_PROXY_BASE_URL = 'https://crimemaps-515702.web.app/api/mugshot-proxy';
 
 // ──────────────── Oklahoma Attorney General Most Wanted (OK) ────────────────
 
@@ -198,14 +217,15 @@ export class OklahomaAgMostWantedAdapter {
 export interface LeeCountyBookingsConfig {
   id: string;
   endpoint?: string;
+  proxyBaseUrl?: string;
   limit?: number;
 }
 
 const LEE_COUNTY_DEFAULT_URL = 'https://www.sheriffleefl.org/public-api/bookings';
 
 /**
- * Fetches live official county jail bookings from the Lee County Sheriff's
- * Office public JSON API (`https://www.sheriffleefl.org/public-api/bookings`).
+ * Fetches live official county jail bookings WITH real JPEG mugshots from the
+ * Lee County Sheriff's Office public JSON API (`sheriffleefl.org/public-api/bookings`).
  */
 export class LeeCountyFlBookingAdapter {
   readonly provider: CrimeFeedProvider = 'lee_county_bookings';
@@ -222,6 +242,7 @@ export class LeeCountyFlBookingAdapter {
 
   async fetchRecords(_since: Date): Promise<RawCrimeRecord[]> {
     const baseUrl = this.config.endpoint ?? LEE_COUNTY_DEFAULT_URL;
+    const proxyBase = (this.config.proxyBaseUrl ?? DEFAULT_MUGSHOT_PROXY_BASE_URL).replace(/\/+$/, '');
     const limit = this.config.limit ?? 40;
     const url = `${baseUrl}?limit=${limit}`;
     const payload = await fetchJson(this.fetcher, url, DEFAULT_HEADERS);
@@ -251,6 +272,12 @@ export class LeeCountyFlBookingAdapter {
       const charges = statusText !== null ? [`County Booking (${statusText})`] : ['Public County Booking (Alleged)'];
       const occurredAt = new Date(Math.min(bookDate.getTime(), now.getTime() - 26 * 60 * 60 * 1000));
 
+      const rawBase64Image = readString(row, 'image');
+      const bookingPhotoUrl =
+        rawBase64Image !== null && /^\d{1,12}$/.test(bookingNumber)
+          ? `${proxyBase}?leeBookingId=${encodeURIComponent(bookingNumber)}`
+          : null;
+
       out.push({
         provider: 'lee_county_bookings',
         externalId: `lee_${bookingNumber}`,
@@ -268,8 +295,7 @@ export class LeeCountyFlBookingAdapter {
         sourceAgency: "Lee County Sheriff's Office (FL) Open Data",
         booking: {
           name: fullName,
-          // Lee County API returns inline base64 rather than an HTTPS URL; keep null for mobile compatibility.
-          bookingPhotoUrl: null,
+          bookingPhotoUrl,
           charges,
           bookingDate: bookDate,
           sourceAgency: "Lee County Sheriff's Office (FL) Open Data",
@@ -562,6 +588,421 @@ export class CanadianCountyOkBookingAdapter {
         },
       });
     }
+    return out;
+  }
+}
+
+// ─────────────── Texas DPS Most Wanted (TX: Austin / Dallas / Houston) ───────────────
+
+export interface TexasDpsMostWantedConfig {
+  id: string;
+  baseUrl?: string;
+  proxyBaseUrl?: string;
+  limit?: number;
+}
+
+const TX_DPS_DEFAULT_BASE = 'https://www.dps.texas.gov/Texas10MostWanted/MostWanted';
+
+const TX_DPS_LIST_PAGES: ReadonlyArray<{
+  listPath: string;
+  detailPage: 'StillWantedDetails' | 'FugitiveDetails' | 'SexOffenderDetails';
+}> = [
+  { listPath: 'Fugitives', detailPage: 'FugitiveDetails' },
+  { listPath: 'SexOffenders', detailPage: 'SexOffenderDetails' },
+  { listPath: 'StillWanted', detailPage: 'StillWantedDetails' },
+];
+
+function resolveTexasAnchor(text: string): MetroAnchor {
+  for (const anchor of TEXAS_LOCATION_ANCHORS) {
+    if (anchor.pattern.test(text)) return anchor;
+  }
+  return TEXAS_DEFAULT_ANCHOR;
+}
+
+function normalizeTxDpsDetailPage(
+  href: string,
+  fallback: 'StillWantedDetails' | 'FugitiveDetails' | 'SexOffenderDetails',
+): 'StillWantedDetails' | 'FugitiveDetails' | 'SexOffenderDetails' {
+  const lower = href.toLowerCase();
+  if (lower.includes('stillwanteddetails')) return 'StillWantedDetails';
+  if (lower.includes('sexoffenderdetails')) return 'SexOffenderDetails';
+  if (lower.includes('fugitivedetails')) return 'FugitiveDetails';
+  return fallback;
+}
+
+/**
+ * Fetches active Texas Department of Public Safety Most Wanted fugitives and
+ * sex offenders (`dps.texas.gov`), streaming official JPEG mugshots via our
+ * allowlisted `mugshotPhotoProxy` (`?txDpsPage=...&txDpsId=...`).
+ */
+export class TexasDpsMostWantedAdapter {
+  readonly provider: CrimeFeedProvider = 'texas_dps_wanted';
+
+  constructor(
+    private readonly config: TexasDpsMostWantedConfig,
+    private readonly fetcher: HttpFetcher = defaultFetcher,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
+
+  get id(): string {
+    return this.config.id;
+  }
+
+  async fetchRecords(_since: Date): Promise<RawCrimeRecord[]> {
+    const baseUrl = (this.config.baseUrl ?? TX_DPS_DEFAULT_BASE).replace(/\/+$/, '');
+    const proxyBase = (this.config.proxyBaseUrl ?? DEFAULT_MUGSHOT_PROXY_BASE_URL).replace(/\/+$/, '');
+    const limit = this.config.limit ?? 65;
+
+    const pages = await Promise.all(
+      TX_DPS_LIST_PAGES.map(async (spec) => {
+        try {
+          const html = await fetchText(this.fetcher, `${baseUrl}/${spec.listPath}`, BROWSER_HTML_HEADERS);
+          return { spec, html };
+        } catch {
+          return { spec, html: '' };
+        }
+      }),
+    );
+
+    const now = this.clock();
+    const occurredAt = new Date(now.getTime() - 48 * 60 * 60 * 1000);
+    const seenIds = new Set<string>();
+    const out: RawCrimeRecord[] = [];
+
+    for (const { spec, html } of pages) {
+      if (html.length === 0) continue;
+      const chunks = html.split(/<div\s+class="fugiDiv"/i).slice(1);
+      for (const chunk of chunks) {
+        if (out.length >= limit) break;
+        // Skip captured banners if present on any list page.
+        if (/capturedBanner|alt="Captured"/i.test(chunk)) continue;
+
+        const hrefMatch = /href="([^"]*Details\?id=(\d+)[^"]*)"/i.exec(chunk);
+        if (hrefMatch === null) continue;
+        const txId = hrefMatch[2];
+        if (seenIds.has(txId)) continue;
+        if (!/data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(chunk)) continue;
+
+        const fNameRaw = /class="fName"[^>]*>([\s\S]*?)<\/span>/i.exec(chunk)?.[1] ?? '';
+        const lNameRaw = /class="lName"[^>]*>([\s\S]*?)<\/span>/i.exec(chunk)?.[1] ?? '';
+        const fullName = stripHtmlEntities(`${fNameRaw} ${lNameRaw}`).trim();
+        if (fullName.length === 0) continue;
+
+        const plainCard = stripHtmlEntities(
+          chunk.replace(/data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=\s]+/gi, ''),
+        );
+        const wantedMatch = /Wanted For:\s*([\s\S]*?)(?:Criminal History:|Gang Affiliations:|Last Known Address:|Reward|$)/i.exec(
+          plainCard,
+        );
+        const lkaMatch = /Last Known Address:\s*([\s\S]*?)(?:Reward|Up to \$|$)/i.exec(plainCard);
+
+        const rawCharges = (wantedMatch?.[1] ?? '').trim();
+        const charges = rawCharges.length > 0
+          ? rawCharges
+              .split(/,\s+(?=[A-Z])/)
+              .map((c) => c.trim())
+              .filter((c) => c.length > 0)
+              .slice(0, 5)
+          : ['Texas DPS Most Wanted Felony Warrant (Alleged)'];
+        if (charges.length === 0) charges.push('Texas DPS Most Wanted Felony Warrant (Alleged)');
+
+        const lastKnown = (lkaMatch?.[1] ?? '').trim().slice(0, 80);
+        const anchor = resolveTexasAnchor(`${lastKnown} ${plainCard}`);
+        const detailPage = normalizeTxDpsDetailPage(hrefMatch[1], spec.detailPage);
+        const photoUrl = `${proxyBase}?txDpsPage=${encodeURIComponent(detailPage)}&txDpsId=${encodeURIComponent(txId)}`;
+        const { dLat, dLng } = deterministicCoordOffset(`txdps_${txId}`);
+
+        seenIds.add(txId);
+        out.push({
+          provider: 'texas_dps_wanted',
+          externalId: `txdps_${txId}`,
+          title: `Texas Most Wanted: ${charges[0].slice(0, 72)}`,
+          description: `${charges.join(' • ')}${lastKnown.length > 0 ? ` — Last Known: ${lastKnown}` : ''}`.slice(
+            0,
+            280,
+          ),
+          address: lastKnown.length > 0 ? `${lastKnown} • Texas DPS Warrant` : `${anchor.cityName}, TX`,
+          placeName: `${anchor.cityName} Metro • Texas DPS Most Wanted`,
+          placeType: 'public_warrant',
+          latitude: anchor.latitude + dLat,
+          longitude: anchor.longitude + dLng,
+          cityName: anchor.cityName,
+          citySlug: anchor.citySlug,
+          stateCode: 'TX',
+          occurredAt,
+          sourceAgency: 'Texas Department of Public Safety (dps.texas.gov)',
+          booking: {
+            name: fullName,
+            bookingPhotoUrl: photoUrl,
+            charges,
+            bookingDate: now,
+            sourceAgency: 'Texas Department of Public Safety (dps.texas.gov)',
+          },
+        });
+      }
+    }
+
+    return out;
+  }
+}
+
+// ──────────── Tennessee Bureau of Investigation Top 10 Most Wanted (TN) ────────────
+
+export interface TennesseeTbiMostWantedConfig {
+  id: string;
+  endpoint?: string;
+  limit?: number;
+}
+
+const TBI_DEFAULT_URL = 'https://www.tn.gov/tbi/tbis-top-10-most-wanted.html';
+const TBI_ORIGIN = 'https://www.tn.gov';
+
+function resolveTennesseeAnchor(text: string): MetroAnchor {
+  for (const anchor of TENNESSEE_LOCATION_ANCHORS) {
+    if (anchor.pattern.test(text)) return anchor;
+  }
+  return TENNESSEE_DEFAULT_ANCHOR;
+}
+
+function extractTbiCharges(narrative: string): string[] {
+  const match =
+    /(?:for|charges?\s+of|sentence\s+for|accused\s+of)\s+([^.]{4,140})/i.exec(narrative);
+  if (match === null) return ['TBI Top 10 Most Wanted Warrant (Alleged)'];
+  const raw = match[1].replace(/\s+in connection to.*$/i, '').trim();
+  const parts = raw
+    .split(/,\s+(?:and\s+)?|\s+and\s+(?=[A-Z])/i)
+    .map((c) => c.trim())
+    .filter((c) => c.length > 2)
+    .slice(0, 4);
+  return parts.length > 0 ? parts : ['TBI Top 10 Most Wanted Warrant (Alleged)'];
+}
+
+/**
+ * Fetches active Tennessee Bureau of Investigation Top 10 Most Wanted fugitives
+ * with official `.gov` JPEG/PNG mugshots from `tn.gov/tbi/tbis-top-10-most-wanted.html`.
+ */
+export class TennesseeTbiMostWantedAdapter {
+  readonly provider: CrimeFeedProvider = 'tbi_wanted';
+
+  constructor(
+    private readonly config: TennesseeTbiMostWantedConfig,
+    private readonly fetcher: HttpFetcher = defaultFetcher,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
+
+  get id(): string {
+    return this.config.id;
+  }
+
+  async fetchRecords(_since: Date): Promise<RawCrimeRecord[]> {
+    const endpoint = this.config.endpoint ?? TBI_DEFAULT_URL;
+    const limit = this.config.limit ?? 15;
+    const html = await fetchText(this.fetcher, endpoint, BROWSER_HTML_HEADERS);
+    const blocks = html.split(/<div\s+class="tn-textandimage/i).slice(1);
+
+    const now = this.clock();
+    const occurredAt = new Date(now.getTime() - 48 * 60 * 60 * 1000);
+    const out: RawCrimeRecord[] = [];
+
+    for (let idx = 0; idx < blocks.length && out.length < limit; idx += 1) {
+      const block = blocks[idx].slice(0, 4500);
+      const imgMatch = /src="([^"]*\/_jcr_content\/[^"]+\.(?:jpg|jpeg|png))"/i.exec(block);
+      if (imgMatch === null) continue;
+
+      const rawImg = imgMatch[1].trim();
+      if (/captured/i.test(rawImg)) continue;
+      const photoUrl = rawImg.startsWith('https://') ? rawImg : `${TBI_ORIGIN}${rawImg}`;
+
+      const cleaned = stripHtmlEntities(block.replace(/<script[\s\S]*?<\/script>/gi, ' '))
+        .replace(/^[^">]*">\s*/, '')
+        .trim();
+
+      const nameMatch = /^([A-Z][A-Za-z.'-]+(?:\s+[A-Za-z.'-]+){1,4})\s+Reward:/i.exec(cleaned);
+      if (nameMatch === null) continue;
+      const fullName = nameMatch[1].trim();
+
+      const narrative = cleaned.replace(/^[\s\S]*?Reward:\s*(?:Up\s+To\s+)?\$[\d,]+\s*/i, '').trim();
+      const charges = extractTbiCharges(narrative);
+      const anchor = resolveTennesseeAnchor(narrative);
+      const slugKey = fullName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const { dLat, dLng } = deterministicCoordOffset(`tbi_${slugKey}`);
+
+      out.push({
+        provider: 'tbi_wanted',
+        externalId: `tbi_${slugKey}`,
+        title: `TBI Most Wanted: ${charges[0].slice(0, 72)}`,
+        description:
+          narrative.length > 0
+            ? narrative.slice(0, 280)
+            : `${charges.join(' • ')} — ${anchor.cityName}, TN`,
+        address: `Tennessee Bureau of Investigation Warrant • ${anchor.cityName}, TN`,
+        placeName: `${anchor.cityName} Metro • TBI Top 10 Most Wanted`,
+        placeType: 'public_warrant',
+        latitude: anchor.latitude + dLat,
+        longitude: anchor.longitude + dLng,
+        cityName: anchor.cityName,
+        citySlug: anchor.citySlug,
+        stateCode: 'TN',
+        occurredAt,
+        sourceAgency: 'Tennessee Bureau of Investigation (tn.gov)',
+        booking: {
+          name: fullName,
+          bookingPhotoUrl: photoUrl,
+          charges,
+          bookingDate: now,
+          sourceAgency: 'Tennessee Bureau of Investigation (tn.gov)',
+        },
+      });
+    }
+
+    return out;
+  }
+}
+
+// ──────────────── U.S. Marshals Service 15 Most Wanted (Federal) ────────────────
+
+export interface UsMarshalsMostWantedConfig {
+  id: string;
+  endpoint?: string;
+  limit?: number;
+}
+
+const USMS_DEFAULT_URL =
+  'https://www.usmarshals.gov/what-we-do/fugitive-investigations/15-most-wanted-fugitive';
+const USMS_ORIGIN = 'https://www.usmarshals.gov';
+
+/**
+ * Fetches active U.S. Marshals Service 15 Most Wanted federal fugitives with
+ * official `.gov` portrait mugshots from `usmarshals.gov`.
+ */
+export class UsMarshalsMostWantedAdapter {
+  readonly provider: CrimeFeedProvider = 'us_marshals_wanted';
+
+  constructor(
+    private readonly config: UsMarshalsMostWantedConfig,
+    private readonly fetcher: HttpFetcher = defaultFetcher,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
+
+  get id(): string {
+    return this.config.id;
+  }
+
+  async fetchRecords(_since: Date): Promise<RawCrimeRecord[]> {
+    const endpoint = this.config.endpoint ?? USMS_DEFAULT_URL;
+    const limit = this.config.limit ?? 15;
+    const listHtml = await fetchText(this.fetcher, endpoint, BROWSER_HTML_HEADERS);
+
+    // Pair listing portraits with detail links from card containers on the main 15 Most Wanted page.
+    const cardEntries: Array<{ slug: string; detailPath: string; listImgUrl: string | null }> = [];
+    const seenPaths = new Set<string>();
+    const linkRe = /href="(\/what-we-do\/fugitive-apprehension\/15-most-wanted-fugitive\/([a-z0-9-]+))"/gi;
+    let m: RegExpExecArray | null;
+    while ((m = linkRe.exec(listHtml)) !== null) {
+      const detailPath = m[1];
+      const slug = m[2];
+      if (seenPaths.has(detailPath)) continue;
+      seenPaths.add(detailPath);
+
+      const windowStart = Math.max(0, m.index - 1400);
+      const context = listHtml.slice(windowStart, m.index + 400);
+      const imgMatches = [...context.matchAll(/src="(\/sites\/default\/files\/acquiadam[^"]+\.(?:jpg|jpeg|png))"/gi)];
+      const lastImg = imgMatches.length > 0 ? imgMatches[imgMatches.length - 1][1] : null;
+      cardEntries.push({
+        slug,
+        detailPath,
+        listImgUrl: lastImg !== null ? `${USMS_ORIGIN}${lastImg}` : null,
+      });
+    }
+
+    const now = this.clock();
+    const occurredAt = new Date(now.getTime() - 48 * 60 * 60 * 1000);
+    const out: RawCrimeRecord[] = [];
+
+    const BATCH = 4;
+    for (let i = 0; i < cardEntries.length && out.length < limit; i += BATCH) {
+      const slice = cardEntries.slice(i, i + BATCH);
+      const settled = await Promise.all(
+        slice.map(async (entry): Promise<RawCrimeRecord | null> => {
+          try {
+            const detailHtml = await fetchText(
+              this.fetcher,
+              `${USMS_ORIGIN}${entry.detailPath}`,
+              BROWSER_HTML_HEADERS,
+            );
+            const h1Raw = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(detailHtml)?.[1] ?? '';
+            const fullName = stripHtmlEntities(h1Raw)
+              .replace(/^15 Most Wanted\s*/i, '')
+              .trim();
+            if (fullName.length === 0) return null;
+
+            const mugMatch =
+              /src="(\/sites\/default\/files\/acquiadam[^"]*(?:mug|most-wanted)[^"]*\.(?:jpg|jpeg|png))"/i.exec(
+                detailHtml,
+              );
+            const photoUrl =
+              mugMatch !== null ? `${USMS_ORIGIN}${mugMatch[1]}` : entry.listImgUrl;
+            if (photoUrl === null) return null;
+
+            const mainSection =
+              /<main[^>]*>([\s\S]*?)<\/main>/i.exec(detailHtml)?.[1] ?? detailHtml;
+            const plain = stripHtmlEntities(
+              mainSection
+                .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                .replace(/<style[\s\S]*?<\/style>/gi, ' '),
+            );
+
+            const wantedMatch =
+              /Wanted For\s+([\s\S]{3,160}?)(?:Aliases|Reward|Wanted Since|Date of Birth|$)/i.exec(plain);
+            const rawCharges = (wantedMatch?.[1] ?? '').trim();
+            const charges = rawCharges.length > 0
+              ? rawCharges
+                  .split(/,\s+(?=[A-Z])/)
+                  .map((c) => c.trim())
+                  .filter((c) => c.length > 0)
+                  .slice(0, 5)
+              : ['U.S. Marshals 15 Most Wanted Warrant (Alleged)'];
+
+            // Strip footer/header boilerplate before geo-matching the narrative.
+            const narrativeStart = plain.indexOf('Wanted For');
+            const narrative = narrativeStart >= 0 ? plain.slice(narrativeStart, narrativeStart + 1800) : plain;
+            const anchor = resolveUsMetroAnchor(narrative);
+            if (anchor === null) return null;
+
+            const { dLat, dLng } = deterministicCoordOffset(`usms_${entry.slug}`);
+            return {
+              provider: 'us_marshals_wanted',
+              externalId: `usms_${entry.slug.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+              title: `U.S. Marshals Wanted: ${charges[0].slice(0, 72)}`,
+              description: `${charges.join(' • ')} — ${anchor.cityName}, ${anchor.stateCode}`,
+              address: `U.S. Marshals Federal Warrant • ${anchor.cityName}, ${anchor.stateCode}`,
+              placeName: `${anchor.cityName} Metro • U.S. Marshals 15 Most Wanted`,
+              placeType: 'public_warrant',
+              latitude: anchor.latitude + dLat,
+              longitude: anchor.longitude + dLng,
+              cityName: anchor.cityName,
+              citySlug: anchor.citySlug,
+              stateCode: anchor.stateCode,
+              occurredAt,
+              sourceAgency: 'U.S. Marshals Service (usmarshals.gov)',
+              booking: {
+                name: fullName,
+                bookingPhotoUrl: photoUrl,
+                charges,
+                bookingDate: now,
+                sourceAgency: 'U.S. Marshals Service (usmarshals.gov)',
+              },
+            };
+          } catch {
+            return null;
+          }
+        }),
+      );
+      for (const rec of settled) {
+        if (rec !== null && out.length < limit) out.push(rec);
+      }
+    }
+
     return out;
   }
 }

@@ -14,7 +14,32 @@ void main() {
         () async {
       final repo = CuratedMemorialRepository();
       final all = await repo.fetchMemorials();
-      expect(all.length, greaterThanOrEqualTo(14));
+      expect(all.length, greaterThanOrEqualTo(45));
+
+      // All IDs must be unique and all 16 original memorial IDs must remain intact.
+      final ids = all.map((HipHopMemorial m) => m.id).toSet();
+      expect(ids.length, equals(all.length));
+      const originalIds = <String>[
+        'mem-tupac-vegas',
+        'mem-biggie-la',
+        'mem-nipsey-la',
+        'mem-popsmoke-la',
+        'mem-pnbrock-la',
+        'mem-drakeo-la',
+        'mem-takeoff-houston',
+        'mem-youngdolph-memphis',
+        'mem-kingvon-atlanta',
+        'mem-bankrollfresh-atlanta',
+        'mem-xxxtentacion-fl',
+        'mem-mo3-dallas',
+        'mem-bigl-nyc',
+        'mem-jammasterjay-nyc',
+        'mem-proof-detroit',
+        'mem-macdre-kc',
+      ];
+      for (final originalId in originalIds) {
+        expect(ids, contains(originalId));
+      }
 
       for (final region in MemorialRegion.values) {
         final byRegion = await repo.fetchMemorials(region: region);
@@ -26,13 +51,67 @@ void main() {
       expect(nipsey, hasLength(1));
       expect(nipsey.first.artistName, contains('Nipsey Hussle'));
 
-      // Every memorial entry must bundle a verified legal free photo and credit
+      final screw = await repo.fetchMemorials(searchQuery: 'DJ Screw');
+      expect(screw, isNotEmpty);
+      expect(screw.first.citySlug, equals('houston'));
+
+      final attributionText =
+          File('assets/memorials/ATTRIBUTION.md').readAsStringSync();
+      final referencedAssets = <String>{};
+
+      // Every memorial entry must have valid metadata, and every bundled photo
+      // must exist on disk with valid JPEG/PNG bytes, credits, and attribution.
       for (final memorial in all) {
-        expect(memorial.artistPhotoAsset, isNotNull);
-        expect(memorial.artistPhotoAsset, startsWith('assets/memorials/'));
-        expect(File(memorial.artistPhotoAsset!).existsSync(), isTrue);
-        expect(memorial.artistPhotoCredit.trim(), isNotEmpty);
+        expect(memorial.artistName.trim(), isNotEmpty);
+        expect(memorial.dateLabel.trim(), isNotEmpty);
+        expect(memorial.address.trim(), isNotEmpty);
+        expect(memorial.summary.trim(), isNotEmpty);
+        expect(memorial.sourceCitation.trim(), isNotEmpty);
+        expect(memorial.photoAttribution.trim(), isNotEmpty);
+        expect(memorial.latitude, inInclusiveRange(24.0, 50.0));
+        expect(memorial.longitude, inInclusiveRange(-125.0, -66.0));
+
+        final asset = memorial.artistPhotoAsset;
+        if (asset != null) {
+          expect(asset, startsWith('assets/memorials/'));
+          final file = File(asset);
+          expect(file.existsSync(), isTrue, reason: 'Missing asset $asset');
+          final bytes = file.readAsBytesSync();
+          expect(bytes.length, greaterThan(1024), reason: 'Too small: $asset');
+          final isJpeg = bytes.length >= 3 &&
+              bytes[0] == 0xFF &&
+              bytes[1] == 0xD8 &&
+              bytes[2] == 0xFF;
+          final isPng = bytes.length >= 4 &&
+              bytes[0] == 0x89 &&
+              bytes[1] == 0x50 &&
+              bytes[2] == 0x4E &&
+              bytes[3] == 0x47;
+          expect(isJpeg || isPng, isTrue, reason: 'Invalid image bytes: $asset');
+          expect(
+            memorial.artistPhotoCredit.trim(),
+            isNotEmpty,
+            reason: 'Missing artistPhotoCredit for ${memorial.id}',
+          );
+          final basename = asset.split('/').last;
+          expect(
+            attributionText,
+            contains('`$basename`'),
+            reason: 'Missing ATTRIBUTION.md entry for $basename',
+          );
+          referencedAssets.add(basename);
+        }
       }
+
+      // Ensure at least 40 bundled free-licensed photos are present and no orphan images exist.
+      expect(referencedAssets.length, greaterThanOrEqualTo(40));
+      final diskImages = Directory('assets/memorials')
+          .listSync()
+          .whereType<File>()
+          .map((File f) => f.uri.pathSegments.last)
+          .where((String name) => name.endsWith('.jpg') || name.endsWith('.png'))
+          .toSet();
+      expect(diskImages, equals(referencedAssets));
     });
 
     testWidgets(

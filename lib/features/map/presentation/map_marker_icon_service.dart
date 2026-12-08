@@ -24,19 +24,27 @@ class MapMarkerIconService {
     AssetBundle? bundle,
     http.Client? httpClient,
     MarkerImageByteFetcher? fetchBytes,
-    Duration httpTimeout = const Duration(seconds: 7),
+    Duration httpTimeout = const Duration(seconds: 10),
+    Duration retryCooldown = const Duration(seconds: 15),
+    int maxRetries = 3,
+    DateTime Function()? clock,
     double rasterScale = 2.0,
   }) : _bundle = bundle,
        _httpClient = httpClient,
        _fetchBytes = fetchBytes,
        _httpTimeout = httpTimeout,
+       _retryCooldown = retryCooldown,
+       _maxRetries = maxRetries < 0 ? 0 : maxRetries,
+       _clock = clock ?? DateTime.now,
        _rasterScale = rasterScale.clamp(1.0, 3.0);
 
   /// Shared default singleton instance for convenient reuse across map rebuilds.
   static final MapMarkerIconService instance = MapMarkerIconService();
 
-  static const double _photoLogicalWidth = 54.0;
-  static const double _photoLogicalHeight = 64.0;
+  static const double _memorialLogicalWidth = 54.0;
+  static const double _memorialLogicalHeight = 64.0;
+  static const double _mugshotLogicalWidth = 58.0;
+  static const double _mugshotLogicalHeight = 68.0;
   static const double _badgeLogicalWidth = 38.0;
   static const double _badgeLogicalHeight = 44.0;
   static const double _cameraLogicalSize = 34.0;
@@ -46,6 +54,9 @@ class MapMarkerIconService {
   final http.Client? _httpClient;
   final MarkerImageByteFetcher? _fetchBytes;
   final Duration _httpTimeout;
+  final Duration _retryCooldown;
+  final int _maxRetries;
+  final DateTime Function() _clock;
   final double _rasterScale;
 
   final Map<String, BitmapDescriptor> _memorialCache =
@@ -53,12 +64,21 @@ class MapMarkerIconService {
   final Map<String, Future<BitmapDescriptor>> _memorialInFlight =
       <String, Future<BitmapDescriptor>>{};
 
+  /// Permanent cache for mugshot descriptors ONLY when the actual photo
+  /// downloaded and decoded successfully. Fallback silhouettes are never
+  /// permanently cached here.
   final Map<String, BitmapDescriptor> _mugshotCache =
       <String, BitmapDescriptor>{};
   final Map<String, Future<BitmapDescriptor>> _mugshotInFlight =
       <String, Future<BitmapDescriptor>>{};
-  final Map<String, Uint8List?> _fetchedPhotoBytesCache =
-      <String, Uint8List?>{};
+
+  /// Stores ONLY verified, decodable photo bytes. Never caches `null`.
+  final Map<String, Uint8List> _fetchedPhotoBytesCache = <String, Uint8List>{};
+
+  /// Tracks transient fetch failures with short cooldown & bounded retries so
+  /// cold-start proxy timeouts auto-recover without infinite hammering.
+  final Map<String, DateTime> _failedFetchTimestamps = <String, DateTime>{};
+  final Map<String, int> _failedFetchCounts = <String, int>{};
 
   final Map<String, BitmapDescriptor> _badgeCache =
       <String, BitmapDescriptor>{};
@@ -75,14 +95,84 @@ class MapMarkerIconService {
       _cameraCache.length +
       _clusterCache.length;
 
-  /// Clears all cached marker descriptors and fetched mugshot byte buffers.
+  /// Clears all cached marker descriptors, fetched mugshot bytes, and retry
+  /// failure cooldown trackers.
   void clearCache() {
     _memorialCache.clear();
     _mugshotCache.clear();
     _fetchedPhotoBytesCache.clear();
+    _failedFetchTimestamps.clear();
+    _failedFetchCounts.clear();
     _badgeCache.clear();
     _cameraCache.clear();
     _clusterCache.clear();
+  }
+
+  String _mugshotCacheKey(String normalizedUrl, Color ringColor) =>
+      '$normalizedUrl|${ringColor.toARGB32()}';
+
+  /// Returns true when a real decoded mugshot photo pin for [photoUrl] and
+  /// [ringColor] is cached in memory.
+  bool hasCachedMugshotPhoto({
+    required String photoUrl,
+    required Color ringColor,
+  }) {
+    final normalized = photoUrl.trim();
+    if (normalized.isEmpty) return false;
+    return _mugshotCache.containsKey(_mugshotCacheKey(normalized, ringColor));
+  }
+
+  /// Returns true when [photoUrl] is eligible for a fresh fetch/retry (either
+  /// never failed, already cached, or past its transient retry cooldown and
+  /// within [_maxRetries]).
+  bool canRetryMugshot(String photoUrl) {
+    final normalized = photoUrl.trim();
+    if (normalized.isEmpty) return false;
+    if (_fetchedPhotoBytesCache.containsKey(normalized)) return true;
+    final failCount = _failedFetchCounts[normalized] ?? 0;
+    if (failCount == 0) return true;
+    if (failCount > _maxRetries) return false;
+    final lastFailedAt = _failedFetchTimestamps[normalized];
+    if (lastFailedAt == null) return true;
+    return _clock().difference(lastFailedAt) >= _retryCooldown;
+  }
+
+  /// Builds the ordered list of candidate URIs to try when fetching [photoUrl].
+  ///
+  /// Uses proxy-first ordering across Android, iOS, and Web for all allowlisted
+  /// official `.gov`, INTERPOL, and sheriff URLs so Cloud Function browser
+  /// headers, CDN 403 bypasses, and 24-hour caching apply everywhere, falling
+  /// back to the direct URL if the proxy fails. Already-proxied URLs are
+  /// requested directly without double-wrapping.
+  static List<Uri> buildCandidatePhotoUris(String photoUrl) {
+    final trimmed = photoUrl.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !uri.hasScheme) return const <Uri>[];
+
+    final candidates = <Uri>[];
+    if (AppEnv.isMugshotProxyUrl(trimmed)) {
+      candidates.add(uri);
+      final unwrapped = AppEnv.unwrapMugshotProxyUrl(trimmed);
+      if (unwrapped != null) {
+        final rawUri = Uri.tryParse(unwrapped);
+        if (rawUri != null && rawUri.toString() != uri.toString()) {
+          candidates.add(rawUri);
+        }
+      }
+      return candidates;
+    }
+
+    if (AppEnv.isProxyableMugshotUrl(trimmed)) {
+      final proxied = Uri.tryParse(AppEnv.buildMugshotProxyUrl(trimmed));
+      if (proxied != null && proxied.hasScheme) {
+        candidates.add(proxied);
+      }
+    }
+
+    if (candidates.isEmpty || candidates.first.toString() != uri.toString()) {
+      candidates.add(uri);
+    }
+    return candidates;
   }
 
   /// Renders a 54x64 logical-px circular Hip-Hop Memorial portrait pin with a
@@ -133,8 +223,8 @@ class MapMarkerIconService {
 
     try {
       final pngBytes = await _paintPhotoPin(
-        width: _photoLogicalWidth,
-        height: _photoLogicalHeight,
+        width: _memorialLogicalWidth,
+        height: _memorialLogicalHeight,
         ringColor: ringColor,
         innerRimColor: const Color(0xFFFDE68A),
         outerGlowColor: ringColor.withValues(alpha: 0.42),
@@ -144,8 +234,8 @@ class MapMarkerIconService {
       );
       final descriptor = BitmapDescriptor.bytes(
         pngBytes,
-        width: _photoLogicalWidth,
-        height: _photoLogicalHeight,
+        width: _memorialLogicalWidth,
+        height: _memorialLogicalHeight,
       );
       _memorialCache[memorialId] = descriptor;
       return descriptor;
@@ -154,12 +244,13 @@ class MapMarkerIconService {
     }
   }
 
-  /// Fetches a public mugshot URL with a short timeout and renders a 54x64
-  /// logical-px circular photo pin with a bold severity ring and pointer.
+  /// Fetches a public mugshot URL (proxy-first across Android, iOS, and Web)
+  /// and renders a crisp 58x68 logical-px circular photo pin with a white inner
+  /// ring, luminous outer severity ring, and bottom pointer.
   ///
-  /// Cached in memory by [photoUrl] (and ring color). Never throws; falls back
-  /// gracefully to a high-contrast offender badge pin on network/CORS/decode
-  /// failure.
+  /// Permanently caches in memory ONLY when the photo downloads and decodes
+  /// cleanly; transient failures return a fallback silhouette pin without
+  /// poisoning the cache and auto-retry after a short cooldown.
   Future<BitmapDescriptor> buildMugshotPin({
     required String incidentId,
     required String photoUrl,
@@ -167,7 +258,7 @@ class MapMarkerIconService {
   }) {
     final normalizedUrl = photoUrl.trim();
     final cacheKey = normalizedUrl.isNotEmpty
-        ? '$normalizedUrl|${ringColor.toARGB32()}'
+        ? _mugshotCacheKey(normalizedUrl, ringColor)
         : 'fallback|$incidentId|${ringColor.toARGB32()}';
 
     final cached = _mugshotCache[cacheKey];
@@ -197,29 +288,45 @@ class MapMarkerIconService {
   }) async {
     ui.Image? mugshot;
     if (photoUrl.isNotEmpty) {
-      final bytes = await _fetchRemotePhotoBytes(photoUrl);
-      if (bytes != null && bytes.isNotEmpty) {
-        mugshot = await _decodeUiImage(bytes);
+      final cachedBytes = _fetchedPhotoBytesCache[photoUrl];
+      if (cachedBytes != null && cachedBytes.isNotEmpty) {
+        mugshot = await _decodeUiImage(cachedBytes);
+      } else if (canRetryMugshot(photoUrl)) {
+        final bytes = await _fetchRemotePhotoBytes(photoUrl);
+        if (bytes != null && bytes.isNotEmpty) {
+          mugshot = await _decodeUiImage(bytes);
+          if (mugshot != null) {
+            _fetchedPhotoBytesCache[photoUrl] = bytes;
+            _failedFetchTimestamps.remove(photoUrl);
+            _failedFetchCounts.remove(photoUrl);
+          } else {
+            _recordFetchFailure(photoUrl);
+          }
+        } else {
+          _recordFetchFailure(photoUrl);
+        }
       }
     }
 
     try {
       final pngBytes = await _paintPhotoPin(
-        width: _photoLogicalWidth,
-        height: _photoLogicalHeight,
+        width: _mugshotLogicalWidth,
+        height: _mugshotLogicalHeight,
         ringColor: ringColor,
-        innerRimColor: const Color(0xFF0B0F17),
-        outerGlowColor: ringColor.withValues(alpha: 0.48),
+        innerRimColor: Colors.white,
+        outerGlowColor: ringColor.withValues(alpha: 0.56),
         photo: mugshot,
         fallbackInitials: null,
         isMemorial: false,
       );
       final descriptor = BitmapDescriptor.bytes(
         pngBytes,
-        width: _photoLogicalWidth,
-        height: _photoLogicalHeight,
+        width: _mugshotLogicalWidth,
+        height: _mugshotLogicalHeight,
       );
-      _mugshotCache[cacheKey] = descriptor;
+      if (mugshot != null) {
+        _mugshotCache[cacheKey] = descriptor;
+      }
       return descriptor;
     } finally {
       mugshot?.dispose();
@@ -309,48 +416,39 @@ class MapMarkerIconService {
     }
   }
 
+  void _recordFetchFailure(String photoUrl) {
+    _failedFetchTimestamps[photoUrl] = _clock();
+    _failedFetchCounts[photoUrl] = (_failedFetchCounts[photoUrl] ?? 0) + 1;
+  }
+
   Future<Uint8List?> _fetchRemotePhotoBytes(String photoUrl) async {
-    if (_fetchedPhotoBytesCache.containsKey(photoUrl)) {
-      return _fetchedPhotoBytesCache[photoUrl];
+    final cached = _fetchedPhotoBytesCache[photoUrl];
+    if (cached != null && cached.isNotEmpty) {
+      return cached;
+    }
+
+    final candidateUris = buildCandidatePhotoUris(photoUrl);
+    if (candidateUris.isEmpty) {
+      return null;
     }
 
     if (_fetchBytes != null) {
-      try {
-        final bytes = await _fetchBytes(photoUrl).timeout(_httpTimeout);
-        _fetchedPhotoBytesCache[photoUrl] = bytes;
-        return bytes;
-      } catch (_) {
-        _fetchedPhotoBytesCache[photoUrl] = null;
-        return null;
+      for (final candidate in candidateUris) {
+        try {
+          final bytes =
+              await _fetchBytes(candidate.toString()).timeout(_httpTimeout);
+          if (bytes != null && bytes.isNotEmpty) {
+            return bytes;
+          }
+        } catch (_) {
+          // Try next candidate URL (e.g. direct fallback after proxy failure).
+        }
       }
-    }
-
-    final uri = Uri.tryParse(photoUrl);
-    if (uri == null || !uri.hasScheme) {
-      _fetchedPhotoBytesCache[photoUrl] = null;
       return null;
     }
 
     final ownedClient = _httpClient == null;
     final client = _httpClient ?? http.Client();
-    final List<Uri> candidateUris = <Uri>[];
-    if (kIsWeb) {
-      final proxied = Uri.tryParse(AppEnv.resolveMugshotImageUrl(photoUrl));
-      if (proxied != null && proxied.hasScheme) {
-        candidateUris.add(proxied);
-      }
-      if (candidateUris.isEmpty || candidateUris.first.toString() != uri.toString()) {
-        candidateUris.add(uri);
-      }
-    } else {
-      candidateUris.add(uri);
-      if (AppEnv.isProxyableMugshotUrl(photoUrl)) {
-        final proxied = Uri.tryParse(AppEnv.buildMugshotProxyUrl(photoUrl));
-        if (proxied != null && proxied.toString() != uri.toString()) {
-          candidateUris.add(proxied);
-        }
-      }
-    }
 
     try {
       for (final candidate in candidateUris) {
@@ -363,14 +461,19 @@ class MapMarkerIconService {
                 };
           final response =
               await client.get(candidate, headers: headers).timeout(_httpTimeout);
+          final contentType =
+              response.headers['content-type']?.toLowerCase() ?? '';
+          final isNonImageContent = contentType.isNotEmpty &&
+              !contentType.startsWith('image/') &&
+              !contentType.contains('octet-stream');
           if (response.statusCode >= 200 &&
               response.statusCode < 300 &&
-              response.bodyBytes.isNotEmpty) {
-            _fetchedPhotoBytesCache[photoUrl] = response.bodyBytes;
+              response.bodyBytes.isNotEmpty &&
+              !isNonImageContent) {
             return response.bodyBytes;
           }
         } catch (_) {
-          // Try next candidate URL (e.g. CORS/CDN proxy fallback).
+          // Try next candidate URL (e.g. direct fallback after proxy failure).
         }
       }
     } finally {
@@ -379,7 +482,6 @@ class MapMarkerIconService {
       }
     }
 
-    _fetchedPhotoBytesCache[photoUrl] = null;
     return null;
   }
 
@@ -409,21 +511,26 @@ class MapMarkerIconService {
     canvas.scale(_rasterScale, _rasterScale);
 
     final cx = width / 2;
-    const circleRadius = 21.5;
-    const circleCy = 26.0;
+    final circleRadius = (width / 2) - 5.5;
+    final circleCy = circleRadius + 4.5;
     final tipY = height - 2.5;
 
     // Soft drop shadow beneath pointer and avatar disc.
     final shadowPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.52)
+      ..color = Colors.black.withValues(alpha: 0.56)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
-    canvas.drawCircle(const Offset(27.0, 27.8), circleRadius + 1.5, shadowPaint);
+    canvas.drawCircle(
+      Offset(cx, circleCy + 1.8),
+      circleRadius + 1.6,
+      shadowPaint,
+    );
 
     // Bottom pointer triangle anchored seamlessly into the ring.
+    final pointerHalfWidth = isMemorial ? 8.5 : 9.2;
     final pointerPath = Path()
-      ..moveTo(cx - 8.5, circleCy + circleRadius - 5.0)
+      ..moveTo(cx - pointerHalfWidth, circleCy + circleRadius - 5.0)
       ..lineTo(cx, tipY)
-      ..lineTo(cx + 8.5, circleCy + circleRadius - 5.0)
+      ..lineTo(cx + pointerHalfWidth, circleCy + circleRadius - 5.0)
       ..close();
     canvas.drawPath(
       pointerPath,
@@ -440,38 +547,50 @@ class MapMarkerIconService {
     canvas.drawPath(
       pointerPath,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.65)
+        ..color = Colors.white.withValues(alpha: isMemorial ? 0.65 : 0.88)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1,
+        ..strokeWidth = 1.2,
     );
 
     // Luminous outer halo.
     canvas.drawCircle(
       Offset(cx, circleCy),
-      circleRadius + 3.2,
+      circleRadius + (isMemorial ? 3.2 : 3.5),
       Paint()
         ..color = outerGlowColor
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.2),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.4),
     );
 
-    // Outer white/gold accent rim + primary colored ring.
+    // Outer accent rim + bold primary colored ring.
     if (isMemorial) {
       canvas.drawCircle(
         Offset(cx, circleCy),
         circleRadius + 2.4,
         Paint()..color = innerRimColor,
       );
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius + 1.2,
+        Paint()..color = ringColor,
+      );
+    } else {
+      // Bold luminous crimson/amber outer ring + crisp white inner ring.
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius + 1.6,
+        Paint()..color = ringColor,
+      );
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius - 1.2,
+        Paint()..color = innerRimColor,
+      );
     }
-    canvas.drawCircle(
-      Offset(cx, circleCy),
-      circleRadius + 1.2,
-      Paint()..color = ringColor,
-    );
 
     // Dark base inside the portrait circle.
     final avatarRect = Rect.fromCircle(
       center: Offset(cx, circleCy),
-      radius: circleRadius - 1.8,
+      radius: circleRadius - (isMemorial ? 1.8 : 2.8),
     );
     canvas.drawCircle(
       Offset(cx, circleCy),
@@ -506,13 +625,14 @@ class MapMarkerIconService {
       Paint()
         ..color = isMemorial
             ? Colors.white.withValues(alpha: 0.85)
-            : innerRimColor.withValues(alpha: 0.9)
+            : innerRimColor.withValues(alpha: 0.95)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4,
+        ..strokeWidth = isMemorial ? 1.4 : 1.3,
     );
 
-    // Top-right perimeter badge: gold star for memorials, crimson dot for mugshots.
-    final badgeCenter = Offset(cx + circleRadius * 0.72, circleCy - circleRadius * 0.72);
+    // Top-right perimeter badge: gold star for memorials, crimson/amber dot for mugshots.
+    final badgeCenter =
+        Offset(cx + circleRadius * 0.72, circleCy - circleRadius * 0.72);
     if (isMemorial) {
       canvas.drawCircle(
         badgeCenter,
@@ -537,8 +657,16 @@ class MapMarkerIconService {
     } else {
       canvas.drawCircle(
         badgeCenter,
-        5.5,
+        6.0,
         Paint()..color = const Color(0xFF0B0F17),
+      );
+      canvas.drawCircle(
+        badgeCenter,
+        5.2,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.9)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0,
       );
       canvas.drawCircle(
         badgeCenter,

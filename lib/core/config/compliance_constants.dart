@@ -53,6 +53,10 @@ class ComplianceConstants {
       url: 'https://www.fbi.gov/wanted',
     ),
     OfficialDataSource(
+      name: 'Texas Department of Public Safety (DPS) Most Wanted',
+      url: 'https://www.dps.texas.gov/Texas10MostWanted/MostWanted/StillWanted',
+    ),
+    OfficialDataSource(
       name: 'Oklahoma Attorney General Most Wanted',
       url: 'https://oklahoma.gov/oag/news/okmostwanted.html',
     ),
@@ -65,7 +69,7 @@ class ComplianceConstants {
       url: 'https://www.ccsheriff.net/inmate-search',
     ),
     OfficialDataSource(
-      name: "Lee County Sheriff's Office (FL) Public Bookings",
+      name: "Lee County Sheriff's Office (FL) Public Bookings & Mugshots",
       url: 'https://www.sheriffleefl.org/booking-search/',
     ),
     OfficialDataSource(

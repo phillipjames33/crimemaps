@@ -175,13 +175,23 @@ class FirestoreIncidentRepository implements IncidentRepository {
             .map(_incidentFromSnapshot)
             .whereType<Incident>()
             .toList();
-        final mugshots = citySlug != null && citySlug.isNotEmpty
+        var mugshots = citySlug != null && citySlug.trim().isNotEmpty
             ? await _fetchMugshotIncidents(
                 field: 'citySlug',
-                value: citySlug.toLowerCase(),
+                value: citySlug.trim().toLowerCase(),
                 limit: 40,
               )
             : const <Incident>[];
+        if (mugshots.isEmpty &&
+            !_hasAnyPhotoMugshot(baseIncidents) &&
+            stateCode != null &&
+            stateCode.trim().isNotEmpty) {
+          mugshots = await _fetchMugshotIncidents(
+            field: 'stateCode',
+            value: stateCode.trim().toUpperCase(),
+            limit: 20,
+          );
+        }
         return _mergeWithMugshots(
           mugshots: mugshots,
           base: baseIncidents,
@@ -189,7 +199,7 @@ class FirestoreIncidentRepository implements IncidentRepository {
         );
 
       case MapScope.city:
-        final normalizedCity = (citySlug ?? 'atlanta').toLowerCase();
+        final normalizedCity = (citySlug ?? 'atlanta').trim().toLowerCase();
         final results = await Future.wait<List<Incident>>(<Future<List<Incident>>>[
           _incidentsCollection
               .where('citySlug', isEqualTo: normalizedCity)
@@ -206,14 +216,26 @@ class FirestoreIncidentRepository implements IncidentRepository {
             limit: 60,
           ),
         ]);
+        var mugshots = results[1];
+        if (mugshots.isEmpty &&
+            !_hasAnyPhotoMugshot(results[0]) &&
+            stateCode != null &&
+            stateCode.trim().isNotEmpty) {
+          // State-level fallback ONLY when the selected city has zero mugshots.
+          mugshots = await _fetchMugshotIncidents(
+            field: 'stateCode',
+            value: stateCode.trim().toUpperCase(),
+            limit: 20,
+          );
+        }
         return _mergeWithMugshots(
-          mugshots: results[1],
+          mugshots: mugshots,
           base: results[0],
           limit: limit,
         );
 
       case MapScope.state:
-        final normalizedState = (stateCode ?? 'GA').toUpperCase();
+        final normalizedState = (stateCode ?? 'GA').trim().toUpperCase();
         final results = await Future.wait<List<Incident>>(<Future<List<Incident>>>[
           _incidentsCollection
               .where('stateCode', isEqualTo: normalizedState)
@@ -238,6 +260,18 @@ class FirestoreIncidentRepository implements IncidentRepository {
     }
   }
 
+  bool _hasAnyPhotoMugshot(List<Incident> incidents) {
+    for (final incident in incidents) {
+      final offender = incident.allegedOffender;
+      if (offender != null &&
+          !offender.redacted &&
+          (offender.bookingPhotoUrl ?? '').trim().isNotEmpty) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Queries unredacted mugshot records for [field] == [value] so mugshot pins
   /// are never buried behind newer non-mugshot CAD/dispatch incidents.
   Future<List<Incident>> _fetchMugshotIncidents({
@@ -254,6 +288,12 @@ class FirestoreIncidentRepository implements IncidentRepository {
       return snap.docs
           .map(_incidentFromSnapshot)
           .whereType<Incident>()
+          .where((Incident incident) {
+            final offender = incident.allegedOffender;
+            return offender != null &&
+                !offender.redacted &&
+                (offender.bookingPhotoUrl ?? '').trim().isNotEmpty;
+          })
           .toList()
         ..sort((Incident a, Incident b) => b.occurredAt.compareTo(a.occurredAt));
     } catch (_) {

@@ -29,10 +29,18 @@ import {
   OklahomaAgMostWantedConfig,
   SocrataBookingAdapter,
   SocrataBookingFeedConfig,
+  TennesseeTbiMostWantedAdapter,
+  TennesseeTbiMostWantedConfig,
+  TexasDpsMostWantedAdapter,
+  TexasDpsMostWantedConfig,
+  UsMarshalsMostWantedAdapter,
+  UsMarshalsMostWantedConfig,
 } from './publicBookingAdapters';
 import { deterministicCoordOffset, resolveUsMetroAnchor } from './usMetroAnchors';
 
 export {
+  CanadianCountyOkBookingAdapter,
+  CanadianCountyOkBookingsConfig,
   FbiWantedAdapter,
   FbiWantedConfig,
   LeeCountyBookingsConfig,
@@ -41,6 +49,12 @@ export {
   OklahomaAgMostWantedConfig,
   SocrataBookingAdapter,
   SocrataBookingFeedConfig,
+  TennesseeTbiMostWantedAdapter,
+  TennesseeTbiMostWantedConfig,
+  TexasDpsMostWantedAdapter,
+  TexasDpsMostWantedConfig,
+  UsMarshalsMostWantedAdapter,
+  UsMarshalsMostWantedConfig,
 };
 
 export interface CrimeFeedAdapter {
@@ -342,8 +356,10 @@ function parseWarrantCharges(detail: JsonRecord): string[] {
  */
 export class InterpolRedNoticeAdapter implements CrimeFeedAdapter {
   readonly provider: CrimeFeedProvider = 'interpol';
-  private static readonly BASE_URL =
-    'https://ws-public.interpol.int/notices/v1/red?arrestWarrantCountryId=US&nationality=US&resultPerPage=80';
+  private static readonly LIST_URLS: readonly string[] = [
+    'https://ws-public.interpol.int/notices/v1/red?arrestWarrantCountryId=US&nationality=US&resultPerPage=160&page=1',
+    'https://ws-public.interpol.int/notices/v1/red?arrestWarrantCountryId=US&resultPerPage=160&page=1',
+  ];
   private static readonly HEADERS: Record<string, string> = {
     Accept: 'application/json',
     'User-Agent': 'CrimeMapsCivicSafety/1.0',
@@ -360,23 +376,37 @@ export class InterpolRedNoticeAdapter implements CrimeFeedAdapter {
   }
 
   async fetchRecords(_since: Date): Promise<RawCrimeRecord[]> {
-    const payload = asRecord(
-      await fetchJson(this.fetcher, InterpolRedNoticeAdapter.BASE_URL, InterpolRedNoticeAdapter.HEADERS),
-    );
-    if (payload === null) return [];
-    const embedded = asRecord(payload['_embedded']);
-    const notices = asArray(embedded?.['notices'])
-      .map(asRecord)
-      .filter((n): n is JsonRecord => n !== null);
+    const byEntityId = new Map<string, JsonRecord>();
+    for (const listUrl of InterpolRedNoticeAdapter.LIST_URLS) {
+      try {
+        const payload = asRecord(
+          await fetchJson(this.fetcher, listUrl, InterpolRedNoticeAdapter.HEADERS),
+        );
+        if (payload === null) continue;
+        const embedded = asRecord(payload['_embedded']);
+        const notices = asArray(embedded?.['notices'])
+          .map(asRecord)
+          .filter((n): n is JsonRecord => n !== null);
+        for (const notice of notices) {
+          const eid = readString(notice, 'entity_id');
+          if (eid !== null && !byEntityId.has(eid)) {
+            byEntityId.set(eid, notice);
+          }
+        }
+      } catch {
+        // Continue with other list pages if one fails transiently.
+      }
+    }
 
-    const maxToInspect = Math.min(this.config.limit ?? 60, notices.length);
+    const notices = Array.from(byEntityId.values());
+    const maxToInspect = Math.min(this.config.limit ?? 160, notices.length);
     const candidates = notices.slice(0, maxToInspect);
     const now = this.clock();
     // Mark historical warrant occurrence >24h ago so onHighSeverityIncident does not spam push alerts.
     const occurredAt = new Date(now.getTime() - 48 * 60 * 60 * 1000);
 
     const records: RawCrimeRecord[] = [];
-    const BATCH_SIZE = 6;
+    const BATCH_SIZE = 5;
     for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
       const slice = candidates.slice(i, i + BATCH_SIZE);
       const batchResults = await Promise.all(
@@ -602,6 +632,9 @@ export type CrimeFeedSourceConfig =
   | ({ type: 'lee_county_bookings' } & LeeCountyBookingsConfig)
   | ({ type: 'socrata_bookings' } & SocrataBookingFeedConfig)
   | ({ type: 'canadian_county_ok_bookings' } & CanadianCountyOkBookingsConfig)
+  | ({ type: 'texas_dps_wanted' } & TexasDpsMostWantedConfig)
+  | ({ type: 'tbi_wanted' } & TennesseeTbiMostWantedConfig)
+  | ({ type: 'us_marshals_wanted' } & UsMarshalsMostWantedConfig)
   | ({ type: 'jailbase' } & JailBaseFeedConfig);
 
 export interface CrimeFeedSecrets {
@@ -631,6 +664,9 @@ const SUPPORTED_SOURCE_TYPES = new Set([
   'lee_county_bookings',
   'socrata_bookings',
   'canadian_county_ok_bookings',
+  'texas_dps_wanted',
+  'tbi_wanted',
+  'us_marshals_wanted',
   'jailbase',
 ]);
 
@@ -698,6 +734,15 @@ export function createCrimeFeedAdapters(options: CrimeFeedFactoryOptions): Crime
         break;
       case 'canadian_county_ok_bookings':
         adapters.push(new CanadianCountyOkBookingAdapter(source, fetcher, options.clock));
+        break;
+      case 'texas_dps_wanted':
+        adapters.push(new TexasDpsMostWantedAdapter(source, fetcher, options.clock));
+        break;
+      case 'tbi_wanted':
+        adapters.push(new TennesseeTbiMostWantedAdapter(source, fetcher, options.clock));
+        break;
+      case 'us_marshals_wanted':
+        adapters.push(new UsMarshalsMostWantedAdapter(source, fetcher, options.clock));
         break;
       case 'jailbase': {
         const key = options.secrets.jailBaseApiKey;

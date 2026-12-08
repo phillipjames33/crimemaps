@@ -75,15 +75,21 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
   double _renderedZoom = 11.5;
   bool _isUpdatingFromGesture = false;
 
+  static const int _maxUnclusteredMugshotPins = 60;
+
   late final MapMarkerIconService _iconService;
   final Map<String, BitmapDescriptor> _iconDescriptors =
       <String, BitmapDescriptor>{};
+  final Map<String, BitmapDescriptor> _transientFallbackDescriptors =
+      <String, BitmapDescriptor>{};
+  final Map<String, String> _transientRetryUrls = <String, String>{};
   final Set<String> _pendingIconKeys = <String>{};
 
   @override
   void initState() {
     super.initState();
     _iconService = widget.markerIconService ?? MapMarkerIconService.instance;
+    _renderedZoom = ref.read(mapControllerProvider).zoom;
     unawaited(_loadMapStyle());
     unawaited(_snapToClosestCityOnLaunch());
   }
@@ -121,29 +127,52 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
 
   /// Resolves a custom marker bitmap icon asynchronously and triggers a
   /// rebuild once ready, returning a clean immediate fallback in the meantime.
+  ///
+  /// When [isPermanent] returns `false` (e.g. a transient mugshot network
+  /// timeout), the fallback descriptor is shown without permanently caching it
+  /// in [_iconDescriptors] so it automatically refreshes on retry.
   BitmapDescriptor _resolveIcon({
     required String cacheKey,
     required Future<BitmapDescriptor> Function() loader,
     required BitmapDescriptor fallback,
+    bool Function()? isPermanent,
+    String? retryPhotoUrl,
   }) {
     final cached = _iconDescriptors[cacheKey];
     if (cached != null) return cached;
 
-    if (!_pendingIconKeys.contains(cacheKey)) {
+    final transientFallback = _transientFallbackDescriptors[cacheKey];
+    final canRetry =
+        retryPhotoUrl != null && _iconService.canRetryMugshot(retryPhotoUrl);
+    final shouldLoad =
+        !_pendingIconKeys.contains(cacheKey) &&
+        (transientFallback == null || canRetry);
+
+    if (shouldLoad) {
       _pendingIconKeys.add(cacheKey);
       unawaited(
         loader().then((BitmapDescriptor descriptor) {
           _pendingIconKeys.remove(cacheKey);
           if (!mounted) return;
+          final permanent = isPermanent == null || isPermanent();
           setState(() {
-            _iconDescriptors[cacheKey] = descriptor;
+            if (permanent) {
+              _iconDescriptors[cacheKey] = descriptor;
+              _transientFallbackDescriptors.remove(cacheKey);
+              _transientRetryUrls.remove(cacheKey);
+            } else {
+              _transientFallbackDescriptors[cacheKey] = descriptor;
+              if (retryPhotoUrl != null) {
+                _transientRetryUrls[cacheKey] = retryPhotoUrl;
+              }
+            }
           });
         }).catchError((Object _) {
           _pendingIconKeys.remove(cacheKey);
         }),
       );
     }
-    return fallback;
+    return transientFallback ?? fallback;
   }
 
   Future<void> _animateCameraToState(MapViewportState viewport) async {
@@ -548,13 +577,14 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       return incidents.map(_buildSingleIncidentMarker).toSet();
     }
 
-    // Always keep mugshot photo pins unclustered on top (up to 40 per viewport)
-    // so circular mugshot faces remain immediately visible even at wide zoom.
+    // Always keep up to 60 mugshot photo pins unclustered on top (zIndexInt: 3)
+    // at EVERY zoom level so circular mugshot faces remain unmistakably visible.
     final result = <Marker>{};
     final otherIncidents = <Incident>[];
     int renderedMugshots = 0;
     for (final incident in incidents) {
-      if (_hasMugshotPhoto(incident) && renderedMugshots < 40) {
+      if (_hasMugshotPhoto(incident) &&
+          renderedMugshots < _maxUnclusteredMugshotPins) {
         result.add(_buildSingleIncidentMarker(incident));
         renderedMugshots += 1;
       } else {
@@ -637,7 +667,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     if (hasPhoto) {
       final photoUrl = incident.allegedOffender!.bookingPhotoUrl!.trim();
       icon = _resolveIcon(
-        cacheKey: 'mug_${incident.id}_$photoUrl',
+        cacheKey: 'mug_${incident.id}_${ringColor.toARGB32()}_$photoUrl',
         loader: () => _iconService.buildMugshotPin(
           incidentId: incident.id,
           photoUrl: photoUrl,
@@ -646,6 +676,11 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         fallback: BitmapDescriptor.defaultMarkerWithHue(
           _incidentMarkerHue(incident.category),
         ),
+        isPermanent: () => _iconService.hasCachedMugshotPhoto(
+          photoUrl: photoUrl,
+          ringColor: ringColor,
+        ),
+        retryPhotoUrl: photoUrl,
       );
     } else {
       final glyph = _incidentGlyph(incident.category);
@@ -835,7 +870,9 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           previous.bearing != next.bearing;
       if (cameraChanged) {
         if ((next.zoom - _renderedZoom).abs() >= 0.1) {
-          _renderedZoom = next.zoom;
+          setState(() {
+            _renderedZoom = next.zoom;
+          });
         }
         unawaited(_animateCameraToState(next));
       }
@@ -992,6 +1029,12 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       circles: circles,
       onMapCreated: (GoogleMapController controller) {
         _mapController = controller;
+        final currentZoom = ref.read(mapControllerProvider).zoom;
+        if ((_renderedZoom - currentZoom).abs() >= 0.1) {
+          setState(() {
+            _renderedZoom = currentZoom;
+          });
+        }
       },
       onCameraMove: (CameraPosition position) {
         if ((position.zoom - _renderedZoom).abs() >= 0.4) {
@@ -1002,6 +1045,9 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       },
       onCameraIdle: () {
         _isUpdatingFromGesture = false;
+        if (_transientRetryUrls.values.any(_iconService.canRetryMugshot)) {
+          setState(() {});
+        }
       },
       onCameraMoveStarted: () {
         _isUpdatingFromGesture = true;

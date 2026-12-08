@@ -176,7 +176,12 @@ class AllegedOffenderCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                _BookingPhotoAvatar(photoUrl: offender.bookingPhotoUrl),
+                _BookingPhotoAvatar(
+                  photoUrl: offender.bookingPhotoUrl,
+                  offenderName: offender.name,
+                  sourceAgency: offender.sourceAgency,
+                  disclaimer: effectiveDisclaimer,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -305,68 +310,344 @@ class AllegedOffenderCard extends StatelessWidget {
 }
 
 class _BookingPhotoAvatar extends StatelessWidget {
-  const _BookingPhotoAvatar({this.photoUrl});
+  const _BookingPhotoAvatar({
+    this.photoUrl,
+    required this.offenderName,
+    required this.sourceAgency,
+    required this.disclaimer,
+  });
 
   final String? photoUrl;
+  final String offenderName;
+  final String sourceAgency;
+  final String disclaimer;
+
+  void _openFullSizeDialog(BuildContext context, String rawUrl) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.85),
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          backgroundColor: AppTheme.surfaceElevated,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 28,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: AppTheme.borderSubtle),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              offenderName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppTheme.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              sourceAgency,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppTheme.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  // Mandatory Presumed Innocent disclaimer remains visible in modal.
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentAmber.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppTheme.accentAmber.withValues(alpha: 0.48),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: Icon(
+                            Icons.info_outline_rounded,
+                            size: 16,
+                            color: AppTheme.accentAmber,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            disclaimer,
+                            style: const TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      height: 320,
+                      color: AppTheme.surfaceDark,
+                      child: InteractiveViewer(
+                        minScale: 1.0,
+                        maxScale: 3.0,
+                        child: _ResilientMugshotImage(
+                          rawPhotoUrl: rawUrl,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text(
+                      'Close Photo',
+                      style: TextStyle(
+                        color: AppTheme.accentCyan,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final hasUrl = photoUrl != null && photoUrl!.trim().isNotEmpty;
-    final resolvedUrl = hasUrl
-        ? AppEnv.resolveMugshotImageUrl(photoUrl!, forceProxy: true)
-        : '';
-    return ClipRRect(
+    final trimmedUrl = (photoUrl ?? '').trim();
+    final hasUrl = trimmedUrl.isNotEmpty;
+
+    final avatarBox = ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        width: 68,
-        height: 82,
+        width: 76,
+        height: 92,
         color: AppTheme.surfaceDark,
         child: hasUrl
-            ? (kIsWeb
-                ? Image.network(
-                    resolvedUrl,
+            ? Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  _ResilientMugshotImage(
+                    rawPhotoUrl: trimmedUrl,
                     fit: BoxFit.cover,
-                    loadingBuilder: (
-                      BuildContext context,
-                      Widget child,
-                      ImageChunkEvent? loadingProgress,
-                    ) {
-                      if (loadingProgress == null) return child;
-                      return const Center(
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      );
-                    },
-                    errorBuilder: (
-                      BuildContext context,
-                      Object error,
-                      StackTrace? stackTrace,
-                    ) =>
-                        const _FallbackBookingAvatar(),
-                  )
-                : CachedNetworkImage(
-                    imageUrl: resolvedUrl,
-                    httpHeaders: const <String, String>{
-                      'User-Agent': 'CrimeMapsCivicSafety/1.0',
-                    },
-                    fit: BoxFit.cover,
-                    placeholder: (BuildContext context, String url) =>
-                        const Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  Positioned(
+                    right: 4,
+                    bottom: 4,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Icon(
+                        Icons.zoom_in_rounded,
+                        size: 13,
+                        color: Colors.white,
                       ),
                     ),
-                    errorWidget:
-                        (BuildContext context, String url, Object error) =>
-                            const _FallbackBookingAvatar(),
-                  ))
+                  ),
+                ],
+              )
             : const _FallbackBookingAvatar(),
       ),
+    );
+
+    if (!hasUrl) {
+      return avatarBox;
+    }
+
+    return Semantics(
+      button: true,
+      label: 'Inspect full-size public booking photo',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _openFullSizeDialog(context, trimmedUrl),
+          child: avatarBox,
+        ),
+      ),
+    );
+  }
+}
+
+/// Renders a public mugshot photo proxy-first (`forceProxy: true`) and
+/// gracefully falls back to the raw source URL before displaying
+/// [_FallbackBookingAvatar] if the proxy fails.
+class _ResilientMugshotImage extends StatefulWidget {
+  const _ResilientMugshotImage({
+    required this.rawPhotoUrl,
+    required this.fit,
+  });
+
+  final String rawPhotoUrl;
+  final BoxFit fit;
+
+  @override
+  State<_ResilientMugshotImage> createState() => _ResilientMugshotImageState();
+}
+
+class _ResilientMugshotImageState extends State<_ResilientMugshotImage> {
+  late List<String> _candidates;
+  int _attemptIndex = 0;
+  bool _isAdvancing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _candidates = _buildCandidateUrls(widget.rawPhotoUrl);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ResilientMugshotImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.rawPhotoUrl != widget.rawPhotoUrl) {
+      _candidates = _buildCandidateUrls(widget.rawPhotoUrl);
+      _attemptIndex = 0;
+      _isAdvancing = false;
+    }
+  }
+
+  List<String> _buildCandidateUrls(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return const <String>[];
+    final primary = AppEnv.resolveMugshotImageUrl(trimmed, forceProxy: true);
+    final urls = <String>[primary];
+    if (primary != trimmed) {
+      urls.add(trimmed);
+    } else {
+      final unwrapped = AppEnv.unwrapMugshotProxyUrl(trimmed);
+      if (unwrapped != null && unwrapped != primary) {
+        urls.add(unwrapped);
+      }
+    }
+    return urls;
+  }
+
+  void _tryNextCandidate() {
+    if (_isAdvancing || _attemptIndex + 1 >= _candidates.length) return;
+    _isAdvancing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _attemptIndex += 1;
+        _isAdvancing = false;
+      });
+    });
+  }
+
+  Widget _buildErrorWidget() {
+    if (_attemptIndex + 1 < _candidates.length) {
+      _tryNextCandidate();
+      return const Center(
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    return const _FallbackBookingAvatar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_candidates.isEmpty || _attemptIndex >= _candidates.length) {
+      return const _FallbackBookingAvatar();
+    }
+
+    final currentUrl = _candidates[_attemptIndex];
+    if (kIsWeb) {
+      return Image.network(
+        currentUrl,
+        key: ValueKey<String>(currentUrl),
+        fit: widget.fit,
+        loadingBuilder: (
+          BuildContext context,
+          Widget child,
+          ImageChunkEvent? loadingProgress,
+        ) {
+          if (loadingProgress == null) return child;
+          return const Center(
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+        },
+        errorBuilder: (
+          BuildContext context,
+          Object error,
+          StackTrace? stackTrace,
+        ) =>
+            _buildErrorWidget(),
+      );
+    }
+
+    return CachedNetworkImage(
+      key: ValueKey<String>(currentUrl),
+      imageUrl: currentUrl,
+      httpHeaders: const <String, String>{
+        'User-Agent': 'CrimeMapsCivicSafety/1.0',
+        'Accept': 'image/*',
+      },
+      fit: widget.fit,
+      placeholder: (BuildContext context, String url) => const Center(
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ),
+      errorWidget: (BuildContext context, String url, Object error) =>
+          _buildErrorWidget(),
     );
   }
 }

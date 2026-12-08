@@ -154,12 +154,44 @@ class AppEnv {
         '&key=$googleMapsApiKey';
   }
 
+  /// Returns true when [rawUrl] already points to our own Firebase Hosting /
+  /// Cloud Functions `mugshotPhotoProxy` endpoint.
+  static bool isMugshotProxyUrl(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || uri.scheme.toLowerCase() != 'https') return false;
+    final host = uri.host.toLowerCase();
+    final path = uri.path.toLowerCase();
+    final isHostingProxy =
+        (host == '$firebaseProjectId.web.app' ||
+            host == '$firebaseProjectId.firebaseapp.com') &&
+        (path == '/api/mugshot-proxy' || path.startsWith('/api/mugshot-proxy/'));
+    final isFunctionsProxy =
+        host.endsWith('.cloudfunctions.net') &&
+        path.contains('mugshotphotoproxy');
+    return isHostingProxy || isFunctionsProxy;
+  }
+
+  /// Extracts the underlying HTTPS image URL from an already-proxied
+  /// `/api/mugshot-proxy?url=...` link, if present.
+  static String? unwrapMugshotProxyUrl(String rawUrl) {
+    if (!isMugshotProxyUrl(rawUrl)) return null;
+    final uri = Uri.tryParse(rawUrl.trim());
+    final inner = uri?.queryParameters['url']?.trim();
+    if (inner == null || inner.isEmpty) return null;
+    final innerUri = Uri.tryParse(inner);
+    if (innerUri == null || innerUri.scheme.toLowerCase() != 'https') {
+      return null;
+    }
+    return inner;
+  }
+
   /// Returns true when [rawUrl] is an allowlisted official `.gov`, INTERPOL,
-  /// or JailBase HTTPS image URL that can be served through our CORS-safe
-  /// `mugshotPhotoProxy` Cloud Function.
+  /// or county sheriff HTTPS image URL that can be served through our
+  /// CORS-safe `mugshotPhotoProxy` Cloud Function.
   static bool isProxyableMugshotUrl(String rawUrl) {
     final uri = Uri.tryParse(rawUrl.trim());
     if (uri == null || uri.scheme.toLowerCase() != 'https') return false;
+    if (isMugshotProxyUrl(rawUrl)) return false;
     final host = uri.host.toLowerCase();
     return host.endsWith('.gov') ||
         host == 'ws-public.interpol.int' ||
@@ -175,22 +207,26 @@ class AppEnv {
 
   /// Wraps an allowlisted mugshot URL with our CORS-safe Firebase Hosting
   /// rewrite (`/api/mugshot-proxy`), preventing Web CORS and upstream CDN 403s.
+  /// Returns [rawUrl] unchanged if it already points to our proxy.
   static String buildMugshotProxyUrl(String rawUrl) {
     final trimmed = rawUrl.trim();
+    if (isMugshotProxyUrl(trimmed)) return trimmed;
     if (!isProxyableMugshotUrl(trimmed)) return trimmed;
     final encoded = Uri.encodeQueryComponent(trimmed);
     return 'https://$firebaseProjectId.web.app/api/mugshot-proxy?url=$encoded';
   }
 
   /// Resolves the best image URL for rendering a public mugshot photo:
-  /// on Web (or when [forceProxy] is true), routes non-CORS official/JailBase
-  /// URLs through our CORS-safe proxy.
+  /// on Web (or when [forceProxy] is true), routes non-CORS official/sheriff
+  /// URLs through our CORS-safe proxy without double-wrapping existing proxy
+  /// URLs.
   static String resolveMugshotImageUrl(
     String rawUrl, {
     bool forceProxy = false,
   }) {
     final trimmed = rawUrl.trim();
     if (trimmed.isEmpty) return trimmed;
+    if (isMugshotProxyUrl(trimmed)) return trimmed;
     if ((kIsWeb || forceProxy) && isProxyableMugshotUrl(trimmed)) {
       return buildMugshotProxyUrl(trimmed);
     }

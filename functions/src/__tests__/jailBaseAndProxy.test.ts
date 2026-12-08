@@ -159,6 +159,116 @@ describe('mugshotPhotoProxy SSRF allowlist & CORS response', () => {
     expect(headers['Cache-Control']).toContain('max-age=86400');
     expect(Buffer.isBuffer(sentBody)).toBe(true);
   });
+
+  it('serves Lee County FL base64 JPEG mugshots via ?leeBookingId=<digits> and blocks SSRF injection', async () => {
+    const capture = () => {
+      const headers: Record<string, string> = {};
+      let statusCode = 0;
+      let sentBody: Buffer | string | null = null;
+      const res: ProxyResponseLike = {
+        status(code: number) {
+          statusCode = code;
+          return res;
+        },
+        setHeader(name: string, value: string) {
+          headers[name] = value;
+        },
+        send(body: Buffer | string) {
+          sentBody = body;
+        },
+        end() {
+          // noop
+        },
+      };
+      return { res, getResult: () => ({ statusCode, headers, sentBody }) };
+    };
+
+    const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
+    const fetcher: BinaryFetcher = async (url) => {
+      expect(url).toBe('https://www.sheriffleefl.org/public-api/bookings/1037114');
+      return new Response(JSON.stringify({ bookingNumber: '1037114', image: jpegBytes.toString('base64') }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+
+    const good = capture();
+    await runMugshotPhotoProxy({
+      req: { method: 'GET', query: { leeBookingId: '1037114' } },
+      res: good.res,
+      fetcher,
+    });
+    expect(good.getResult().statusCode).toBe(200);
+    expect(good.getResult().headers['Content-Type']).toBe('image/jpeg');
+    expect(good.getResult().headers['Access-Control-Allow-Origin']).toBe('*');
+    expect(Buffer.isBuffer(good.getResult().sentBody)).toBe(true);
+
+    const bad = capture();
+    await runMugshotPhotoProxy({
+      req: { method: 'GET', query: { leeBookingId: '../admin' } },
+      res: bad.res,
+      fetcher,
+    });
+    expect(bad.getResult().statusCode).toBe(400);
+  });
+
+  it('serves Texas DPS embedded base64 JPEG mugshots via ?txDpsPage=...&txDpsId=<digits> and normalizes image/JPG + retries 415', async () => {
+    const makeRes = () => {
+      const headers: Record<string, string> = {};
+      let statusCode = 0;
+      const res: ProxyResponseLike = {
+        status(code: number) {
+          statusCode = code;
+          return res;
+        },
+        setHeader(name: string, value: string) {
+          headers[name] = value;
+        },
+        send() {
+          // noop
+        },
+        end() {
+          // noop
+        },
+      };
+      return { res, getStatus: () => statusCode, getHeaders: () => headers };
+    };
+
+    const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
+    const txFetcher: BinaryFetcher = async (url) => {
+      expect(url).toBe('https://www.dps.texas.gov/Texas10MostWanted/MostWanted/StillWantedDetails?id=249');
+      return new Response(
+        `<img src="data:image/jpeg;base64,${jpegBytes.toString('base64')}" />`,
+        { status: 200, headers: { 'content-type': 'text/html' } },
+      );
+    };
+    const txCap = makeRes();
+    await runMugshotPhotoProxy({
+      req: { method: 'GET', query: { txDpsPage: 'StillWantedDetails', txDpsId: '249' } },
+      res: txCap.res,
+      fetcher: txFetcher,
+    });
+    expect(txCap.getStatus()).toBe(200);
+    expect(txCap.getHeaders()['Content-Type']).toBe('image/jpeg');
+
+    let attempt = 0;
+    const retryFetcher: BinaryFetcher = async () => {
+      attempt += 1;
+      if (attempt === 1) {
+        return new Response('WAF 415', { status: 415, headers: { 'content-type': 'text/html' } });
+      }
+      return new Response(jpegBytes, { status: 200, headers: { 'content-type': 'image/JPG' } });
+    };
+    const retryCap = makeRes();
+    await runMugshotPhotoProxy({
+      req: { method: 'GET', query: { url: 'https://www.ccsheriff.net/files/media/Personal-1.JPG' } },
+      res: retryCap.res,
+      fetcher: retryFetcher,
+    });
+    expect(attempt).toBe(2);
+    expect(retryCap.getStatus()).toBe(200);
+    expect(retryCap.getHeaders()['Content-Type']).toBe('image/jpeg');
+  });
 });
 
 describe('CanadianCountyOkBookingAdapter (Oklahoma City Metro)', () => {

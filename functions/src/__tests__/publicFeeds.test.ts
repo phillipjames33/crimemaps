@@ -10,6 +10,9 @@ import {
   OklahomaAgMostWantedAdapter,
   SocrataBookingAdapter,
   SocrataCrimeFeedAdapter,
+  TennesseeTbiMostWantedAdapter,
+  TexasDpsMostWantedAdapter,
+  UsMarshalsMostWantedAdapter,
 } from '../adapters/crimeFeedAdapter';
 import { runIngestCrimeFeeds } from '../handlers/ingestCrimeFeeds';
 import { PRESUMED_INNOCENT_DISCLAIMER } from '../utils/compliance';
@@ -93,7 +96,7 @@ describe('FBI Wanted, Oklahoma AG, Lee County, and Socrata booking adapters', ()
 
     const now = new Date('2026-12-04T18:00:00.000Z');
     const adapter = new FbiWantedAdapter(
-      { id: 'fbi_wanted_us', pages: 1, priorityFieldOffices: ['oklahomacity'] },
+      { id: 'fbi_wanted_us', pages: 1, priorityFieldOffices: ['oklahomacity'], requestDelayMs: 0 },
       fetcher,
       () => now,
     );
@@ -194,7 +197,76 @@ describe('FBI Wanted, Oklahoma AG, Lee County, and Socrata booking adapters', ()
     expect(records[1].booking?.name).toBe('Uriel Cazares');
   });
 
-  test('LeeCountyFlBookingAdapter maps FL ZIP anchors and omits inline base64 photo URL', async () => {
+  test('FbiWantedAdapter maps regional offices to specific 35-city metros (Des Moines, Wichita, Orlando, Savannah, Columbus) and stops on HTTP 429', async () => {
+    let calls = 0;
+    const fetcher: HttpFetcher = async (url) => {
+      calls += 1;
+      if (url.includes('page=2')) {
+        return { ok: false, status: 429, json: async () => ({}) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          items: [
+            {
+              uid: 'ia-1',
+              title: 'IOWA FUGITIVE',
+              field_offices: ['omaha'],
+              description: 'Wanted in Des Moines, Iowa for armed robbery',
+              images: [{ large: 'https://www.fbi.gov/wanted/ia1/@@images/image/large' }],
+            },
+            {
+              uid: 'ks-1',
+              title: 'KANSAS FUGITIVE',
+              field_offices: ['kansascity'],
+              description: 'Warrant issued in Wichita, Kansas',
+              images: [{ large: 'https://www.fbi.gov/wanted/ks1/@@images/image/large' }],
+            },
+            {
+              uid: 'fl-1',
+              title: 'ORLANDO FUGITIVE',
+              field_offices: ['tampa'],
+              caution: '<p>Last seen near Orlando and Kissimmee, Florida.</p>',
+              images: [{ large: 'https://www.fbi.gov/wanted/fl1/@@images/image/large' }],
+            },
+            {
+              uid: 'ga-1',
+              title: 'SAVANNAH FUGITIVE',
+              field_offices: ['atlanta'],
+              description: 'Chatham County / Savannah, GA shooting suspect',
+              images: [{ large: 'https://www.fbi.gov/wanted/ga1/@@images/image/large' }],
+            },
+            {
+              uid: 'oh-1',
+              title: 'OHIO FUGITIVE',
+              field_offices: ['cincinnati'],
+              description: 'Wanted in Franklin County, Columbus, Ohio',
+              images: [{ large: 'https://www.fbi.gov/wanted/oh1/@@images/image/large' }],
+            },
+          ],
+        }),
+      };
+    };
+
+    const adapter = new FbiWantedAdapter(
+      { id: 'fbi_regional', pages: 4, requestDelayMs: 0 },
+      fetcher,
+      () => new Date('2026-12-07T18:00:00.000Z'),
+    );
+    const records = await adapter.fetchRecords(new Date('2026-11-20T00:00:00.000Z'));
+    // Batch 1 fetches page=1 and page=2; hitting 429 stops before page=3/4.
+    expect(calls).toBe(2);
+    expect(records.map((r) => r.citySlug).sort()).toEqual([
+      'columbus',
+      'des_moines',
+      'orlando',
+      'savannah',
+      'wichita',
+    ]);
+  });
+
+  test('LeeCountyFlBookingAdapter maps FL ZIP anchors and attaches live leeBookingId proxy mugshot URL', async () => {
     const fetcher = mockJsonFetcher([
       {
         id: '22916301501601',
@@ -207,18 +279,137 @@ describe('FBI Wanted, Oklahoma AG, Lee County, and Socrata booking adapters', ()
         inCustodyText: 'Released',
         image: '/9j/4AAQSkZJRg==',
       },
+      {
+        id: '22916301501602',
+        bookingNumber: '1036952',
+        bookingDate: '2026-12-04 09:50:00.000',
+        givenName: 'NO',
+        middleName: '',
+        surName: 'PHOTO',
+        address: 'FORT MYERS FL 33901',
+        inCustodyText: 'In Custody',
+        image: '',
+      },
     ]);
 
     const now = new Date('2026-12-04T18:00:00.000Z');
     const adapter = new LeeCountyFlBookingAdapter({ id: 'lee_county_fl_bookings' }, fetcher, () => now);
     const records = await adapter.fetchRecords(new Date('2026-11-20T00:00:00.000Z'));
 
-    expect(records).toHaveLength(1);
+    expect(records).toHaveLength(2);
     expect(records[0].citySlug).toBe('cape_coral');
     expect(records[0].stateCode).toBe('FL');
     expect(records[0].booking?.name).toBe('JUSTIN HESKETH');
-    expect(records[0].booking?.bookingPhotoUrl).toBeNull();
+    expect(records[0].booking?.bookingPhotoUrl).toBe(
+      'https://crimemaps-515702.web.app/api/mugshot-proxy?leeBookingId=1036951',
+    );
+    expect(records[1].booking?.bookingPhotoUrl).toBeNull();
     expect(now.getTime() - records[0].occurredAt.getTime()).toBeGreaterThan(24 * 60 * 60 * 1000);
+  });
+
+  test('TexasDpsMostWantedAdapter parses official dps.texas.gov HTML cards into Austin/Dallas/Houston with proxy URLs', async () => {
+    const sampleHtml = `
+      <div class="fugiDiv" id="fugDiv249">
+        <a href="StillWantedDetails?id=249">
+          <div class="nameDiv"><span class="fName"><strong>Jordan</strong></span><span class="lName"><strong>Example</strong></span></div>
+          <img class="imagePic" src="data:image/jpeg;base64,/9j/4AAQSkZJRg==" />
+          <div>Wanted For: Aggravated Assault with a Deadly Weapon</div>
+          <div><strong>Last Known Address:</strong><span class="label">Austin, Texas</span></div>
+        </a>
+      </div>
+      <div class="fugiDiv" id="fugDiv802">
+        <a href="StillWantedDetails?id=802">
+          <div class="nameDiv"><span class="fName"><strong>Alex</strong></span><span class="lName"><strong>Dallas</strong></span></div>
+          <img class="imagePic" src="data:image/jpeg;base64,/9j/4AAQSkZJRg==" />
+          <div>Wanted For: Murder</div>
+          <div><strong>Last Known Address:</strong><span class="label">Dallas, Texas</span></div>
+        </a>
+      </div>
+    `;
+    const fetcher: HttpFetcher = async (url) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+      text: async () => (url.endsWith('/StillWanted') ? sampleHtml : ''),
+    });
+
+    const now = new Date('2026-12-07T18:00:00.000Z');
+    const adapter = new TexasDpsMostWantedAdapter({ id: 'texas_dps_most_wanted' }, fetcher, () => now);
+    const records = await adapter.fetchRecords(new Date('2026-11-20T00:00:00.000Z'));
+
+    expect(records).toHaveLength(2);
+    expect(records[0].citySlug).toBe('austin');
+    expect(records[0].stateCode).toBe('TX');
+    expect(records[0].booking?.bookingPhotoUrl).toBe(
+      'https://crimemaps-515702.web.app/api/mugshot-proxy?txDpsPage=StillWantedDetails&txDpsId=249',
+    );
+    expect(records[1].citySlug).toBe('dallas');
+  });
+
+  test('TennesseeTbiMostWantedAdapter parses tn.gov TBI Top 10 cards into Memphis and Nashville', async () => {
+    const sampleHtml = `
+      <div class="tn-textandimage textimage parbase">
+        <img src="/tbi/tbis-top-10-most-wanted/_jcr_content/content/c1/image.img.jpg/111.jpg" />
+        <p>Sample Memphis Suspect Reward: Up To $2,500 Sample Memphis Suspect is wanted by the Shelby County Sheriff&#39;s Office and TBI for First Degree Murder.</p>
+      </div>
+      <div class="tn-textandimage textimage parbase">
+        <img src="/tbi/tbis-top-10-most-wanted/_jcr_content/content/c2/image.img.jpg/222.jpg" />
+        <p>Sample Nashville Suspect Reward: $5,000 Sample Nashville Suspect is wanted by the Metro Nashville Police Department and TBI for Aggravated Robbery.</p>
+      </div>
+    `;
+    const fetcher: HttpFetcher = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+      text: async () => sampleHtml,
+    });
+
+    const adapter = new TennesseeTbiMostWantedAdapter(
+      { id: 'tennessee_tbi_most_wanted' },
+      fetcher,
+      () => new Date('2026-12-07T18:00:00.000Z'),
+    );
+    const records = await adapter.fetchRecords(new Date('2026-11-20T00:00:00.000Z'));
+    expect(records).toHaveLength(2);
+    expect(records[0].citySlug).toBe('memphis');
+    expect(records[0].booking?.bookingPhotoUrl).toBe(
+      'https://www.tn.gov/tbi/tbis-top-10-most-wanted/_jcr_content/content/c1/image.img.jpg/111.jpg',
+    );
+    expect(records[1].citySlug).toBe('nashville');
+  });
+
+  test('UsMarshalsMostWantedAdapter parses usmarshals.gov listing & detail pages with .gov portraits', async () => {
+    const listHtml = `
+      <div class="card">
+        <img src="/sites/default/files/acquiadam/most-wanted-king-robert-lee-300-350.jpg" />
+        <a href="/what-we-do/fugitive-apprehension/15-most-wanted-fugitive/robert-lee-king">LEARN MORE</a>
+      </div>
+    `;
+    const detailHtml = `
+      <main>
+        <h1>Robert Lee King</h1>
+        <p>Wanted For Murder, Unlawful Flight to Avoid Prosecution Reward $25,000 Last known in Memphis, Tennessee.</p>
+      </main>
+    `;
+    const fetcher: HttpFetcher = async (url) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+      text: async () => (url.includes('robert-lee-king') ? detailHtml : listHtml),
+    });
+
+    const adapter = new UsMarshalsMostWantedAdapter(
+      { id: 'us_marshals_15_most_wanted' },
+      fetcher,
+      () => new Date('2026-12-07T18:00:00.000Z'),
+    );
+    const records = await adapter.fetchRecords(new Date('2026-11-20T00:00:00.000Z'));
+    expect(records).toHaveLength(1);
+    expect(records[0].citySlug).toBe('memphis');
+    expect(records[0].stateCode).toBe('TN');
+    expect(records[0].booking?.bookingPhotoUrl).toBe(
+      'https://www.usmarshals.gov/sites/default/files/acquiadam/most-wanted-king-robert-lee-300-350.jpg',
+    );
   });
 
   test('SocrataBookingAdapter deduplicates multi-charge rows by booking ID', async () => {
@@ -472,6 +663,7 @@ describe('FBI Wanted, Oklahoma AG, Lee County, and Socrata booking adapters', ()
       expect.arrayContaining([
         'fbi_wanted_us',
         'oklahoma_ag_most_wanted',
+        'texas_dps_most_wanted',
         'okc_pd_cad_arcgis',
         'lee_county_fl_bookings',
         'fulton_county_ga_bookings',
