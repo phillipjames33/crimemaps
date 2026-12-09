@@ -81,3 +81,20 @@ Map<String, dynamic> _$ArtistBoostPackageToJson(_ArtistBoostPackage instance) =>
       'priceDisplay': instance.priceDisplay,
       'description': instance.description,
     };
+
+_ProPricingOffer _$ProPricingOfferFromJson(Map<String, dynamic> json) =>
+    _ProPricingOffer(
+      monthlyPriceString: json['monthlyPriceString'] as String? ?? '\$6.99',
+      annualPriceString: json['annualPriceString'] as String? ?? '\$49.99',
+      annualMonthlyEquivalentString:
+          json['annualMonthlyEquivalentString'] as String? ?? '\$4.17/mo',
+      isLiveStorePrice: json['isLiveStorePrice'] as bool? ?? false,
+    );
+
+Map<String, dynamic> _$ProPricingOfferToJson(_ProPricingOffer instance) =>
+    <String, dynamic>{
+      'monthlyPriceString': instance.monthlyPriceString,
+      'annualPriceString': instance.annualPriceString,
+      'annualMonthlyEquivalentString': instance.annualMonthlyEquivalentString,
+      'isLiveStorePrice': instance.isLiveStorePrice,
+    };

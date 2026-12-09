@@ -132,21 +132,27 @@ class GoogleNavigationService {
 
   /// Computes a driving route from [origin] to [destination].
   ///
-  /// Attempts Google Routes API v2 and Google Directions API (order controlled
-  /// by [preferDirectionsApi]), falling back gracefully to a Haversine road-ETA
-  /// estimate and straight-line polyline whenever offline, Web-CORS blocked, or
-  /// the API key is missing/restricted.
+  /// When [allowPaidRouting] is `true` and an API key is configured, attempts
+  /// Google Routes API v2 (`TRAFFIC_AWARE`) and Google Directions API (order
+  /// controlled by [preferDirectionsApi]), falling back gracefully to a
+  /// Haversine road-ETA estimate and straight-line polyline whenever offline,
+  /// Web-CORS blocked, or the API key is missing/restricted.
+  ///
+  /// When [allowPaidRouting] is `false` (free-tier COGS guard), NEVER dispatches
+  /// any paid `routes.googleapis.com` or `maps.googleapis.com/maps/api/directions`
+  /// network call and returns the zero-cost local estimate immediately.
   Future<NavigationRoute> computeRoute({
     required GeoPoint origin,
     required GeoPoint destination,
     required String destinationLabel,
     String? destinationAddress,
+    bool allowPaidRouting = true,
   }) async {
     final resolvedAddress = (destinationAddress ?? '').trim().isNotEmpty
         ? destinationAddress!.trim()
         : destinationLabel;
 
-    if (hasUsableApiKey) {
+    if (allowPaidRouting && hasUsableApiKey) {
       if (preferDirectionsApi) {
         final directionsRoute = await _tryDirectionsApi(
           origin: origin,

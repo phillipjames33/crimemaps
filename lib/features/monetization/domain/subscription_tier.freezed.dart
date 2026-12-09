@@ -854,4 +854,276 @@ as String,
 
 }
 
+
+/// @nodoc
+mixin _$ProPricingOffer {
+
+ String get monthlyPriceString; String get annualPriceString; String get annualMonthlyEquivalentString; bool get isLiveStorePrice;
+/// Create a copy of ProPricingOffer
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ProPricingOfferCopyWith<ProPricingOffer> get copyWith => _$ProPricingOfferCopyWithImpl<ProPricingOffer>(this as ProPricingOffer, _$identity);
+
+  /// Serializes this ProPricingOffer to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProPricingOffer&&(identical(other.monthlyPriceString, monthlyPriceString) || other.monthlyPriceString == monthlyPriceString)&&(identical(other.annualPriceString, annualPriceString) || other.annualPriceString == annualPriceString)&&(identical(other.annualMonthlyEquivalentString, annualMonthlyEquivalentString) || other.annualMonthlyEquivalentString == annualMonthlyEquivalentString)&&(identical(other.isLiveStorePrice, isLiveStorePrice) || other.isLiveStorePrice == isLiveStorePrice));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,monthlyPriceString,annualPriceString,annualMonthlyEquivalentString,isLiveStorePrice);
+
+@override
+String toString() {
+  return 'ProPricingOffer(monthlyPriceString: $monthlyPriceString, annualPriceString: $annualPriceString, annualMonthlyEquivalentString: $annualMonthlyEquivalentString, isLiveStorePrice: $isLiveStorePrice)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ProPricingOfferCopyWith<$Res>  {
+  factory $ProPricingOfferCopyWith(ProPricingOffer value, $Res Function(ProPricingOffer) _then) = _$ProPricingOfferCopyWithImpl;
+@useResult
+$Res call({
+ String monthlyPriceString, String annualPriceString, String annualMonthlyEquivalentString, bool isLiveStorePrice
+});
+
+
+
+
+}
+/// @nodoc
+class _$ProPricingOfferCopyWithImpl<$Res>
+    implements $ProPricingOfferCopyWith<$Res> {
+  _$ProPricingOfferCopyWithImpl(this._self, this._then);
+
+  final ProPricingOffer _self;
+  final $Res Function(ProPricingOffer) _then;
+
+/// Create a copy of ProPricingOffer
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? monthlyPriceString = null,Object? annualPriceString = null,Object? annualMonthlyEquivalentString = null,Object? isLiveStorePrice = null,}) {
+  return _then(_self.copyWith(
+monthlyPriceString: null == monthlyPriceString ? _self.monthlyPriceString : monthlyPriceString // ignore: cast_nullable_to_non_nullable
+as String,annualPriceString: null == annualPriceString ? _self.annualPriceString : annualPriceString // ignore: cast_nullable_to_non_nullable
+as String,annualMonthlyEquivalentString: null == annualMonthlyEquivalentString ? _self.annualMonthlyEquivalentString : annualMonthlyEquivalentString // ignore: cast_nullable_to_non_nullable
+as String,isLiveStorePrice: null == isLiveStorePrice ? _self.isLiveStorePrice : isLiveStorePrice // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ProPricingOffer].
+extension ProPricingOfferPatterns on ProPricingOffer {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ProPricingOffer value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ProPricingOffer() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ProPricingOffer value)  $default,){
+final _that = this;
+switch (_that) {
+case _ProPricingOffer():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ProPricingOffer value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ProPricingOffer() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String monthlyPriceString,  String annualPriceString,  String annualMonthlyEquivalentString,  bool isLiveStorePrice)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ProPricingOffer() when $default != null:
+return $default(_that.monthlyPriceString,_that.annualPriceString,_that.annualMonthlyEquivalentString,_that.isLiveStorePrice);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String monthlyPriceString,  String annualPriceString,  String annualMonthlyEquivalentString,  bool isLiveStorePrice)  $default,) {final _that = this;
+switch (_that) {
+case _ProPricingOffer():
+return $default(_that.monthlyPriceString,_that.annualPriceString,_that.annualMonthlyEquivalentString,_that.isLiveStorePrice);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String monthlyPriceString,  String annualPriceString,  String annualMonthlyEquivalentString,  bool isLiveStorePrice)?  $default,) {final _that = this;
+switch (_that) {
+case _ProPricingOffer() when $default != null:
+return $default(_that.monthlyPriceString,_that.annualPriceString,_that.annualMonthlyEquivalentString,_that.isLiveStorePrice);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ProPricingOffer implements ProPricingOffer {
+  const _ProPricingOffer({this.monthlyPriceString = '\$6.99', this.annualPriceString = '\$49.99', this.annualMonthlyEquivalentString = '\$4.17/mo', this.isLiveStorePrice = false});
+  factory _ProPricingOffer.fromJson(Map<String, dynamic> json) => _$ProPricingOfferFromJson(json);
+
+@override@JsonKey() final  String monthlyPriceString;
+@override@JsonKey() final  String annualPriceString;
+@override@JsonKey() final  String annualMonthlyEquivalentString;
+@override@JsonKey() final  bool isLiveStorePrice;
+
+/// Create a copy of ProPricingOffer
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ProPricingOfferCopyWith<_ProPricingOffer> get copyWith => __$ProPricingOfferCopyWithImpl<_ProPricingOffer>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ProPricingOfferToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProPricingOffer&&(identical(other.monthlyPriceString, monthlyPriceString) || other.monthlyPriceString == monthlyPriceString)&&(identical(other.annualPriceString, annualPriceString) || other.annualPriceString == annualPriceString)&&(identical(other.annualMonthlyEquivalentString, annualMonthlyEquivalentString) || other.annualMonthlyEquivalentString == annualMonthlyEquivalentString)&&(identical(other.isLiveStorePrice, isLiveStorePrice) || other.isLiveStorePrice == isLiveStorePrice));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,monthlyPriceString,annualPriceString,annualMonthlyEquivalentString,isLiveStorePrice);
+
+@override
+String toString() {
+  return 'ProPricingOffer(monthlyPriceString: $monthlyPriceString, annualPriceString: $annualPriceString, annualMonthlyEquivalentString: $annualMonthlyEquivalentString, isLiveStorePrice: $isLiveStorePrice)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ProPricingOfferCopyWith<$Res> implements $ProPricingOfferCopyWith<$Res> {
+  factory _$ProPricingOfferCopyWith(_ProPricingOffer value, $Res Function(_ProPricingOffer) _then) = __$ProPricingOfferCopyWithImpl;
+@override @useResult
+$Res call({
+ String monthlyPriceString, String annualPriceString, String annualMonthlyEquivalentString, bool isLiveStorePrice
+});
+
+
+
+
+}
+/// @nodoc
+class __$ProPricingOfferCopyWithImpl<$Res>
+    implements _$ProPricingOfferCopyWith<$Res> {
+  __$ProPricingOfferCopyWithImpl(this._self, this._then);
+
+  final _ProPricingOffer _self;
+  final $Res Function(_ProPricingOffer) _then;
+
+/// Create a copy of ProPricingOffer
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? monthlyPriceString = null,Object? annualPriceString = null,Object? annualMonthlyEquivalentString = null,Object? isLiveStorePrice = null,}) {
+  return _then(_ProPricingOffer(
+monthlyPriceString: null == monthlyPriceString ? _self.monthlyPriceString : monthlyPriceString // ignore: cast_nullable_to_non_nullable
+as String,annualPriceString: null == annualPriceString ? _self.annualPriceString : annualPriceString // ignore: cast_nullable_to_non_nullable
+as String,annualMonthlyEquivalentString: null == annualMonthlyEquivalentString ? _self.annualMonthlyEquivalentString : annualMonthlyEquivalentString // ignore: cast_nullable_to_non_nullable
+as String,isLiveStorePrice: null == isLiveStorePrice ? _self.isLiveStorePrice : isLiveStorePrice // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
 // dart format on

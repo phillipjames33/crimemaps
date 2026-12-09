@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/services/fcm_service.dart';
@@ -8,6 +9,24 @@ import '../domain/monetization_repository.dart';
 import '../domain/subscription_tier.dart';
 
 part 'monetization_controller.g.dart';
+
+/// Live RevenueCat Pro subscription pricing (falls back to Play Console defaults
+/// when offline, on Web, or in mock mode).
+@riverpod
+Future<ProPricingOffer> proPricingOffer(Ref ref) {
+  final MonetizationRepository repo =
+      ref.watch(monetizationRepositoryProvider);
+  return repo.fetchProPricing();
+}
+
+/// Live RevenueCat consumable Artist Boost packages (falls back to Play Console
+/// defaults when offline, on Web, or in mock mode).
+@riverpod
+Future<List<ArtistBoostPackage>> boostPackages(Ref ref) {
+  final MonetizationRepository repo =
+      ref.watch(monetizationRepositoryProvider);
+  return repo.fetchBoostPackages();
+}
 
 @Riverpod(keepAlive: true)
 class MonetizationController extends _$MonetizationController {
@@ -19,19 +38,25 @@ class MonetizationController extends _$MonetizationController {
   }
 
   /// Upgrades user to Pro Monthly or Pro Annual.
-  Future<void> upgradeToPro(SubscriptionPlan plan) async {
+  ///
+  /// In live builds, user cancellation returns the existing state unchanged
+  /// (never granting Pro), and billing errors rethrow [MonetizationException]
+  /// without wiping out the user's current state.
+  Future<EntitlementState> upgradeToPro(SubscriptionPlan plan) async {
     final MonetizationRepository repo =
         ref.read(monetizationRepositoryProvider);
-    state = const AsyncLoading<EntitlementState>();
-    state = await AsyncValue.guard(() => repo.purchaseProPlan(plan));
+    final EntitlementState updated = await repo.purchaseProPlan(plan);
+    state = AsyncData<EntitlementState>(updated);
+    return updated;
   }
 
   /// Restores prior App Store / Google Play purchases.
-  Future<void> restorePurchases() async {
+  Future<EntitlementState> restorePurchases() async {
     final MonetizationRepository repo =
         ref.read(monetizationRepositoryProvider);
-    state = const AsyncLoading<EntitlementState>();
-    state = await AsyncValue.guard(() => repo.restorePurchases());
+    final EntitlementState updated = await repo.restorePurchases();
+    state = AsyncData<EntitlementState>(updated);
+    return updated;
   }
 
   /// Purchases an Artist Boost package to pin a track to a target ZIP or City queue.
@@ -50,28 +75,30 @@ class MonetizationController extends _$MonetizationController {
     return boostedUntil;
   }
 
-  /// Adds a custom geofence and subscribes to its corresponding `geo_{prefix}` FCM topic.
+  /// Adds a custom geofence (enforcing the 2-zone Free tier cap) and subscribes
+  /// to its corresponding `geo_{prefix}` FCM topic.
   Future<void> addGeofence(SavedGeofence geofence) async {
     final MonetizationRepository repo =
         ref.read(monetizationRepositoryProvider);
+    final List<String> existingTopics =
+        state.valueOrNull?.subscribedFcmTopics ?? const <String>[];
     final EntitlementState newState = await repo.saveGeofence(geofence);
+
+    final Set<String> mergedTopics = <String>{
+      ...newState.subscribedFcmTopics,
+      ...existingTopics,
+    };
 
     if (geofence.alertsEnabled) {
       final FcmTopicService fcm = ref.read(fcmTopicServiceProvider);
       final String geoTopic = fcm.buildGeoTopic(geofence.geohashPrefix);
       await fcm.subscribeToTopic(geoTopic);
-
-      final List<String> topics = <String>{
-        ...newState.subscribedFcmTopics,
-        geoTopic,
-      }.toList();
-
-      state = AsyncData<EntitlementState>(
-        newState.copyWith(subscribedFcmTopics: topics),
-      );
-    } else {
-      state = AsyncData<EntitlementState>(newState);
+      mergedTopics.add(geoTopic);
     }
+
+    state = AsyncData<EntitlementState>(
+      newState.copyWith(subscribedFcmTopics: mergedTopics.toList()),
+    );
   }
 
   /// Removes a custom geofence and unsubscribes from its FCM topic.
@@ -81,6 +108,9 @@ class MonetizationController extends _$MonetizationController {
 
     final List<SavedGeofence> existing =
         state.valueOrNull?.savedGeofences ?? <SavedGeofence>[];
+    final Set<String> mergedTopics = <String>{
+      ...(state.valueOrNull?.subscribedFcmTopics ?? const <String>[]),
+    };
     final int index =
         existing.indexWhere((SavedGeofence g) => g.id == geofenceId);
 
@@ -90,11 +120,18 @@ class MonetizationController extends _$MonetizationController {
         final FcmTopicService fcm = ref.read(fcmTopicServiceProvider);
         final String geoTopic = fcm.buildGeoTopic(target.geohashPrefix);
         await fcm.unsubscribeFromTopic(geoTopic);
+        mergedTopics.remove(geoTopic);
       }
     }
 
     final EntitlementState newState = await repo.removeGeofence(geofenceId);
-    state = AsyncData<EntitlementState>(newState);
+    state = AsyncData<EntitlementState>(
+      newState.copyWith(
+        subscribedFcmTopics: mergedTopics.isEmpty
+            ? newState.subscribedFcmTopics
+            : mergedTopics.toList(),
+      ),
+    );
   }
 
   /// Toggles subscription to city, state, or geohash FCM broadcast topics.

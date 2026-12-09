@@ -7,6 +7,9 @@
  *  - onHighSeverityIncident (onDocumentCreated)
  *  - onTrackUploaded        (onObjectFinalized)
  *  - submitMugshotRemoval   (onCall — 100% free)
+ *  - mugshotPhotoProxy      (onRequest — SSRF-safe allowlisted image proxy)
+ *  - activateTrackBoost     (onCall — server-side artist boost persistence)
+ *  - revenueCatWebhook      (onRequest — RevenueCat IAP & Pro entitlement webhook)
  */
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -27,6 +30,7 @@ import { runHighSeverityIncident } from './handlers/onHighSeverityIncident';
 import { runOnTrackUploaded, StorageQuarantineOps } from './handlers/onTrackUploaded';
 import { runSubmitMugshotRemoval } from './handlers/submitMugshotRemoval';
 import { runSyncPublicCameras } from './handlers/syncPublicCameras';
+import { runActivateTrackBoost, runRevenueCatWebhook } from './services/boostService';
 
 function ensureAdminApp() {
   return getApps().length === 0 ? initializeApp() : getApp();
@@ -42,6 +46,7 @@ const socrataAppTokenSecret = defineSecret('SOCRATA_APP_TOKEN');
 const arcgisTokenSecret = defineSecret('ARCGIS_TOKEN');
 const deflockApiKeySecret = defineSecret('DEFLOCK_API_KEY');
 const jailBaseApiKeySecret = defineSecret('JAILBASE_API_KEY');
+const revenueCatWebhookAuthSecret = defineSecret('REVENUECAT_WEBHOOK_AUTH');
 
 function isUsableSecret(val: unknown): val is string {
   if (typeof val !== 'string') return false;
@@ -67,6 +72,11 @@ function readSecretOrEnv(
   } catch {
     // Fallback to process.env in local emulator / test environments.
   }
+  const envVal = process.env[envKey];
+  return isUsableSecret(envVal) ? envVal.trim() : undefined;
+}
+
+function readOptionalEnvSecret(envKey: string): string | undefined {
   const envVal = process.env[envKey];
   return isUsableSecret(envVal) ? envVal.trim() : undefined;
 }
@@ -242,6 +252,55 @@ export const mugshotPhotoProxy = onRequest(
         query: req.query as Record<string, unknown>,
       },
       res,
+    });
+  },
+);
+
+// ───────────── 7. Server-Side Artist Boost Activation ─────────────
+export const activateTrackBoost = onCall(
+  {
+    region: 'us-central1',
+    cors: true,
+  },
+  async (request) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    return runActivateTrackBoost({
+      db,
+      data: request.data,
+      uid: request.auth?.uid ?? null,
+      revenueCatSecretApiKey: readOptionalEnvSecret('REVENUECAT_SECRET_API_KEY'),
+      now: new Date(),
+      logger,
+    });
+  },
+);
+
+// ───────────── 8. RevenueCat Webhook (Boosts + Pro Entitlements) ─────────────
+export const revenueCatWebhook = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    secrets: [revenueCatWebhookAuthSecret],
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runRevenueCatWebhook({
+      db,
+      req: {
+        method: req.method,
+        headers: req.headers,
+        body: req.body,
+      },
+      res,
+      expectedAuthToken: readSecretOrEnv(
+        revenueCatWebhookAuthSecret,
+        'REVENUECAT_WEBHOOK_AUTH',
+      ),
+      now: new Date(),
+      logger,
     });
   },
 );

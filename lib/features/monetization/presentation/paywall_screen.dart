@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/compliance_constants.dart';
 import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_sheet.dart';
+import '../domain/monetization_repository.dart';
 import '../domain/subscription_tier.dart';
 import 'monetization_controller.dart';
 
@@ -19,6 +23,10 @@ class PaywallScreen extends ConsumerStatefulWidget {
 
 class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   SubscriptionPlan _selectedPlan = SubscriptionPlan.proAnnual;
+  bool _isPurchasing = false;
+  bool _isRestoring = false;
+
+  final ScrollController _scrollController = ScrollController();
 
   // Controllers for adding custom geofence
   final TextEditingController _geofenceLabelController =
@@ -34,12 +42,91 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _geofenceLabelController.dispose();
     _latController.dispose();
     _lngController.dispose();
     _radiusController.dispose();
     _geohashController.dispose();
     super.dispose();
+  }
+
+  void _focusUpgradeSection() {
+    final GoRouter? router = GoRouter.maybeOf(context);
+    if (router != null) {
+      final String loc = router.routerDelegate.currentConfiguration.uri.path;
+      if (loc != '/pro') {
+        router.go('/pro');
+        return;
+      }
+    }
+    if (_scrollController.hasClients) {
+      unawaited(
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        ),
+      );
+    }
+  }
+
+  void _showGeofenceLimitUpgradeDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          key: const Key('geofence_limit_dialog'),
+          backgroundColor: AppTheme.surfaceDark,
+          title: const Row(
+            children: <Widget>[
+              Icon(Icons.lock_outline, color: AppTheme.accentAmber),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '2-Zone Free Limit Reached',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            'Free accounts include up to ${MonetizationRepository.freeGeofenceLimit} '
+            'custom geofence alert zones. Upgrade to Crime Maps Pro for '
+            'unlimited custom alert zones — or remove an existing zone first.',
+            style: TextStyle(color: AppTheme.textSecondary, height: 1.4),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Not Now'),
+            ),
+            ElevatedButton(
+              key: const Key('geofence_limit_upgrade_button'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.accentCyan,
+                foregroundColor: const Color(0xFF06131F),
+              ),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _focusUpgradeSection();
+              },
+              child: const Text('Upgrade to Pro'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _handleAddGeofencePressed(EntitlementState state) {
+    if (!state.isPro &&
+        state.savedGeofences.length >=
+            MonetizationRepository.freeGeofenceLimit) {
+      _showGeofenceLimitUpgradeDialog();
+      return;
+    }
+    _showAddGeofenceDialog();
   }
 
   void _showAddGeofenceDialog() {
@@ -123,7 +210,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             ),
             ElevatedButton(
               key: const Key('geofence_save_button'),
-              onPressed: () {
+              onPressed: () async {
                 final String label = _geofenceLabelController.text.trim();
                 if (label.isEmpty) return;
 
@@ -147,12 +234,26 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   alertsEnabled: true,
                 );
 
-                ref
-                    .read(monetizationControllerProvider.notifier)
-                    .addGeofence(fence);
-
-                _geofenceLabelController.clear();
                 Navigator.of(dialogContext).pop();
+                try {
+                  await ref
+                      .read(monetizationControllerProvider.notifier)
+                      .addGeofence(fence);
+                  _geofenceLabelController.clear();
+                } on FreeGeofenceLimitExceededException {
+                  if (mounted) {
+                    _showGeofenceLimitUpgradeDialog();
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: AppTheme.accentCrimson,
+                        content: Text('Could not save geofence: $e'),
+                      ),
+                    );
+                  }
+                }
               },
               child: const Text('Save & Subscribe'),
             ),
@@ -162,10 +263,84 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     );
   }
 
+  Future<void> _handleUpgrade() async {
+    if (_isPurchasing) return;
+    setState(() => _isPurchasing = true);
+    try {
+      final EntitlementState updated = await ref
+          .read(monetizationControllerProvider.notifier)
+          .upgradeToPro(_selectedPlan);
+      if (!mounted) return;
+      if (updated.isPro) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTheme.accentEmerald,
+            content: Text(
+              updated.activePlan == SubscriptionPlan.proAnnual
+                  ? 'Upgraded to Crime Maps Pro Annual!'
+                  : 'Upgraded to Crime Maps Pro Monthly!',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTheme.accentCrimson,
+            content: Text(e.toString()),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isPurchasing = false);
+      }
+    }
+  }
+
+  Future<void> _handleRestore() async {
+    if (_isRestoring) return;
+    setState(() => _isRestoring = true);
+    try {
+      final EntitlementState restored = await ref
+          .read(monetizationControllerProvider.notifier)
+          .restorePurchases();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor:
+              restored.isPro ? AppTheme.accentEmerald : AppTheme.surfaceElevated,
+          content: Text(
+            restored.isPro
+                ? 'Purchases restored — Crime Maps Pro is active!'
+                : 'No active Pro subscriptions found to restore.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTheme.accentCrimson,
+            content: Text(e.toString()),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isRestoring = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AsyncValue<EntitlementState> stateAsync =
         ref.watch(monetizationControllerProvider);
+    final ProPricingOffer pricing =
+        ref.watch(proPricingOfferProvider).valueOrNull ??
+            const ProPricingOffer();
 
     return Scaffold(
       backgroundColor: AppTheme.bgDark,
@@ -175,16 +350,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         actions: <Widget>[
           TextButton(
             key: const Key('paywall_restore_button'),
-            onPressed: () async {
-              await ref
-                  .read(monetizationControllerProvider.notifier)
-                  .restorePurchases();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Purchases restored successfully')),
-                );
-              }
-            },
+            onPressed: _isRestoring ? null : _handleRestore,
             child: const Text(
               'Restore',
               style: TextStyle(color: AppTheme.accentCyan),
@@ -203,6 +369,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           final bool isPro = state.isPro;
 
           return SingleChildScrollView(
+            controller: _scrollController,
             padding: const EdgeInsets.all(16),
             child: Center(
               child: ConstrainedBox(
@@ -215,9 +382,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     _buildComparisonCard(),
                     const SizedBox(height: 20),
                     if (!isPro) ...<Widget>[
-                      _buildPricingPlans(),
+                      _buildPricingPlans(pricing),
                       const SizedBox(height: 20),
-                      _buildUpgradeButton(),
+                      _buildUpgradeButton(pricing),
                       const SizedBox(height: 24),
                     ],
                     _buildCustomGeofenceSection(state),
@@ -311,8 +478,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 const SizedBox(height: 4),
                 Text(
                   isPro
-                      ? 'All historical heatmaps, geofences, and ad-free Indie Stream/Podcast unlocked.'
-                      : 'Real-time situational intelligence and unlimited custom geofence alerts.',
+                      ? 'Unlimited custom geofence alerts, in-app live traffic turn-by-turn, Street View, 3D flyover, and 100% ad-free experience unlocked.'
+                      : 'Unlock unlimited alert zones, in-app live traffic & Street View, Photorealistic 3D Tiles flyover, and a 100% ad-free experience.',
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppTheme.textSecondary,
@@ -348,29 +515,24 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             ),
             const Divider(height: 20, color: AppTheme.borderSubtle),
             _buildComparisonRow(
-              feature: 'Historical Crime Heatmaps',
-              freeTier: '24h Recent Only',
-              proTier: 'Statewide Archive (365d)',
+              feature: 'Custom Geofence Alert Zones',
+              freeTier: '2 Free Zones',
+              proTier: 'Unlimited Custom Zones',
             ),
             _buildComparisonRow(
-              feature: 'Custom Geofence Alerts',
-              freeTier: '2 Default Zones',
-              proTier: 'Unlimited Custom Polygons',
-            ),
-            _buildComparisonRow(
-              feature: 'Civic Camera Radar',
-              freeTier: 'Live Map View',
-              proTier: 'Offline High-Speed Cache',
+              feature: 'Live Traffic Turn-by-Turn & Street View',
+              freeTier: 'External Maps Link',
+              proTier: 'In-App Turn-by-Turn & Street View',
             ),
             _buildComparisonRow(
               feature: '3D Street Flyover',
-              freeTier: '2D Map + Street View Link',
+              freeTier: '2D Map Preview',
               proTier: 'Photorealistic 3D Tiles',
             ),
             _buildComparisonRow(
-              feature: 'Indie Stream/Podcast',
-              freeTier: 'Free + Sponsor Bar',
-              proTier: '100% Ad-Free Audio Stream',
+              feature: 'Ad-Free Experience',
+              freeTier: 'Free + Sponsor Banner',
+              proTier: '100% Ad-Free Experience',
               isLast: true,
             ),
           ],
@@ -436,7 +598,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     );
   }
 
-  Widget _buildPricingPlans() {
+  Widget _buildPricingPlans(ProPricingOffer pricing) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -456,9 +618,10 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 key: const Key('plan_annual_card'),
                 plan: SubscriptionPlan.proAnnual,
                 title: 'Pro Annual',
-                price: '\$49.99 / yr',
+                price: '${pricing.annualPriceString} / yr',
                 badge: 'SAVE 40%',
-                subtitle: 'Equivalent to \$4.16/mo',
+                subtitle:
+                    'Equivalent to ${pricing.annualMonthlyEquivalentString}',
               ),
             ),
             const SizedBox(width: 12),
@@ -467,7 +630,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 key: const Key('plan_monthly_card'),
                 plan: SubscriptionPlan.proMonthly,
                 title: 'Pro Monthly',
-                price: '\$6.99 / mo',
+                price: '${pricing.monthlyPriceString} / mo',
                 badge: null,
                 subtitle: 'Flexible month-to-month',
               ),
@@ -556,7 +719,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     );
   }
 
-  Widget _buildUpgradeButton() {
+  Widget _buildUpgradeButton(ProPricingOffer pricing) {
     return SizedBox(
       width: double.infinity,
       height: 50,
@@ -566,65 +729,104 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           backgroundColor: AppTheme.accentCyan,
           foregroundColor: const Color(0xFF06131F),
         ),
-        onPressed: () async {
-          await ref
-              .read(monetizationControllerProvider.notifier)
-              .upgradeToPro(_selectedPlan);
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                backgroundColor: AppTheme.accentEmerald,
-                content: Text(
-                  _selectedPlan == SubscriptionPlan.proAnnual
-                      ? 'Upgraded to Crime Maps Pro Annual!'
-                      : 'Upgraded to Crime Maps Pro Monthly!',
+        onPressed: _isPurchasing ? null : _handleUpgrade,
+        child: _isPurchasing
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Color(0xFF06131F),
                 ),
+              )
+            : Text(
+                _selectedPlan == SubscriptionPlan.proAnnual
+                    ? 'Upgrade Now • ${pricing.annualPriceString} / Year'
+                    : 'Upgrade Now • ${pricing.monthlyPriceString} / Month',
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
-            );
-          }
-        },
-        child: Text(
-          _selectedPlan == SubscriptionPlan.proAnnual
-              ? 'Upgrade Now • \$49.99 / Year'
-              : 'Upgrade Now • \$6.99 / Month',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-        ),
       ),
     );
   }
 
   Widget _buildCustomGeofenceSection(EntitlementState state) {
+    final bool atFreeLimit = !state.isPro &&
+        state.savedGeofences.length >= MonetizationRepository.freeGeofenceLimit;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            const Row(
-              children: <Widget>[
-                Icon(Icons.radar, color: AppTheme.accentAmber, size: 20),
-                SizedBox(width: 8),
-                Text(
-                  'Custom Geofences & FCM Alert Zones',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+            const Expanded(
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.radar, color: AppTheme.accentAmber, size: 20),
+                  SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Custom Geofences & FCM Alert Zones',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
                   ),
+                ],
+              ),
+            ),
+            Container(
+              key: const Key('geofence_quota_badge'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: state.isPro
+                    ? AppTheme.accentEmerald.withValues(alpha: 0.16)
+                    : atFreeLimit
+                        ? AppTheme.accentAmber.withValues(alpha: 0.16)
+                        : AppTheme.accentCyan.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: state.isPro
+                      ? AppTheme.accentEmerald
+                      : atFreeLimit
+                          ? AppTheme.accentAmber
+                          : AppTheme.accentCyan,
                 ),
-              ],
+              ),
+              child: Text(
+                state.isPro
+                    ? '${state.savedGeofences.length} • Unlimited'
+                    : '${state.savedGeofences.length}/${MonetizationRepository.freeGeofenceLimit} Free',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: state.isPro
+                      ? AppTheme.accentEmerald
+                      : atFreeLimit
+                          ? AppTheme.accentAmber
+                          : AppTheme.accentCyan,
+                ),
+              ),
             ),
             IconButton(
               key: const Key('add_geofence_button'),
-              icon: const Icon(Icons.add_circle, color: AppTheme.accentCyan),
-              onPressed: _showAddGeofenceDialog,
+              icon: Icon(
+                atFreeLimit ? Icons.lock_outline : Icons.add_circle,
+                color: atFreeLimit ? AppTheme.accentAmber : AppTheme.accentCyan,
+              ),
+              onPressed: () => _handleAddGeofencePressed(state),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Manage your personal safety perimeters and subscribed push alert channels.',
-          style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+        Text(
+          state.isPro
+              ? 'Manage unlimited personal safety perimeters and subscribed push alert channels.'
+              : 'Free accounts include up to ${MonetizationRepository.freeGeofenceLimit} custom safety perimeters. Upgrade to Pro for unlimited zones.',
+          style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
         ),
         const SizedBox(height: 12),
 

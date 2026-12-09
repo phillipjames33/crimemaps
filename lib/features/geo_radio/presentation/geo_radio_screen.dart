@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../monetization/presentation/ad_service.dart';
 import '../domain/track_model.dart';
 import 'geo_radio_controller.dart';
 
@@ -90,74 +91,88 @@ class GeoRadioScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 920),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: <Widget>[
-              _StreamHeaderCard(onOpenCreatorPortal: onOpenCreatorPortal),
-              const SizedBox(height: 12),
-              _ContentTypeFilterBar(
-                activeFilter: contentFilter,
-                onSelectFilter: (filter) =>
-                    unawaited(controller.setContentFilter(filter)),
-              ),
-              const SizedBox(height: 10),
-              _CitySelectorBar(
-                activeCitySlug: activeCitySlug,
-                onSelectCity: (city) => unawaited(controller.setCity(city)),
-              ),
-              const SizedBox(height: 10),
-              _GenreSelectorBar(
-                activeGenre: activeGenre,
-                genres: genresForContentFilter(contentFilter),
-                onSelectGenre: (genre) => unawaited(controller.setGenre(genre)),
-              ),
-              const SizedBox(height: 16),
-              if (queue.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text(
-                      'No active indie streams or podcasts match the selected filters.',
-                      style: TextStyle(color: AppTheme.textSecondary),
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 920),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  children: <Widget>[
+                    _StreamHeaderCard(
+                      onOpenCreatorPortal: onOpenCreatorPortal,
                     ),
-                  ),
-                )
-              else
-                for (final track in queue)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _IndieTrackCard(
-                      track: track,
-                      isCurrent: currentTrackId == track.id,
-                      isPlaying: currentTrackId == track.id && isPlaying,
-                      isLiked: likedIds.contains(track.id),
-                      onPlayOrToggle: () {
-                        if (currentTrackId == track.id) {
-                          unawaited(controller.togglePlayPause());
-                        } else {
-                          unawaited(controller.playTrack(track));
-                        }
-                      },
-                      onToggleLike: () =>
-                          unawaited(controller.toggleLike(track.id)),
-                      onOpenArtistProfile: () =>
-                          _showArtistProfileModal(context, track),
-                      onReportDmca: () {
-                        final callback = onReportDmca;
-                        if (callback != null) {
-                          callback(track);
-                        } else {
-                          unawaited(controller.flagTrackDmca(track.id));
-                        }
-                      },
+                    const SizedBox(height: 12),
+                    _ContentTypeFilterBar(
+                      activeFilter: contentFilter,
+                      onSelectFilter: (filter) =>
+                          unawaited(controller.setContentFilter(filter)),
                     ),
-                  ),
-            ],
+                    const SizedBox(height: 10),
+                    _CitySelectorBar(
+                      activeCitySlug: activeCitySlug,
+                      onSelectCity: (city) =>
+                          unawaited(controller.setCity(city)),
+                    ),
+                    const SizedBox(height: 10),
+                    _GenreSelectorBar(
+                      activeGenre: activeGenre,
+                      genres: genresForContentFilter(contentFilter),
+                      onSelectGenre: (genre) =>
+                          unawaited(controller.setGenre(genre)),
+                    ),
+                    const SizedBox(height: 16),
+                    if (queue.isEmpty)
+                      const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Text(
+                            'No active indie streams or podcasts match the selected filters.',
+                            style: TextStyle(color: AppTheme.textSecondary),
+                          ),
+                        ),
+                      )
+                    else
+                      for (final track in queue)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _IndieTrackCard(
+                            track: track,
+                            isCurrent: currentTrackId == track.id,
+                            isPlaying: currentTrackId == track.id && isPlaying,
+                            isLiked: likedIds.contains(track.id),
+                            onPlayOrToggle: () {
+                              if (currentTrackId == track.id) {
+                                unawaited(controller.togglePlayPause());
+                              } else {
+                                unawaited(controller.playTrack(track));
+                              }
+                            },
+                            onToggleLike: () =>
+                                unawaited(controller.toggleLike(track.id)),
+                            onOpenArtistProfile: () =>
+                                _showArtistProfileModal(context, track),
+                            onReportDmca: () {
+                              final callback = onReportDmca;
+                              if (callback != null) {
+                                callback(track);
+                              } else {
+                                unawaited(controller.flagTrackDmca(track.id));
+                              }
+                            },
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
+          const SafeArea(
+            top: false,
+            child: FreeTierAdBanner(),
+          ),
+        ],
       ),
     );
   }

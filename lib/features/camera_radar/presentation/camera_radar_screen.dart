@@ -6,6 +6,7 @@ import '../../../core/geo/geohash_util.dart';
 import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_sheet.dart';
+import '../../monetization/presentation/ad_service.dart';
 import '../domain/camera_model.dart';
 import 'camera_radar_controller.dart';
 import 'widgets/camera_alert_banner.dart';
@@ -28,6 +29,10 @@ class CameraRadarScreen extends ConsumerWidget {
         children: <Widget>[
           CameraAlertBannerHost(),
           Expanded(child: _CameraRadarBody()),
+          SafeArea(
+            top: false,
+            child: FreeTierAdBanner(),
+          ),
         ],
       ),
     );

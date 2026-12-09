@@ -12,6 +12,7 @@ import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/auth_sheet.dart';
 import '../../map/presentation/widgets/street_view_3d_screen.dart';
+import '../../monetization/presentation/ad_service.dart';
 import '../../monetization/presentation/monetization_controller.dart';
 import '../domain/memorial_model.dart';
 import 'memorials_controller.dart';
@@ -399,6 +400,12 @@ class _MemorialsScreenState extends ConsumerState<MemorialsScreen> {
                   },
                 );
               },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: FreeTierAdBanner(
+              onUpgradePressed: widget.onUpgradeToPro,
             ),
           ),
         ],

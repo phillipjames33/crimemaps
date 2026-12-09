@@ -18,6 +18,8 @@ import '../../incidents/presentation/widgets/incident_detail_sheet.dart';
 import '../../memorials/data/curated_memorial_repository.dart';
 import '../../memorials/domain/memorial_model.dart';
 import '../../memorials/presentation/widgets/memorial_detail_sheet.dart';
+import '../../monetization/presentation/monetization_controller.dart';
+import '../../monetization/presentation/paywall_screen.dart';
 import '../../territories/domain/territory_model.dart';
 import '../../territories/presentation/territory_providers.dart';
 import '../../territories/presentation/widgets/territory_context_sheet.dart';
@@ -27,6 +29,7 @@ import '../domain/navigation_route_model.dart';
 import 'map_controller.dart';
 import 'map_marker_icon_service.dart';
 import 'navigation_controller.dart';
+import 'widgets/free_navigation_choice_sheet.dart';
 import 'widgets/navigation_hud.dart';
 import 'widgets/scope_toggle_bar.dart';
 
@@ -271,18 +274,68 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     }
   }
 
+  bool get _isPro =>
+      ref.read(monetizationControllerProvider).valueOrNull?.isPro ?? false;
+
+  void _openPaywall() {
+    if (widget.onUpgradeToPro != null) {
+      widget.onUpgradeToPro!();
+      return;
+    }
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext routeContext) => const PaywallScreen(),
+        ),
+      ),
+    );
+  }
+
+  void _showFreeNavigationChoice({
+    required String destinationLabel,
+    required String destinationAddress,
+    required GeoPoint origin,
+    required GeoPoint destination,
+  }) {
+    if (!mounted) return;
+    unawaited(
+      FreeNavigationChoiceSheet.show(
+        context,
+        destinationLabel: destinationLabel,
+        destinationAddress: destinationAddress,
+        destinationLat: destination.latitude,
+        destinationLng: destination.longitude,
+        originLat: origin.latitude,
+        originLng: origin.longitude,
+        onUpgradeToPro: _openPaywall,
+      ),
+    );
+  }
+
   void _startNavigationToIncident(Incident incident) {
     final origin = _resolveNavigationOrigin();
+    final destination = GeoPoint(
+      latitude: incident.geo.latitude,
+      longitude: incident.geo.longitude,
+    );
+    final label =
+        incident.placeName.isNotEmpty ? incident.placeName : incident.title;
+
+    if (!_isPro) {
+      _showFreeNavigationChoice(
+        destinationLabel: label,
+        destinationAddress: incident.address,
+        origin: origin,
+        destination: destination,
+      );
+      return;
+    }
+
     unawaited(
       ref.read(navigationControllerProvider.notifier).previewRoute(
             origin: origin,
-            destination: GeoPoint(
-              latitude: incident.geo.latitude,
-              longitude: incident.geo.longitude,
-            ),
-            destinationLabel: incident.placeName.isNotEmpty
-                ? incident.placeName
-                : incident.title,
+            destination: destination,
+            destinationLabel: label,
             destinationAddress: incident.address,
           ),
     );
@@ -290,14 +343,27 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
 
   void _startNavigationToMemorial(HipHopMemorial memorial) {
     final origin = _resolveNavigationOrigin();
+    final destination = GeoPoint(
+      latitude: memorial.latitude,
+      longitude: memorial.longitude,
+    );
+    final label = '${memorial.artistName} Memorial';
+
+    if (!_isPro) {
+      _showFreeNavigationChoice(
+        destinationLabel: label,
+        destinationAddress: memorial.address,
+        origin: origin,
+        destination: destination,
+      );
+      return;
+    }
+
     unawaited(
       ref.read(navigationControllerProvider.notifier).previewRoute(
             origin: origin,
-            destination: GeoPoint(
-              latitude: memorial.latitude,
-              longitude: memorial.longitude,
-            ),
-            destinationLabel: '${memorial.artistName} Memorial',
+            destination: destination,
+            destinationLabel: label,
             destinationAddress: memorial.address,
           ),
     );
@@ -312,19 +378,31 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     if (trimmed.isEmpty) return;
 
     final origin = _resolveNavigationOrigin();
+    final isPro = _isPro;
     final lower = trimmed.toLowerCase();
 
     // 1. Check built-in city presets first.
     final preset = MapController.matchCityPreset(trimmed);
     if (preset != null) {
+      final destination = GeoPoint(
+        latitude: preset.latitude,
+        longitude: preset.longitude,
+      );
+      final address = '${preset.displayLabel} ${preset.zipCode}';
+      if (!isPro) {
+        _showFreeNavigationChoice(
+          destinationLabel: preset.displayLabel,
+          destinationAddress: address,
+          origin: origin,
+          destination: destination,
+        );
+        return;
+      }
       await ref.read(navigationControllerProvider.notifier).previewRoute(
             origin: origin,
-            destination: GeoPoint(
-              latitude: preset.latitude,
-              longitude: preset.longitude,
-            ),
+            destination: destination,
             destinationLabel: preset.displayLabel,
-            destinationAddress: '${preset.displayLabel} ${preset.zipCode}',
+            destinationAddress: address,
           );
       return;
     }
@@ -334,13 +412,24 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       if (memorial.artistName.toLowerCase().contains(lower) ||
           memorial.landmarkName.toLowerCase().contains(lower) ||
           memorial.address.toLowerCase().contains(lower)) {
+        final destination = GeoPoint(
+          latitude: memorial.latitude,
+          longitude: memorial.longitude,
+        );
+        final label = '${memorial.artistName} Memorial';
+        if (!isPro) {
+          _showFreeNavigationChoice(
+            destinationLabel: label,
+            destinationAddress: memorial.address,
+            origin: origin,
+            destination: destination,
+          );
+          return;
+        }
         await ref.read(navigationControllerProvider.notifier).previewRoute(
               origin: origin,
-              destination: GeoPoint(
-                latitude: memorial.latitude,
-                longitude: memorial.longitude,
-              ),
-              destinationLabel: '${memorial.artistName} Memorial',
+              destination: destination,
+              destinationLabel: label,
               destinationAddress: memorial.address,
             );
         return;
@@ -352,15 +441,25 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       if (incident.title.toLowerCase().contains(lower) ||
           incident.placeName.toLowerCase().contains(lower) ||
           incident.address.toLowerCase().contains(lower)) {
+        final destination = GeoPoint(
+          latitude: incident.geo.latitude,
+          longitude: incident.geo.longitude,
+        );
+        final label =
+            incident.placeName.isNotEmpty ? incident.placeName : incident.title;
+        if (!isPro) {
+          _showFreeNavigationChoice(
+            destinationLabel: label,
+            destinationAddress: incident.address,
+            origin: origin,
+            destination: destination,
+          );
+          return;
+        }
         await ref.read(navigationControllerProvider.notifier).previewRoute(
               origin: origin,
-              destination: GeoPoint(
-                latitude: incident.geo.latitude,
-                longitude: incident.geo.longitude,
-              ),
-              destinationLabel: incident.placeName.isNotEmpty
-                  ? incident.placeName
-                  : incident.title,
+              destination: destination,
+              destinationLabel: label,
               destinationAddress: incident.address,
             );
         return;
@@ -368,6 +467,30 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     }
 
     // 4. Geocode freeform street address or coordinates via Google Geocoding API.
+    if (!isPro) {
+      final place = await ref
+          .read(googleNavigationServiceProvider)
+          .geocodeAddress(trimmed);
+      if (!mounted) return;
+      if (place == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not resolve "$trimmed". Try a street address, city, or ZIP.',
+            ),
+          ),
+        );
+        return;
+      }
+      _showFreeNavigationChoice(
+        destinationLabel: place.label,
+        destinationAddress: place.formattedAddress,
+        origin: origin,
+        destination: place.location,
+      );
+      return;
+    }
+
     await ref.read(navigationControllerProvider.notifier).previewRouteToQuery(
           origin: origin,
           query: trimmed,
@@ -387,6 +510,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         context,
         incident: incident,
         onRequestRemoval: widget.onRequestOffenderRemoval,
+        onUpgradeToPro: widget.onUpgradeToPro,
         onNavigate: _startNavigationToIncident,
       ),
     );
@@ -851,6 +975,12 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
   Widget build(BuildContext context) {
     final viewport = ref.watch(mapControllerProvider);
     final navState = ref.watch(navigationControllerProvider);
+    // Keep Pro entitlement state warm for immediate navigation gating.
+    ref.watch(
+      monetizationControllerProvider.select(
+        (asyncState) => asyncState.valueOrNull?.isPro ?? false,
+      ),
+    );
     final incidentsAsync = ref.watch(scopedIncidentsProvider);
     final memorialsAsync = ref.watch(_allMapMemorialsProvider);
     final territoriesAsync = ref.watch(territoriesForAreaProvider);

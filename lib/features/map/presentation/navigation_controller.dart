@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/geo/geohash_util.dart';
+import '../../monetization/presentation/monetization_controller.dart';
 import '../data/google_navigation_service.dart';
 import '../domain/navigation_route_model.dart';
 import 'map_controller.dart';
@@ -35,7 +36,23 @@ class NavigationController extends _$NavigationController {
     return const NavigationState();
   }
 
+  Future<bool> _resolveIsPro() async {
+    final current = ref.read(monetizationControllerProvider);
+    final cached = current.valueOrNull;
+    if (cached != null) return cached.isPro;
+    try {
+      final resolved = await ref.read(monetizationControllerProvider.future);
+      return resolved.isPro;
+    } catch (_) {
+      // Fail closed so free-tier or error states never trigger paid Routes API.
+      return false;
+    }
+  }
+
   /// Fetches and previews a driving route from [origin] to [destination].
+  ///
+  /// Enforces Pro-tier COGS gating: paid Google Routes API v2 (`TRAFFIC_AWARE`)
+  /// is ONLY invoked when `monetizationControllerProvider` confirms `isPro`.
   Future<NavigationRoute?> previewRoute({
     required GeoPoint origin,
     required GeoPoint destination,
@@ -48,12 +65,14 @@ class NavigationController extends _$NavigationController {
     );
 
     try {
+      final isPro = await _resolveIsPro();
       final service = ref.read(googleNavigationServiceProvider);
       final route = await service.computeRoute(
         origin: origin,
         destination: destination,
         destinationLabel: destinationLabel,
         destinationAddress: destinationAddress,
+        allowPaidRouting: isPro,
       );
 
       state = NavigationState(

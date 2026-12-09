@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../geo_radio/domain/track_model.dart';
-import '../data/revenuecat_monetization_repository.dart';
+import '../domain/monetization_repository.dart';
 import '../domain/subscription_tier.dart';
 import 'monetization_controller.dart';
 
@@ -25,10 +25,12 @@ class ArtistBoostSheet extends ConsumerStatefulWidget {
 }
 
 class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
+  static final RegExp _zipRegex = RegExp(r'^\d{5}$');
+
   late final TextEditingController _zipController;
   late final TextEditingController _cityController;
 
-  ArtistBoostPackage? _selectedPackage;
+  String? _selectedProductId;
   bool _isPurchasing = false;
 
   @override
@@ -45,11 +47,39 @@ class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
     super.dispose();
   }
 
+  ArtistBoostPackage _resolveSelectedPackage(
+    List<ArtistBoostPackage> packages,
+  ) {
+    if (packages.isEmpty) return _fallbackPackage;
+    if (_selectedProductId != null) {
+      for (final ArtistBoostPackage pkg in packages) {
+        if (pkg.productId == _selectedProductId) return pkg;
+      }
+    }
+    return packages.first;
+  }
+
   Future<void> _handlePurchase(List<ArtistBoostPackage> packages) async {
-    final ArtistBoostPackage package = _selectedPackage ?? packages.first;
+    if (packages.isEmpty) return;
+    final ArtistBoostPackage package = _resolveSelectedPackage(packages);
     final String targetZip = _zipController.text.trim().isEmpty
-        ? widget.track.zipCode
+        ? widget.track.zipCode.trim()
         : _zipController.text.trim();
+
+    if (!_zipRegex.hasMatch(targetZip)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: AppTheme.accentAmber,
+            content: Text(
+              'Please enter a valid 5-digit US ZIP code (e.g., 30308).',
+              style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
+            ),
+          ),
+        );
+      }
+      return;
+    }
 
     setState(() => _isPurchasing = true);
 
@@ -75,6 +105,15 @@ class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
           ),
         );
       }
+    } on PurchaseCancelledException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: AppTheme.surfaceElevated,
+            content: Text('Boost purchase cancelled.'),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -93,26 +132,39 @@ class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<ArtistBoostPackage>>(
-      future: ref.read(monetizationRepositoryProvider).fetchBoostPackages(),
-      builder: (BuildContext context, AsyncSnapshot<List<ArtistBoostPackage>> snapshot) {
-        final List<ArtistBoostPackage> packages =
-            snapshot.data ?? const <ArtistBoostPackage>[];
-        final ArtistBoostPackage currentSelection =
-            _selectedPackage ?? (packages.isNotEmpty ? packages.first : _fallbackPackage);
+    final AsyncValue<List<ArtistBoostPackage>> packagesAsync =
+        ref.watch(boostPackagesProvider);
 
-        return Container(
-          decoration: const BoxDecoration(
-            color: AppTheme.surfaceDark,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppTheme.surfaceDark,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.only(
+        top: 20,
+        left: 20,
+        right: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: packagesAsync.when(
+        loading: () => const SizedBox(
+          height: 220,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+        error: (Object err, StackTrace st) => SizedBox(
+          height: 180,
+          child: Center(
+            child: Text(
+              'Unable to load boost tiers: $err',
+              style: const TextStyle(color: AppTheme.accentCrimson),
+            ),
           ),
-          padding: EdgeInsets.only(
-            top: 20,
-            left: 20,
-            right: 20,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-          ),
-          child: SingleChildScrollView(
+        ),
+        data: (List<ArtistBoostPackage> packages) {
+          final ArtistBoostPackage currentSelection =
+              _resolveSelectedPackage(packages);
+
+          return SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +275,8 @@ class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
                   const Center(child: CircularProgressIndicator())
                 else
                   ...packages.map((ArtistBoostPackage pkg) {
-                    final bool isSelected = currentSelection.productId == pkg.productId;
+                    final bool isSelected =
+                        currentSelection.productId == pkg.productId;
                     return Container(
                       key: Key('boost_package_${pkg.productId}'),
                       margin: const EdgeInsets.only(bottom: 8),
@@ -240,10 +293,15 @@ class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
                         ),
                       ),
                       child: ListTile(
-                        onTap: () => setState(() => _selectedPackage = pkg),
+                        onTap: () =>
+                            setState(() => _selectedProductId = pkg.productId),
                         leading: Icon(
-                          isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-                          color: isSelected ? AppTheme.accentAmber : AppTheme.textSecondary,
+                          isSelected
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_off,
+                          color: isSelected
+                              ? AppTheme.accentAmber
+                              : AppTheme.textSecondary,
                         ),
                         title: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -290,7 +348,9 @@ class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
                       backgroundColor: AppTheme.accentAmber,
                       foregroundColor: const Color(0xFF1A1100),
                     ),
-                    onPressed: _isPurchasing ? null : () => _handlePurchase(packages),
+                    onPressed: _isPurchasing || packages.isEmpty
+                        ? null
+                        : () => _handlePurchase(packages),
                     child: _isPurchasing
                         ? const SizedBox(
                             width: 20,
@@ -311,9 +371,9 @@ class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
                 ),
               ],
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -321,7 +381,8 @@ class _ArtistBoostSheetState extends ConsumerState<ArtistBoostSheet> {
     productId: 'boost_24h_zip',
     label: '24h ZIP Boost',
     durationHours: 24,
-    priceDisplay: '\$9.99',
-    description: 'Pin your indie track at #1 in target ZIP radio queue for 24 hours.',
+    priceDisplay: '\$4.99',
+    description:
+        'Pin your indie stream or podcast at #1 in target ZIP Indie Stream/Podcast queue for 24 hours.',
   );
 }

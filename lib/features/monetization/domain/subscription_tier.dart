@@ -52,3 +52,16 @@ abstract class ArtistBoostPackage with _$ArtistBoostPackage {
   factory ArtistBoostPackage.fromJson(Map<String, dynamic> json) =>
       _$ArtistBoostPackageFromJson(json);
 }
+
+@freezed
+abstract class ProPricingOffer with _$ProPricingOffer {
+  const factory ProPricingOffer({
+    @Default('\$6.99') String monthlyPriceString,
+    @Default('\$49.99') String annualPriceString,
+    @Default('\$4.17/mo') String annualMonthlyEquivalentString,
+    @Default(false) bool isLiveStorePrice,
+  }) = _ProPricingOffer;
+
+  factory ProPricingOffer.fromJson(Map<String, dynamic> json) =>
+      _$ProPricingOfferFromJson(json);
+}

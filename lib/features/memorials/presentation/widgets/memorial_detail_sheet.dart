@@ -7,9 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/config/app_env.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../map/data/google_navigation_service.dart';
+import '../../../map/presentation/widgets/free_navigation_choice_sheet.dart';
+import '../../../map/presentation/widgets/free_street_view_location_card.dart';
 import '../../../map/presentation/widgets/street_view_3d_screen.dart';
 import '../../../monetization/presentation/monetization_controller.dart';
 import '../../../monetization/presentation/paywall_screen.dart';
@@ -100,10 +101,36 @@ class MemorialDetailSheet extends ConsumerWidget {
     }
   }
 
-  Future<void> _handleNavigate(BuildContext context) async {
+  void _openPaywall(BuildContext context) {
+    if (onUpgradeToPro != null) {
+      unawaited(Navigator.of(context).maybePop());
+      onUpgradeToPro!();
+      return;
+    }
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext routeContext) => const PaywallScreen(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleNavigate(BuildContext context, bool isPro) async {
     if (onNavigate != null) {
       unawaited(Navigator.of(context).maybePop());
       onNavigate!(memorial);
+      return;
+    }
+    if (!isPro) {
+      await FreeNavigationChoiceSheet.show(
+        context,
+        destinationLabel: '${memorial.artistName} Memorial',
+        destinationAddress: memorial.address,
+        destinationLat: memorial.latitude,
+        destinationLng: memorial.longitude,
+        onUpgradeToPro: () => _openPaywall(context),
+      );
       return;
     }
     final uri = GoogleNavigationService.buildExternalGoogleMapsUri(
@@ -124,9 +151,9 @@ class MemorialDetailSheet extends ConsumerWidget {
   }
 
   Future<void> _openExternalStreetView(BuildContext context) async {
-    final uri = Uri.parse(
-      'https://www.google.com/maps/@?api=1&map_action=pano'
-      '&viewpoint=${memorial.latitude},${memorial.longitude}',
+    final uri = FreeStreetViewLocationCard.buildExternalStreetViewUri(
+      latitude: memorial.latitude,
+      longitude: memorial.longitude,
     );
     final launched = await launchUrl(
       uri,
@@ -151,17 +178,7 @@ class MemorialDetailSheet extends ConsumerWidget {
           ),
         ),
       );
-      if (onUpgradeToPro != null) {
-        onUpgradeToPro!();
-      } else {
-        unawaited(
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (BuildContext routeContext) => const PaywallScreen(),
-            ),
-          ),
-        );
-      }
+      _openPaywall(context);
       return;
     }
 
@@ -283,13 +300,15 @@ class MemorialDetailSheet extends ConsumerWidget {
       ),
     );
 
-    final String? streetViewUrl = memorial.customPhotoUrl ??
-        AppEnv.buildStreetViewUrl(
-          latitude: memorial.latitude,
-          longitude: memorial.longitude,
-          width: 720,
-          height: 320,
-        );
+    final String? streetViewUrl =
+        FreeStreetViewLocationCard.resolveStreetViewUrl(
+      isPro: isPro,
+      latitude: memorial.latitude,
+      longitude: memorial.longitude,
+      explicitUrl: memorial.customPhotoUrl,
+      width: 720,
+      height: 320,
+    );
 
     return SafeArea(
       top: false,
@@ -324,6 +343,7 @@ class MemorialDetailSheet extends ConsumerWidget {
                       kIsWeb
                           ? Image.network(
                               streetViewUrl,
+                              key: Key('memorial_pro_street_view_${memorial.id}'),
                               fit: BoxFit.cover,
                               errorBuilder: (
                                 BuildContext context,
@@ -333,6 +353,7 @@ class MemorialDetailSheet extends ConsumerWidget {
                                   _LandmarkFallbackHeader(memorial: memorial),
                             )
                           : CachedNetworkImage(
+                              key: Key('memorial_pro_street_view_${memorial.id}'),
                               imageUrl: streetViewUrl,
                               fit: BoxFit.cover,
                               placeholder: (BuildContext context, String url) =>
@@ -607,6 +628,26 @@ class MemorialDetailSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
 
+            if (!isPro) ...<Widget>[
+              FreeStreetViewLocationCard(
+                key: Key('memorial_free_street_view_card_${memorial.id}'),
+                compact: true,
+                placeName: memorial.landmarkName,
+                address:
+                    '${memorial.cityName}, ${memorial.stateCode} • Street View',
+                latitude: memorial.latitude,
+                longitude: memorial.longitude,
+                launchButtonKey:
+                    Key('memorial_free_street_view_launch_${memorial.id}'),
+                proBadgeKey:
+                    Key('memorial_street_view_pro_badge_${memorial.id}'),
+                onOpenFreeStreetView: () =>
+                    unawaited(_openExternalStreetView(context)),
+                onUpgradeToPro: () => _openPaywall(context),
+              ),
+              const SizedBox(height: 12),
+            ],
+
             // Neutral documentary summary
             Text(
               memorial.summary,
@@ -659,7 +700,7 @@ class MemorialDetailSheet extends ConsumerWidget {
               width: double.infinity,
               child: ElevatedButton.icon(
                 key: Key('memorial_sheet_navigate_${memorial.id}'),
-                onPressed: () => unawaited(_handleNavigate(context)),
+                onPressed: () => unawaited(_handleNavigate(context, isPro)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.accentCyan,
                   foregroundColor: const Color(0xFF06131F),

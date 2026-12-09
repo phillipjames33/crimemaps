@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/config/app_env.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../map/data/google_navigation_service.dart';
+import '../../../map/presentation/widgets/free_navigation_choice_sheet.dart';
+import '../../../map/presentation/widgets/free_street_view_location_card.dart';
 import '../../../map/presentation/widgets/street_view_3d_screen.dart';
 import '../../../monetization/presentation/monetization_controller.dart';
 import '../../../monetization/presentation/paywall_screen.dart';
@@ -24,12 +25,14 @@ class IncidentDetailSheet extends ConsumerWidget {
     super.key,
     required this.incident,
     this.onRequestRemoval,
+    this.onUpgradeToPro,
     this.onNavigate,
     this.scrollController,
   });
 
   final Incident incident;
   final void Function(Incident incident)? onRequestRemoval;
+  final VoidCallback? onUpgradeToPro;
   final void Function(Incident incident)? onNavigate;
   final ScrollController? scrollController;
 
@@ -37,6 +40,7 @@ class IncidentDetailSheet extends ConsumerWidget {
     BuildContext context, {
     required Incident incident,
     void Function(Incident incident)? onRequestRemoval,
+    VoidCallback? onUpgradeToPro,
     void Function(Incident incident)? onNavigate,
   }) {
     return showModalBottomSheet<void>(
@@ -61,6 +65,7 @@ class IncidentDetailSheet extends ConsumerWidget {
               child: IncidentDetailSheet(
                 incident: incident,
                 onRequestRemoval: onRequestRemoval,
+                onUpgradeToPro: onUpgradeToPro,
                 onNavigate: onNavigate,
                 scrollController: scrollController,
               ),
@@ -118,10 +123,37 @@ class IncidentDetailSheet extends ConsumerWidget {
         .join(' ');
   }
 
-  Future<void> _handleNavigate(BuildContext context) async {
+  void _openPaywall(BuildContext context) {
+    if (onUpgradeToPro != null) {
+      unawaited(Navigator.of(context).maybePop());
+      onUpgradeToPro!();
+      return;
+    }
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext routeContext) => const PaywallScreen(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleNavigate(BuildContext context, bool isPro) async {
     if (onNavigate != null) {
       unawaited(Navigator.of(context).maybePop());
       onNavigate!(incident);
+      return;
+    }
+    if (!isPro) {
+      await FreeNavigationChoiceSheet.show(
+        context,
+        destinationLabel:
+            incident.placeName.isNotEmpty ? incident.placeName : incident.title,
+        destinationAddress: incident.address,
+        destinationLat: incident.geo.latitude,
+        destinationLng: incident.geo.longitude,
+        onUpgradeToPro: () => _openPaywall(context),
+      );
       return;
     }
     final uri = GoogleNavigationService.buildExternalGoogleMapsUri(
@@ -142,9 +174,9 @@ class IncidentDetailSheet extends ConsumerWidget {
   }
 
   Future<void> _openExternalStreetView(BuildContext context) async {
-    final uri = Uri.parse(
-      'https://www.google.com/maps/@?api=1&map_action=pano'
-      '&viewpoint=${incident.geo.latitude},${incident.geo.longitude}',
+    final uri = FreeStreetViewLocationCard.buildExternalStreetViewUri(
+      latitude: incident.geo.latitude,
+      longitude: incident.geo.longitude,
     );
     final launched = await launchUrl(
       uri,
@@ -169,13 +201,7 @@ class IncidentDetailSheet extends ConsumerWidget {
           ),
         ),
       );
-      unawaited(
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (BuildContext routeContext) => const PaywallScreen(),
-          ),
-        ),
-      );
+      _openPaywall(context);
       return;
     }
 
@@ -197,11 +223,6 @@ class IncidentDetailSheet extends ConsumerWidget {
     final categoryColor = _categoryColor(incident.category);
     final severityColor = _severityColor(incident.severity);
     final timeFormatter = DateFormat('EEE, MMM d, yyyy • h:mm a');
-    final streetViewUrl = incident.streetViewUrl ??
-        AppEnv.buildStreetViewUrl(
-          latitude: incident.geo.latitude,
-          longitude: incident.geo.longitude,
-        );
     final isSaved = ref.watch(
       savedIncidentsControllerProvider.select(
         (Set<String> ids) => ids.contains(incident.id),
@@ -211,6 +232,12 @@ class IncidentDetailSheet extends ConsumerWidget {
       monetizationControllerProvider.select(
         (asyncState) => asyncState.valueOrNull?.isPro ?? false,
       ),
+    );
+    final streetViewUrl = FreeStreetViewLocationCard.resolveStreetViewUrl(
+      isPro: isPro,
+      latitude: incident.geo.latitude,
+      longitude: incident.geo.longitude,
+      explicitUrl: incident.streetViewUrl,
     );
 
     return SafeArea(
@@ -354,46 +381,65 @@ class IncidentDetailSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
 
-            // Street View Static Thumbnail + 3D/Interactive launchers
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                height: 168,
-                width: double.infinity,
-                child: streetViewUrl != null
-                    ? CachedNetworkImage(
-                        imageUrl: streetViewUrl,
-                        fit: BoxFit.cover,
-                        placeholder: (BuildContext context, String url) =>
-                            const _StreetViewFallbackCard(
-                          isLoading: true,
-                          placeName: 'Loading Street View...',
-                          coordinates: '',
-                        ),
-                        errorWidget:
-                            (BuildContext context, String url, Object error) =>
-                                _StreetViewFallbackCard(
+            // Street View Static Thumbnail (Pro-only) or Zero-COGS Free Location Card
+            if (isPro)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  height: 168,
+                  width: double.infinity,
+                  child: streetViewUrl != null
+                      ? CachedNetworkImage(
+                          key: const Key('incident_pro_street_view_image'),
+                          imageUrl: streetViewUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (BuildContext context, String url) =>
+                              const _StreetViewFallbackCard(
+                            isLoading: true,
+                            placeName: 'Loading Street View...',
+                            coordinates: '',
+                          ),
+                          errorWidget: (
+                            BuildContext context,
+                            String url,
+                            Object error,
+                          ) =>
+                              _StreetViewFallbackCard(
+                            isLoading: false,
+                            placeName: incident.placeName,
+                            coordinates:
+                                '${incident.geo.latitude.toStringAsFixed(5)}, ${incident.geo.longitude.toStringAsFixed(5)}',
+                          ),
+                        )
+                      : _StreetViewFallbackCard(
                           isLoading: false,
                           placeName: incident.placeName,
                           coordinates:
                               '${incident.geo.latitude.toStringAsFixed(5)}, ${incident.geo.longitude.toStringAsFixed(5)}',
                         ),
-                      )
-                    : _StreetViewFallbackCard(
-                        isLoading: false,
-                        placeName: incident.placeName,
-                        coordinates:
-                            '${incident.geo.latitude.toStringAsFixed(5)}, ${incident.geo.longitude.toStringAsFixed(5)}',
-                      ),
+                ),
+              )
+            else
+              FreeStreetViewLocationCard(
+                key: const Key('incident_free_street_view_card'),
+                placeName: incident.placeName,
+                address: incident.address,
+                latitude: incident.geo.latitude,
+                longitude: incident.geo.longitude,
+                launchButtonKey:
+                    const Key('incident_free_street_view_launch_button'),
+                proBadgeKey: const Key('incident_street_view_pro_badge'),
+                onOpenFreeStreetView: () =>
+                    unawaited(_openExternalStreetView(context)),
+                onUpgradeToPro: () => _openPaywall(context),
               ),
-            ),
             const SizedBox(height: 12),
 
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
                 key: const Key('incident_navigate_button'),
-                onPressed: () => unawaited(_handleNavigate(context)),
+                onPressed: () => unawaited(_handleNavigate(context, isPro)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.accentCyan,
                   foregroundColor: const Color(0xFF06131F),
