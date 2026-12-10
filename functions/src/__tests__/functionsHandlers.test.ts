@@ -4,7 +4,11 @@ import { CrimeFeedAdapter, MockCrimeFeedAdapter } from '../adapters/crimeFeedAda
 import { RawCameraRecord } from '../types';
 import { runIngestCrimeFeeds } from '../handlers/ingestCrimeFeeds';
 import { buildAlertTopics, runHighSeverityIncident } from '../handlers/onHighSeverityIncident';
-import { runOnTrackUploaded, StorageQuarantineOps } from '../handlers/onTrackUploaded';
+import {
+  resolveAcceptedAudioMime,
+  runOnTrackUploaded,
+  StorageQuarantineOps,
+} from '../handlers/onTrackUploaded';
 import { runSubmitMugshotRemoval } from '../handlers/submitMugshotRemoval';
 import { runSyncPublicCameras } from '../handlers/syncPublicCameras';
 import { seedAllCollections } from '../seed/seedFirestore';
@@ -389,6 +393,142 @@ describe('onTrackUploaded handler', () => {
       logger: silentLogger,
     });
     expect(ignored.action).toBe('ignored');
+  });
+
+  test('activates .m4a uploads across all valid MIME variants (audio/mp4, audio/x-m4a, audio/m4a, audio/aac, audio/mp4a-latm)', async () => {
+    const m4aMimeVariants = [
+      'audio/mp4',
+      'audio/x-m4a',
+      'audio/m4a',
+      'audio/aac',
+      'audio/mp4a-latm',
+      'audio/mp4; codecs="mp4a.40.2"',
+    ];
+    const now = new Date('2026-05-10T12:00:00.000Z');
+
+    for (let i = 0; i < m4aMimeVariants.length; i += 1) {
+      const mime = m4aMimeVariants[i];
+      const trackId = `track_m4a_${i}`;
+      const db = new InMemoryFirestore();
+      const storageOps = makeStorageOps();
+
+      const res = await runOnTrackUploaded({
+        object: {
+          bucket: 'crime-maps-dev.appspot.com',
+          name: `tracks/artist_1/${trackId}/voice_memo.m4a`,
+          contentType: mime,
+          size: 2_048_000,
+          metadata: {
+            owns100Percent: 'true',
+            signedName: 'Jordan Blake',
+          },
+        },
+        db: db.asFirestore(),
+        storageOps,
+        now,
+        logger: silentLogger,
+      });
+
+      expect(res.action).toBe('activated');
+      expect(storageOps.moved).toHaveLength(0);
+      const doc = db.getDoc(`tracks/${trackId}`);
+      expect(doc?.['status']).toBe('active');
+      expect(doc?.['audioMimeType']).toBe('audio/mp4');
+      expect(String(doc?.['audioUrl'])).toContain('voice_memo.m4a');
+    }
+  });
+
+  test('accepts .m4a fallback MIMEs (application/octet-stream, video/mp4) and .aac/.mp3/.wave while rejecting non-.m4a video/mp4', async () => {
+    const db = new InMemoryFirestore();
+    const storageOps = makeStorageOps();
+    const now = new Date('2026-05-10T12:00:00.000Z');
+
+    const octetM4a = await runOnTrackUploaded({
+      object: {
+        bucket: 'crime-maps-dev.appspot.com',
+        name: 'tracks/artist_1/track_octet_m4a/session.m4a',
+        contentType: 'application/octet-stream',
+        size: 1_500_000,
+        metadata: { owns100Percent: 'true', signedName: 'Jordan Blake' },
+      },
+      db: db.asFirestore(),
+      storageOps,
+      now,
+      logger: silentLogger,
+    });
+    expect(octetM4a.action).toBe('activated');
+    expect(db.getDoc('tracks/track_octet_m4a')?.['audioMimeType']).toBe('audio/mp4');
+
+    const videoMp4M4a = await runOnTrackUploaded({
+      object: {
+        bucket: 'crime-maps-dev.appspot.com',
+        name: 'tracks/artist_1/track_vmp4_m4a/podcast.M4A',
+        contentType: 'video/mp4',
+        size: 1_800_000,
+        metadata: { owns100Percent: 'true', signedName: 'Jordan Blake' },
+      },
+      db: db.asFirestore(),
+      storageOps,
+      now,
+      logger: silentLogger,
+    });
+    expect(videoMp4M4a.action).toBe('activated');
+    expect(db.getDoc('tracks/track_vmp4_m4a')?.['audioMimeType']).toBe('audio/mp4');
+
+    // Pure .aac, audio/mp3, and audio/wave also activate
+    const aacRes = await runOnTrackUploaded({
+      object: {
+        bucket: 'crime-maps-dev.appspot.com',
+        name: 'tracks/artist_1/track_aac/clip.aac',
+        contentType: 'audio/aac',
+        size: 900_000,
+        metadata: { owns100Percent: 'true', signedName: 'Jordan Blake' },
+      },
+      db: db.asFirestore(),
+      storageOps,
+      now,
+      logger: silentLogger,
+    });
+    expect(aacRes.action).toBe('activated');
+    expect(db.getDoc('tracks/track_aac')?.['audioMimeType']).toBe('audio/aac');
+
+    expect(resolveAcceptedAudioMime('audio/mp3', 'beat.mp3')).toBe('audio/mp3');
+    expect(resolveAcceptedAudioMime('audio/wave', 'master.wav')).toBe('audio/wave');
+
+    // Non-.m4a file uploaded as video/mp4 must STILL be rejected and quarantined
+    const rejectedVideo = await runOnTrackUploaded({
+      object: {
+        bucket: 'crime-maps-dev.appspot.com',
+        name: 'tracks/artist_1/track_video_only/movie.mp4',
+        contentType: 'video/mp4',
+        size: 3_000_000,
+        metadata: { owns100Percent: 'true', signedName: 'Jordan Blake' },
+      },
+      db: db.asFirestore(),
+      storageOps,
+      now,
+      logger: silentLogger,
+    });
+    expect(rejectedVideo.action).toBe('rejected');
+    expect(storageOps.moved).toEqual([
+      ['tracks/artist_1/track_video_only/movie.mp4', 'quarantine/artist_1/track_video_only/movie.mp4'],
+    ]);
+
+    // .m4a without 100% ownership warranty must STILL be rejected
+    const unwarrantiedM4a = await runOnTrackUploaded({
+      object: {
+        bucket: 'crime-maps-dev.appspot.com',
+        name: 'tracks/artist_1/track_no_warranty/song.m4a',
+        contentType: 'audio/x-m4a',
+        size: 1_000_000,
+        metadata: { owns100Percent: 'false', signedName: '' },
+      },
+      db: db.asFirestore(),
+      storageOps,
+      now,
+      logger: silentLogger,
+    });
+    expect(unwarrantiedM4a.action).toBe('rejected');
   });
 });
 

@@ -8,6 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../features/camera_radar/presentation/camera_radar_controller.dart';
 import '../../features/camera_radar/presentation/camera_radar_screen.dart';
 import '../../features/camera_radar/presentation/widgets/camera_alert_banner.dart';
+import '../../features/community/presentation/live_pins_community_screen.dart';
 import '../../features/compliance/presentation/dmca_report_dialog.dart';
 import '../../features/compliance/presentation/mugshot_removal_sheet.dart';
 import '../../features/creator_portal/presentation/creator_portal_screen.dart';
@@ -98,6 +99,17 @@ GoRouter appRouter(Ref ref) {
           return _CrimeMapsShellScaffold(navigationShell: navigationShell);
         },
         branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/live-pins',
+                name: 'live_pins',
+                builder: (BuildContext context, GoRouterState state) {
+                  return const LivePinsCommunityScreen();
+                },
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(

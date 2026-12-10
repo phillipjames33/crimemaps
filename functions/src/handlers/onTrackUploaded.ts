@@ -25,6 +25,71 @@ export interface ParsedTrackPath {
 
 const TRACK_PATH_REGEX = /^tracks\/([^/]+)\/([^/]+)\/([^/]+)$/;
 
+const EXTENDED_ALLOWED_AUDIO_MIMES = new Set<string>([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/wave',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/m4a',
+  'audio/aac',
+  'audio/mp4a-latm',
+]);
+
+const M4A_VARIANT_MIMES = new Set<string>([
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/m4a',
+  'audio/aac',
+  'audio/mp4a-latm',
+]);
+
+const M4A_FALLBACK_MIMES = new Set<string>([
+  'application/octet-stream',
+  'video/mp4',
+]);
+
+function stripMimeParameters(contentType: string | undefined): string {
+  return (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+}
+
+/**
+ * Validates and normalizes an uploaded audio object's MIME type.
+ *
+ * Accepts all standard MP3, WAV, M4A, and AAC MIME variants (`audio/mpeg`,
+ * `audio/mp3`, `audio/wav`, `audio/x-wav`, `audio/wave`, `audio/mp4`,
+ * `audio/x-m4a`, `audio/m4a`, `audio/aac`, `audio/mp4a-latm`), plus a safe
+ * fallback for audio-only `.m4a` files uploaded by OS/browsers as
+ * `application/octet-stream` or `video/mp4`.
+ */
+export function resolveAcceptedAudioMime(
+  contentType: string | undefined,
+  fileName: string,
+): string | null {
+  const baseMime = stripMimeParameters(contentType);
+  const lowerName = fileName.trim().toLowerCase();
+
+  if (isAllowedAudioMime(baseMime) || EXTENDED_ALLOWED_AUDIO_MIMES.has(baseMime)) {
+    if (lowerName.endsWith('.m4a') && M4A_VARIANT_MIMES.has(baseMime)) {
+      return 'audio/mp4';
+    }
+    if (baseMime === 'audio/x-m4a' || baseMime === 'audio/m4a') {
+      return 'audio/mp4';
+    }
+    return baseMime;
+  }
+
+  // Fallback for audio-only `.m4a` files whose uploader/OS sent generic binary
+  // or MP4 container MIME types. Rejects non-.m4a files (e.g. `.mp4` videos, `.exe`).
+  if (lowerName.endsWith('.m4a') && (baseMime === '' || M4A_FALLBACK_MIMES.has(baseMime))) {
+    return 'audio/mp4';
+  }
+
+  return null;
+}
+
 export function parseTrackObjectPath(objectName: string): ParsedTrackPath | null {
   const match = TRACK_PATH_REGEX.exec(objectName);
   if (match === null) return null;
@@ -96,8 +161,10 @@ export async function runOnTrackUploaded(
   const { artistId, trackId } = parsed;
   const trackRef = db.collection('tracks').doc(trackId);
 
+  const baseContentType = stripMimeParameters(object.contentType);
+
   // Cover art uploads only update coverArtUrl when valid.
-  if (isAllowedImageMime(object.contentType)) {
+  if (isAllowedImageMime(baseContentType)) {
     if (object.size <= 0 || object.size > MAX_UPLOAD_BYTES) {
       const quarantinedPath = await quarantineFile(storageOps, object.bucket, object.name, parsed, log);
       return {
@@ -115,8 +182,9 @@ export async function runOnTrackUploaded(
 
   // Audio upload validation
   const reasons: string[] = [];
+  const resolvedAudioMime = resolveAcceptedAudioMime(object.contentType, parsed.fileName);
 
-  if (!isAllowedAudioMime(object.contentType)) {
+  if (resolvedAudioMime === null) {
     reasons.push(`Unsupported audio MIME type "${String(object.contentType)}".`);
   }
   if (!Number.isFinite(object.size) || object.size <= 0 || object.size > MAX_UPLOAD_BYTES) {
@@ -165,7 +233,7 @@ export async function runOnTrackUploaded(
     artistId,
     status: 'active',
     audioUrl,
-    audioMimeType: object.contentType,
+    audioMimeType: resolvedAudioMime ?? object.contentType,
     audioSizeBytes: object.size,
     verifiedAt: now,
   };

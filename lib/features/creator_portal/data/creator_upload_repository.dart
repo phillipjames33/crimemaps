@@ -42,6 +42,15 @@ class CreatorAuthRequiredException implements Exception {
   String toString() => 'CreatorAuthRequiredException: $message';
 }
 
+/// Thrown when an audio or cover art transfer to Firebase Storage fails.
+class TrackUploadException implements Exception {
+  final String message;
+  const TrackUploadException(this.message);
+
+  @override
+  String toString() => 'TrackUploadException: $message';
+}
+
 /// Generates a compact, valid 16-bit PCM mono RIFF/WAVE audio buffer in memory
 /// (~24 KB for 1.5 s at 8 kHz) so emulator/web demo uploads produce a real
 /// playable WAV file accepted by Firebase Storage rules and `onTrackUploaded`.
@@ -157,14 +166,24 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
     }
   }
 
-  /// Normalizes any supported audio MIME type / extension to one of the exact
-  /// MIME types accepted by `storage.rules` & `onTrackUploaded`:
-  /// `audio/mpeg`, `audio/wav`, `audio/mp4`. Returns `null` if unsupported.
+  /// Normalizes any supported audio MIME type / extension to a canonical
+  /// MIME type accepted by `storage.rules` & `onTrackUploaded`:
+  /// `audio/mpeg`, `audio/wav`, `audio/mp4`, or `audio/aac`.
+  ///
+  /// `.m4a` files are always normalized to `audio/mp4` regardless of platform
+  /// MIME variants (`audio/x-m4a`, `audio/m4a`, `audio/aac`, `audio/mp4a-latm`,
+  /// `video/mp4`, `application/octet-stream`, or empty). Returns `null` if
+  /// unsupported.
   static String? normalizeAudioMimeType(String mimeType, String fileName) {
-    final String mime = mimeType.toLowerCase().trim();
+    final String mime = mimeType.split(';').first.toLowerCase().trim();
     final String lowerName = fileName.toLowerCase().trim();
 
-    if (mime == 'audio/mpeg' || mime == 'audio/mp3' || lowerName.endsWith('.mp3')) {
+    if (lowerName.endsWith('.m4a')) {
+      return 'audio/mp4';
+    }
+    if (mime == 'audio/mpeg' ||
+        mime == 'audio/mp3' ||
+        lowerName.endsWith('.mp3')) {
       return 'audio/mpeg';
     }
     if (mime == 'audio/wav' ||
@@ -173,13 +192,85 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
         lowerName.endsWith('.wav')) {
       return 'audio/wav';
     }
+    if (lowerName.endsWith('.aac') ||
+        mime == 'audio/aac' ||
+        mime == 'audio/x-aac') {
+      return 'audio/aac';
+    }
     if (mime == 'audio/mp4' ||
         mime == 'audio/x-m4a' ||
         mime == 'audio/m4a' ||
-        lowerName.endsWith('.m4a')) {
+        mime == 'audio/mp4a-latm' ||
+        lowerName.endsWith('.mp4')) {
       return 'audio/mp4';
     }
     return null;
+  }
+
+  /// Builds Firebase Storage [SettableMetadata] for an audio upload with
+  /// canonical `contentType` and mandatory 100% indie rights warranty fields.
+  static SettableMetadata buildAudioUploadMetadata({
+    required String normalizedAudioMime,
+    required String signedName,
+    required DateTime signedAtUtc,
+    required String attestationVersion,
+  }) {
+    return SettableMetadata(
+      contentType: normalizedAudioMime,
+      customMetadata: <String, String>{
+        'owns100Percent': 'true',
+        'signedName': signedName.trim(),
+        'signedAt': signedAtUtc.toUtc().toIso8601String(),
+        'attestationVersion': attestationVersion,
+      },
+    );
+  }
+
+  /// Maps Firebase Storage and file I/O upload failures into clear,
+  /// user-actionable messages.
+  static String describeUploadFailure(
+    Object error, {
+    required String fileName,
+    required String normalizedMime,
+  }) {
+    if (error is TrackUploadException) return error.message;
+    if (error is RightsWarrantyViolationException) return error.message;
+    if (error is CreatorAuthRequiredException) return error.message;
+
+    if (error is FileSystemException) {
+      return 'Could not read "$fileName" from device storage. '
+          'Please re-select the audio file and try again.';
+    }
+
+    if (error is FirebaseException) {
+      switch (error.code) {
+        case 'unauthorized':
+        case 'permission-denied':
+          return 'Upload rejected by storage security rules for "$fileName" '
+              '($normalizedMime). Confirm you are signed in, the file is under '
+              '25 MB, and your 100% rights warranty signature is filled in.';
+        case 'unauthenticated':
+          return 'Your sign-in session expired before uploading "$fileName". '
+              'Please sign in again and retry.';
+        case 'canceled':
+          return 'Audio upload was canceled before finishing.';
+        case 'retry-limit-exceeded':
+          return 'Network timeout while uploading "$fileName". '
+              'Check your connection and try again.';
+        case 'quota-exceeded':
+          return 'Storage quota temporarily reached. Please try again shortly.';
+        case 'object-not-found':
+          return 'Uploaded file "$fileName" could not be verified on storage. '
+              'Please retry the upload.';
+        default:
+          final String detail = (error.message ?? '').trim();
+          return detail.isNotEmpty
+              ? 'Failed to upload "$fileName": $detail'
+              : 'Failed to upload "$fileName" (${error.code}). Please retry.';
+      }
+    }
+
+    return 'Failed to upload "$fileName": $error';
   }
 
   /// Normalizes cover art MIME type / filename to an image MIME accepted by
@@ -253,8 +344,8 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
     );
     if (normalizedMime == null) {
       throw const RightsWarrantyViolationException(
-        'Upload blocked: Only MP3, WAV, and M4A audio files are supported for '
-        'Indie Stream/Podcast broadcasting.',
+        'Upload blocked: Only MP3, WAV, M4A, AAC, and MP4 audio files are '
+        'supported for Indie Stream/Podcast broadcasting.',
       );
     }
 
@@ -300,6 +391,7 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
     final String fallbackExt = switch (normalizedAudioMime) {
       'audio/wav' => 'wav',
       'audio/mp4' => 'm4a',
+      'audio/aac' => 'aac',
       _ => 'mp3',
     };
     final String safeAudioFileName =
@@ -394,19 +486,33 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
       final Reference audioRef = FirebaseStorage.instance
           .ref()
           .child('tracks/$uid/$trackId/$safeAudioFileName');
-      final SettableMetadata audioMetadata = SettableMetadata(
-        contentType: normalizedAudioMime,
-        customMetadata: <String, String>{
-          'owns100Percent': 'true',
-          'signedName': request.signedName.trim(),
-          'signedAt': signedAtUtc.toIso8601String(),
-          'attestationVersion': request.attestationVersion,
-        },
+      final SettableMetadata audioMetadata = buildAudioUploadMetadata(
+        normalizedAudioMime: normalizedAudioMime,
+        signedName: request.signedName,
+        signedAtUtc: signedAtUtc,
+        attestationVersion: request.attestationVersion,
       );
 
-      final UploadTask audioTask = hasBytes
-          ? audioRef.putData(binaryPayload!.audioBytes!, audioMetadata)
-          : audioRef.putFile(File(request.localAudioPath!), audioMetadata);
+      final UploadTask audioTask;
+      if (hasBytes) {
+        audioTask = audioRef.putData(binaryPayload!.audioBytes!, audioMetadata);
+      } else {
+        final File localAudioFile = File(request.localAudioPath!);
+        if (!localAudioFile.existsSync()) {
+          throw TrackUploadException(
+            'Could not access "$safeAudioFileName" on this device. '
+            'Please re-select the audio file from Downloads or Device Storage.',
+          );
+        }
+        final int diskLength = localAudioFile.lengthSync();
+        if (diskLength <= 0 ||
+            diskLength > ComplianceConstants.maxAudioUploadBytes) {
+          throw const RightsWarrantyViolationException(
+            'Upload blocked: Audio file size must be between 1 byte and 25 MB.',
+          );
+        }
+        audioTask = audioRef.putFile(localAudioFile, audioMetadata);
+      }
 
       final double audioWeight = hasCover ? 0.72 : 0.84;
       final StreamSubscription<TaskSnapshot> audioSub =
@@ -425,6 +531,22 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
       try {
         final TaskSnapshot audioSnap = await audioTask;
         audioUrl = await audioSnap.ref.getDownloadURL();
+      } on FirebaseException catch (err) {
+        throw TrackUploadException(
+          describeUploadFailure(
+            err,
+            fileName: safeAudioFileName,
+            normalizedMime: normalizedAudioMime,
+          ),
+        );
+      } on FileSystemException catch (err) {
+        throw TrackUploadException(
+          describeUploadFailure(
+            err,
+            fileName: safeAudioFileName,
+            normalizedMime: normalizedAudioMime,
+          ),
+        );
       } finally {
         await audioSub.cancel();
       }
@@ -465,6 +587,14 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
         try {
           final TaskSnapshot coverSnap = await coverTask;
           coverUrl = await coverSnap.ref.getDownloadURL();
+        } on FirebaseException catch (err) {
+          throw TrackUploadException(
+            describeUploadFailure(
+              err,
+              fileName: 'cover.${coverFmt.ext}',
+              normalizedMime: coverFmt.mime,
+            ),
+          );
         } finally {
           await coverSub.cancel();
         }

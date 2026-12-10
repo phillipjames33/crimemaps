@@ -116,6 +116,67 @@ function toOffenderRecord(raw: unknown, fallbackAgency: string, now: Date): Alle
   };
 }
 
+export const REDACTED_LIVE_PIN_SUBTITLE = 'Record redacted per free removal request';
+
+const LIVE_PIN_REDACTION_BATCH_LIMIT = 400;
+
+export interface LivePinRedactionSummary {
+  redactedCount: number;
+}
+
+/**
+ * Redacts all shared `live_pins` documents referencing the given `incidentId`
+ * (`targetType == 'incident' && targetId == incidentId`) so shared web/SMS
+ * Live Pin links immediately honor 100% Free Record Removal.
+ */
+export async function redactLivePinsForIncident(
+  db: FirebaseFirestore.Firestore,
+  incidentId: string,
+  requestId: string,
+  now: Date,
+  log: LoggerLike = console,
+): Promise<LivePinRedactionSummary> {
+  const livePinsCol = db.collection('live_pins');
+  // Legacy lightweight mocks that do not implement `.where()` skip gracefully.
+  if (typeof (livePinsCol as unknown as { where?: unknown }).where !== 'function') {
+    return { redactedCount: 0 };
+  }
+
+  const snapshot = await livePinsCol
+    .where('targetType', '==', 'incident')
+    .where('targetId', '==', incidentId)
+    .get();
+
+  if (snapshot.empty || snapshot.docs.length === 0) {
+    return { redactedCount: 0 };
+  }
+
+  let redactedCount = 0;
+  for (let i = 0; i < snapshot.docs.length; i += LIVE_PIN_REDACTION_BATCH_LIMIT) {
+    const chunk = snapshot.docs.slice(i, i + LIVE_PIN_REDACTION_BATCH_LIMIT);
+    const batch = db.batch();
+    for (const docSnap of chunk) {
+      batch.update(docSnap.ref, {
+        isRedacted: true,
+        previewImageUrl: null,
+        subtitle: REDACTED_LIVE_PIN_SUBTITLE,
+        redactedAt: now,
+        redactionRequestId: requestId,
+      });
+      redactedCount += 1;
+    }
+    await batch.commit();
+  }
+
+  log.info('submitMugshotRemoval redacted associated live_pins', {
+    incidentId,
+    requestId,
+    redactedCount,
+  });
+
+  return { redactedCount };
+}
+
 export interface SubmitMugshotRemovalDeps {
   db: FirebaseFirestore.Firestore;
   data: unknown;
@@ -182,10 +243,19 @@ export async function runSubmitMugshotRemoval(
     };
   });
 
+  const livePinSync = await redactLivePinsForIncident(
+    deps.db,
+    input.incidentId,
+    result.requestId,
+    now,
+    log,
+  );
+
   log.info('submitMugshotRemoval processed free redaction request', {
     requestId: result.requestId,
     incidentId: result.incidentId,
     redacted: result.redacted,
+    redactedLivePins: livePinSync.redactedCount,
     feeCharged: result.feeCharged,
   });
 

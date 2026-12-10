@@ -1,7 +1,7 @@
 name: crime_maps
 description: "Crime Maps — Real-time civic situational awareness, public camera transparency, and hyper-local indie music streaming."
 publish_to: 'none'
-version: 1.0.0+4
+version: 1.0.0+5
 
 environment:
   sdk: ^3.10.4

@@ -351,7 +351,18 @@ class FirestoreTrackRepository implements TrackRepository {
   IndieTrack? _trackFromFirestore(String id, Map<String, dynamic> data) {
     try {
       final json = _normalize(data) as Map<String, dynamic>;
-      json['id'] = (json['id'] as String?) ?? id;
+      json['id'] = (json['id'] as String?)?.isNotEmpty == true
+          ? json['id']
+          : id;
+      json['audioUrl'] = (json['audioUrl'] as String?) ?? '';
+      json['coverArtUrl'] = (json['coverArtUrl'] as String?) ?? '';
+      json['durationSec'] = (json['durationSec'] as num?)?.toInt() ?? 180;
+      json['citySlug'] = (json['citySlug'] as String?) ?? 'atlanta';
+      json['cityName'] = (json['cityName'] as String?) ?? 'Atlanta';
+      json['stateCode'] = (json['stateCode'] as String?) ?? 'GA';
+      json['zipCode'] = (json['zipCode'] as String?) ?? '30308';
+      json['playCount'] = (json['playCount'] as num?)?.toInt() ?? 0;
+      json['likeCount'] = (json['likeCount'] as num?)?.toInt() ?? 0;
       return IndieTrack.fromJson(json);
     } catch (_) {
       return null;

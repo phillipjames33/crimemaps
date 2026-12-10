@@ -571,6 +571,82 @@ class MapController extends _$MapController {
     state = state.copyWith(showCamerasLayer: !state.showCamerasLayer);
   }
 
+  void toggleCreatorPinsLayer() {
+    state = state.copyWith(showCreatorPinsLayer: !state.showCreatorPinsLayer);
+  }
+
+  void toggleLivePinsLayer() {
+    state = state.copyWith(showLivePinsLayer: !state.showLivePinsLayer);
+  }
+
+  void toggleCamerasAlwaysOn() {
+    state = state.copyWith(camerasAlwaysOn: !state.camerasAlwaysOn);
+  }
+
+  void setCamerasAlwaysOn(bool enabled) {
+    state = state.copyWith(camerasAlwaysOn: enabled);
+  }
+
+  void toggleMemorialsAlwaysOn() {
+    state = state.copyWith(memorialsAlwaysOn: !state.memorialsAlwaysOn);
+  }
+
+  void setMemorialsAlwaysOn(bool enabled) {
+    state = state.copyWith(memorialsAlwaysOn: enabled);
+  }
+
+  /// Transitions the 30-second intro reveal off so public cameras and
+  /// Hip-Hop memorials auto-fade unless Always On is enabled or the user
+  /// enters live GPS proximity.
+  void endIntroReveal() {
+    if (!state.introRevealActive) return;
+    state = state.copyWith(introRevealActive: false);
+  }
+
+  void setIntroRevealActive(bool active) {
+    state = state.copyWith(introRevealActive: active);
+  }
+
+  /// Centers the map viewport directly on the user's live GPS coordinates
+  /// (used by the 1-tap "My Location" floating button).
+  void focusUserLocation({
+    required double latitude,
+    required double longitude,
+    double zoom = 14.8,
+  }) {
+    _hasUserSelectedLocation = true;
+    final closest = findClosestCityPreset(latitude, longitude);
+    state = state.copyWith(
+      centerLat: latitude,
+      centerLng: longitude,
+      activeCitySlug: closest.citySlug,
+      activeCityName: closest.cityName,
+      activeStateCode: closest.stateCode,
+      activeZipCode: closest.zipCode,
+      zoom: zoom,
+      tilt: 35.0,
+    );
+  }
+
+  /// Applies curated Interest Onboarding selections directly to map layers.
+  void applyInterestSelections({
+    required bool showIncidents,
+    required bool showCameras,
+    required bool showMemorials,
+    required bool showCreatorPins,
+    required bool showLivePins,
+    required bool showTerritories,
+  }) {
+    state = state.copyWith(
+      showIncidentsLayer: showIncidents,
+      showCamerasLayer: showCameras,
+      showMemorialsLayer: showMemorials,
+      showCreatorPinsLayer: showCreatorPins,
+      showLivePinsLayer: showLivePins,
+      showTerritoriesLayer: showTerritories,
+    );
+  }
+
   void toggleResidentialDensityLayer() {
     state = state.copyWith(
       showResidentialDensityLayer: !state.showResidentialDensityLayer,

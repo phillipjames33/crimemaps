@@ -182,6 +182,7 @@ class CreatorPortalController extends _$CreatorPortalController {
           .toString()
           .replaceFirst('CreatorAuthRequiredException: ', '')
           .replaceFirst('RightsWarrantyViolationException: ', '')
+          .replaceFirst('TrackUploadException: ', '')
           .replaceFirst('Exception: ', '');
       final CreatorPortalState latestErr = state.valueOrNull ?? current;
       state = AsyncData<CreatorPortalState>(

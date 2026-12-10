@@ -156,6 +156,146 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // ─────────────────── Community Helpers ───────────────────
+    function hasNoPrivateContactFields(data) {
+      return !('email' in data)
+        && !('creatorEmail' in data)
+        && !('authorEmail' in data)
+        && !('phone' in data)
+        && !('phoneNumber' in data)
+        && !('creatorPhone' in data)
+        && !('authorPhone' in data);
+    }
+
+    function isNonNegInt(data, field) {
+      return data.get(field, 0) is int && data.get(field, 0) >= 0;
+    }
+
+    function isValidLivePinCreate(data) {
+      return data.creatorUid == request.auth.uid
+        && hasNoPrivateContactFields(data)
+        && isOptionalBoundedString(data, 'id', 200)
+        && data.targetType in ['incident', 'track', 'memorial']
+        && isBoundedString(data.targetId, 200)
+        && isBoundedString(data.title, 200)
+        && isOptionalBoundedString(data, 'subtitle', 300)
+        && isOptionalBoundedString(data, 'cityKey', 100)
+        && isValidLatitude(data.lat)
+        && isValidLongitude(data.lng)
+        && isOptionalBoundedString(data, 'previewImageUrl', 2000)
+        && isBoundedString(data.creatorName, 120)
+        && isOptionalBoundedString(data, 'initialComment', 500)
+        && isNonNegInt(data, 'commentCount')
+        && data.get('commentCount', 0) <= 1
+        && data.get('upvotes', 0) == 0
+        && data.get('downvotes', 0) == 0
+        && data.get('isRedacted', false) == false;
+    }
+
+    function isValidLivePinEngagementUpdate() {
+      return changedKeys().hasOnly(['commentCount', 'upvotes', 'downvotes', 'lastActivityAt'])
+        && isNonNegInt(request.resource.data, 'commentCount')
+        && isNonNegInt(request.resource.data, 'upvotes')
+        && isNonNegInt(request.resource.data, 'downvotes')
+        && request.resource.data.get('isRedacted', false) == resource.data.get('isRedacted', false);
+    }
+
+    function isValidLivePinCreatorUpdate() {
+      return resource.data.creatorUid == request.auth.uid
+        && hasNoPrivateContactFields(request.resource.data)
+        && changedKeys().hasOnly(['title', 'subtitle', 'initialComment', 'lastActivityAt'])
+        && isBoundedString(request.resource.data.title, 200)
+        && isOptionalBoundedString(request.resource.data, 'subtitle', 300)
+        && isOptionalBoundedString(request.resource.data, 'initialComment', 500)
+        && request.resource.data.get('isRedacted', false) == resource.data.get('isRedacted', false);
+    }
+
+    function isValidCommentCreate(data) {
+      return data.authorUid == request.auth.uid
+        && hasNoPrivateContactFields(data)
+        && isOptionalBoundedString(data, 'id', 200)
+        && isBoundedString(data.authorName, 120)
+        && isBoundedString(data.text, 500)
+        && data.get('upvotes', 0) == 0
+        && data.get('downvotes', 0) == 0;
+    }
+
+    function isValidCommentVoteUpdate() {
+      return changedKeys().hasOnly(['upvotes', 'downvotes'])
+        && isNonNegInt(request.resource.data, 'upvotes')
+        && isNonNegInt(request.resource.data, 'downvotes');
+    }
+
+    function isValidVoteWrite(uid) {
+      return isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.value in [-1, 1]
+        && hasNoPrivateContactFields(request.resource.data);
+    }
+
+    // ─────────────────────── live_pins ───────────────────────
+    // Public read so SMS/web Live Pin links update live without login.
+    // Redaction (`isRedacted`) is written exclusively by Admin SDK (`submitMugshotRemoval`).
+    match /live_pins/{livePinId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidLivePinCreate(request.resource.data);
+      allow update: if isSignedIn()
+        && (isValidLivePinEngagementUpdate() || isValidLivePinCreatorUpdate());
+      allow delete: if isSignedIn() && resource.data.creatorUid == request.auth.uid;
+
+      match /votes/{uid} {
+        allow read: if true;
+        allow create, update: if isValidVoteWrite(uid);
+        allow delete: if isSignedIn() && request.auth.uid == uid;
+      }
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isSignedIn() && isValidCommentCreate(request.resource.data);
+        allow update: if isSignedIn() && isValidCommentVoteUpdate();
+        allow delete: if isSignedIn() && resource.data.authorUid == request.auth.uid;
+
+        match /votes/{uid} {
+          allow read: if true;
+          allow create, update: if isValidVoteWrite(uid);
+          allow delete: if isSignedIn() && request.auth.uid == uid;
+        }
+      }
+    }
+
+    // ────────────────────── pin_comments ──────────────────────
+    // Per-target realtime comment + up/downvote threads (`targetKey = "${targetType}_${targetId}"`).
+    match /pin_comments/{targetKey} {
+      allow read, write: if false;
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isSignedIn() && isValidCommentCreate(request.resource.data);
+        allow update: if isSignedIn() && isValidCommentVoteUpdate();
+        allow delete: if isSignedIn() && resource.data.authorUid == request.auth.uid;
+
+        match /votes/{uid} {
+          allow read: if true;
+          allow create, update: if isValidVoteWrite(uid);
+          allow delete: if isSignedIn() && request.auth.uid == uid;
+        }
+      }
+    }
+
+    // ───────────────────── creator_follows ─────────────────────
+    // Deterministic doc ID: `${followerUid}_${artistId}`. Public read for follower counts.
+    match /creator_follows/{followId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.followerUid == request.auth.uid
+        && isBoundedString(request.resource.data.artistId, 200)
+        && followId == request.auth.uid + '_' + request.resource.data.artistId
+        && isOptionalBoundedString(request.resource.data, 'artistName', 120)
+        && hasNoPrivateContactFields(request.resource.data);
+      allow update: if false;
+      allow delete: if isSignedIn() && resource.data.followerUid == request.auth.uid;
+    }
+
     // ─────────────────────── Default deny ───────────────────────
     match /{document=**} {
       allow read, write: if false;

@@ -45,6 +45,10 @@ class MapMarkerIconService {
   static const double _memorialLogicalHeight = 64.0;
   static const double _mugshotLogicalWidth = 58.0;
   static const double _mugshotLogicalHeight = 68.0;
+  static const double _creatorLogicalWidth = 62.0;
+  static const double _creatorLogicalHeight = 74.0;
+  static const double _livePinLogicalWidth = 50.0;
+  static const double _livePinLogicalHeight = 60.0;
   static const double _badgeLogicalWidth = 38.0;
   static const double _badgeLogicalHeight = 44.0;
   static const double _cameraLogicalSize = 34.0;
@@ -86,6 +90,12 @@ class MapMarkerIconService {
       <String, BitmapDescriptor>{};
   final Map<String, BitmapDescriptor> _clusterCache =
       <String, BitmapDescriptor>{};
+  final Map<String, BitmapDescriptor> _creatorCache =
+      <String, BitmapDescriptor>{};
+  final Map<String, Future<BitmapDescriptor>> _creatorInFlight =
+      <String, Future<BitmapDescriptor>>{};
+  final Map<String, BitmapDescriptor> _livePinCache =
+      <String, BitmapDescriptor>{};
 
   /// Number of cached marker descriptors currently held in memory.
   int get cacheSize =>
@@ -93,7 +103,9 @@ class MapMarkerIconService {
       _mugshotCache.length +
       _badgeCache.length +
       _cameraCache.length +
-      _clusterCache.length;
+      _clusterCache.length +
+      _creatorCache.length +
+      _livePinCache.length;
 
   /// Clears all cached marker descriptors, fetched mugshot bytes, and retry
   /// failure cooldown trackers.
@@ -106,6 +118,8 @@ class MapMarkerIconService {
     _badgeCache.clear();
     _cameraCache.clear();
     _clusterCache.clear();
+    _creatorCache.clear();
+    _livePinCache.clear();
   }
 
   String _mugshotCacheKey(String normalizedUrl, Color ringColor) =>
@@ -403,6 +417,106 @@ class MapMarkerIconService {
       height: _clusterLogicalSize,
     );
     _clusterCache[cacheKey] = descriptor;
+    return descriptor;
+  }
+
+  /// Renders a distinctive glowing neon cyan/magenta circular Creator Pin
+  /// (`62×74` logical px) with an outer neon halo, pulsing live ring, bottom
+  /// pointer, and either decoded [coverImageUrl] art or a crisp neon
+  /// equalizer/podcast-mic glyph.
+  Future<BitmapDescriptor> buildCreatorPin({
+    required String trackId,
+    String? coverImageUrl,
+    bool isPodcast = false,
+  }) {
+    final normalizedUrl = (coverImageUrl ?? '').trim();
+    final cacheKey = 'creator|$trackId|$normalizedUrl|$isPodcast';
+    final cached = _creatorCache[cacheKey];
+    if (cached != null) {
+      return Future<BitmapDescriptor>.value(cached);
+    }
+    final inFlight = _creatorInFlight[cacheKey];
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    final future = _createCreatorPin(
+      cacheKey: cacheKey,
+      coverImageUrl: normalizedUrl,
+      isPodcast: isPodcast,
+    ).whenComplete(() {
+      _creatorInFlight.remove(cacheKey);
+    });
+    _creatorInFlight[cacheKey] = future;
+    return future;
+  }
+
+  Future<BitmapDescriptor> _createCreatorPin({
+    required String cacheKey,
+    required String coverImageUrl,
+    required bool isPodcast,
+  }) async {
+    ui.Image? coverArt;
+    if (coverImageUrl.isNotEmpty) {
+      final cachedBytes = _fetchedPhotoBytesCache[coverImageUrl];
+      if (cachedBytes != null && cachedBytes.isNotEmpty) {
+        coverArt = await _decodeUiImage(cachedBytes);
+      } else if (canRetryMugshot(coverImageUrl)) {
+        final bytes = await _fetchRemotePhotoBytes(coverImageUrl);
+        if (bytes != null && bytes.isNotEmpty) {
+          coverArt = await _decodeUiImage(bytes);
+          if (coverArt != null) {
+            _fetchedPhotoBytesCache[coverImageUrl] = bytes;
+            _failedFetchTimestamps.remove(coverImageUrl);
+            _failedFetchCounts.remove(coverImageUrl);
+          } else {
+            _recordFetchFailure(coverImageUrl);
+          }
+        } else {
+          _recordFetchFailure(coverImageUrl);
+        }
+      }
+    }
+
+    try {
+      final pngBytes = await _paintCreatorPin(
+        coverArt: coverArt,
+        isPodcast: isPodcast,
+      );
+      final descriptor = BitmapDescriptor.bytes(
+        pngBytes,
+        width: _creatorLogicalWidth,
+        height: _creatorLogicalHeight,
+      );
+      if (coverArt != null || coverImageUrl.isEmpty) {
+        _creatorCache[cacheKey] = descriptor;
+      }
+      return descriptor;
+    } finally {
+      coverArt?.dispose();
+    }
+  }
+
+  /// Renders a glowing crimson/gold Live Pin community thread badge (`50×60`
+  /// logical px) with a live halo, chat/thread icon, and comment count badge.
+  Future<BitmapDescriptor> buildLivePin({
+    required int commentCount,
+  }) async {
+    final safeCount = commentCount < 0 ? 0 : commentCount;
+    final bucketLabel = safeCount > 99 ? '99+' : '$safeCount';
+    final cacheKey = 'live_pin|$bucketLabel';
+    final cached = _livePinCache[cacheKey];
+    if (cached != null) {
+      return cached;
+    }
+
+    final pngBytes = await _paintLivePin(countLabel: bucketLabel);
+    final descriptor = BitmapDescriptor.bytes(
+      pngBytes,
+      width: _livePinLogicalWidth,
+      height: _livePinLogicalHeight,
+    );
+    _livePinCache[cacheKey] = descriptor;
     return descriptor;
   }
 
@@ -876,6 +990,293 @@ class MapMarkerIconService {
     );
 
     return _finishPng(recorder, _clusterLogicalSize, _clusterLogicalSize);
+  }
+
+  Future<Uint8List> _paintCreatorPin({
+    required ui.Image? coverArt,
+    required bool isPodcast,
+  }) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.scale(_rasterScale, _rasterScale);
+
+    const width = _creatorLogicalWidth;
+    const height = _creatorLogicalHeight;
+    const cx = width / 2;
+    const circleRadius = 22.0;
+    const cy = 29.0;
+    const tipY = height - 2.5;
+    const neonCyan = Color(0xFF22D3EE);
+    const neonMagenta = Color(0xFFEC4899);
+
+    // Outer neon cyan + magenta dual glow halo.
+    canvas.drawCircle(
+      const Offset(cx - 2.0, cy),
+      circleRadius + 6.5,
+      Paint()
+        ..color = neonCyan.withValues(alpha: 0.36)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.5),
+    );
+    canvas.drawCircle(
+      const Offset(cx + 2.0, cy),
+      circleRadius + 6.5,
+      Paint()
+        ..color = neonMagenta.withValues(alpha: 0.36)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.5),
+    );
+
+    // Pulsing outer live ring.
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      circleRadius + 4.8,
+      Paint()
+        ..shader = ui.Gradient.sweep(
+          const Offset(cx, cy),
+          <Color>[neonCyan, neonMagenta, neonCyan],
+          const <double>[0.0, 0.5, 1.0],
+        )
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+
+    // Bottom pointer triangle in neon magenta/cyan gradient.
+    final pointerPath = Path()
+      ..moveTo(cx - 9.2, cy + circleRadius - 4.0)
+      ..lineTo(cx, tipY)
+      ..lineTo(cx + 9.2, cy + circleRadius - 4.0)
+      ..close();
+    canvas.drawPath(
+      pointerPath,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(cx, cy + circleRadius - 4.0),
+          const Offset(cx, tipY),
+          <Color>[neonMagenta, neonCyan],
+        ),
+    );
+
+    // Primary luminous neon gradient ring.
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      circleRadius + 1.8,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(cx - circleRadius, cy - circleRadius),
+          const Offset(cx + circleRadius, cy + circleRadius),
+          <Color>[neonCyan, neonMagenta],
+        ),
+    );
+
+    // Dark center disc.
+    const innerRadius = circleRadius - 2.2;
+    final avatarRect = Rect.fromCircle(
+      center: const Offset(cx, cy),
+      radius: innerRadius,
+    );
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      innerRadius,
+      Paint()..color = const Color(0xFF0B1020),
+    );
+
+    if (coverArt != null) {
+      canvas.save();
+      canvas.clipPath(Path()..addOval(avatarRect));
+      _drawCoverImage(canvas: canvas, image: coverArt, dstRect: avatarRect);
+      canvas.restore();
+    } else if (isPodcast) {
+      _drawNeonMicIcon(canvas: canvas, center: const Offset(cx, cy));
+    } else {
+      _drawNeonEqualizerIcon(canvas: canvas, center: const Offset(cx, cy));
+    }
+
+    // Crisp inner rim.
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      innerRadius,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    // Top-right glowing LIVE dot badge.
+    const liveDot = Offset(cx + 16.5, cy - 16.5);
+    canvas.drawCircle(
+      liveDot,
+      6.2,
+      Paint()..color = const Color(0xFF0B0F17),
+    );
+    canvas.drawCircle(
+      liveDot,
+      4.5,
+      Paint()..color = neonMagenta,
+    );
+    canvas.drawCircle(
+      liveDot,
+      2.1,
+      Paint()..color = Colors.white,
+    );
+
+    return _finishPng(recorder, width, height);
+  }
+
+  void _drawNeonEqualizerIcon({
+    required Canvas canvas,
+    required Offset center,
+  }) {
+    final bars = <({double dx, double height, Color color})>[
+      (dx: -8.5, height: 10.0, color: const Color(0xFF22D3EE)),
+      (dx: -3.0, height: 19.0, color: const Color(0xFF67E8F9)),
+      (dx: 2.5, height: 14.5, color: const Color(0xFFF472B6)),
+      (dx: 8.0, height: 21.0, color: const Color(0xFFEC4899)),
+    ];
+    for (final bar in bars) {
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(center.dx + bar.dx, center.dy + 1.0),
+          width: 3.4,
+          height: bar.height,
+        ),
+        const Radius.circular(2.0),
+      );
+      canvas.drawRRect(rect, Paint()..color = bar.color);
+    }
+  }
+
+  void _drawNeonMicIcon({
+    required Canvas canvas,
+    required Offset center,
+  }) {
+    final capsule = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(center.dx, center.dy - 3.5),
+        width: 9.0,
+        height: 14.0,
+      ),
+      const Radius.circular(4.5),
+    );
+    canvas.drawRRect(
+      capsule,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(center.dx, center.dy - 10.5),
+          Offset(center.dx, center.dy + 3.5),
+          <Color>[const Color(0xFF22D3EE), const Color(0xFFEC4899)],
+        ),
+    );
+    final arcPaint = Paint()
+      ..color = const Color(0xFF67E8F9)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset(center.dx, center.dy - 1.5),
+        width: 15.0,
+        height: 15.0,
+      ),
+      0.15,
+      math.pi - 0.3,
+      false,
+      arcPaint,
+    );
+    canvas.drawLine(
+      Offset(center.dx, center.dy + 6.0),
+      Offset(center.dx, center.dy + 10.5),
+      arcPaint,
+    );
+    canvas.drawLine(
+      Offset(center.dx - 4.5, center.dy + 10.5),
+      Offset(center.dx + 4.5, center.dy + 10.5),
+      arcPaint,
+    );
+  }
+
+  Future<Uint8List> _paintLivePin({required String countLabel}) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.scale(_rasterScale, _rasterScale);
+
+    const width = _livePinLogicalWidth;
+    const height = _livePinLogicalHeight;
+    const cx = width / 2;
+    const cy = 23.0;
+    const radius = 17.5;
+    const tipY = height - 2.5;
+    const crimson = Color(0xFFEF4444);
+    const gold = Color(0xFFF59E0B);
+
+    // Outer crimson/gold glow halo.
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      radius + 4.5,
+      Paint()
+        ..color = crimson.withValues(alpha: 0.42)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0),
+    );
+
+    // Pointer triangle.
+    final pointer = Path()
+      ..moveTo(cx - 7.5, cy + radius - 3.5)
+      ..lineTo(cx, tipY)
+      ..lineTo(cx + 7.5, cy + radius - 3.5)
+      ..close();
+    canvas.drawPath(pointer, Paint()..color = crimson);
+
+    // Crimson/gold ring + dark interior.
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      radius + 1.5,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(cx - radius, cy - radius),
+          const Offset(cx + radius, cy + radius),
+          <Color>[crimson, gold],
+        ),
+    );
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      radius - 1.8,
+      Paint()..color = const Color(0xFF131B29),
+    );
+
+    // Speech bubble icon in gold/white.
+    final bubble = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(cx - 8.5, cy - 6.5, 17.0, 11.5),
+      const Radius.circular(4.0),
+    );
+    canvas.drawRRect(bubble, Paint()..color = gold);
+    final bubbleTail = Path()
+      ..moveTo(cx - 3.5, cy + 4.5)
+      ..lineTo(cx - 6.5, cy + 8.2)
+      ..lineTo(cx + 0.5, cy + 4.5)
+      ..close();
+    canvas.drawPath(bubbleTail, Paint()..color = gold);
+
+    // Crisp count inside bubble.
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: countLabel,
+        style: const TextStyle(
+          color: Color(0xFF0B0F17),
+          fontSize: 8.5,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    textPainter.paint(
+      canvas,
+      Offset(cx - textPainter.width / 2, cy - 0.8 - textPainter.height / 2),
+    );
+
+    // Top-right live pulse dot.
+    const liveDot = Offset(cx + 12.5, cy - 12.5);
+    canvas.drawCircle(liveDot, 4.8, Paint()..color = const Color(0xFF0B0F17));
+    canvas.drawCircle(liveDot, 3.2, Paint()..color = crimson);
+
+    return _finishPng(recorder, width, height);
   }
 
   Future<Uint8List> _finishPng(

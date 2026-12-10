@@ -6,6 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../community/domain/community_models.dart';
+import '../../community/presentation/widgets/community_thread_section.dart';
+import '../../community/presentation/widgets/follow_creator_button.dart';
+import '../../community/presentation/widgets/live_pin_share_sheet.dart';
+import '../../map/presentation/map_controller.dart';
 import '../../monetization/presentation/ad_service.dart';
 import '../domain/track_model.dart';
 import 'geo_radio_controller.dart';
@@ -153,6 +158,10 @@ class GeoRadioScreen extends ConsumerWidget {
                                 unawaited(controller.toggleLike(track.id)),
                             onOpenArtistProfile: () =>
                                 _showArtistProfileModal(context, track),
+                            onOpenComments: () =>
+                                _showTrackCommentsModal(context, track),
+                            onShareLivePin: () =>
+                                _showShareTrackLivePin(context, track),
                             onReportDmca: () {
                               final callback = onReportDmca;
                               if (callback != null) {
@@ -300,10 +309,112 @@ class GeoRadioScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 14),
+              FollowCreatorButton(
+                artistId: track.artistId,
+                artistName: track.artistName,
+              ),
             ],
           ),
         );
       },
+    );
+  }
+
+  void _showTrackCommentsModal(BuildContext context, IndieTrack track) {
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppTheme.surfaceDark,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (BuildContext sheetContext) {
+          return DraggableScrollableSheet(
+            initialChildSize: 0.65,
+            minChildSize: 0.4,
+            maxChildSize: 0.9,
+            expand: false,
+            builder: (BuildContext context, ScrollController scrollController) {
+              return SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    12,
+                    16,
+                    MediaQuery.of(context).viewInsets.bottom + 24,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppTheme.borderSubtle,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        track.title,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${track.artistName} • ${track.cityName}, ${track.stateCode}',
+                        style: const TextStyle(
+                          color: AppTheme.accentCyan,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      CommunityThreadSection(
+                        targetType: LivePinTargetType.track,
+                        targetId: track.id,
+                        title: 'Live Creator Comments',
+                        emptyHint:
+                            'Be the first to comment on ${track.title}!',
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  void _showShareTrackLivePin(BuildContext context, IndieTrack track) {
+    final preset = MapController.matchCityPreset(track.citySlug) ??
+        MapController.matchCityPreset(track.cityName) ??
+        MapController.cityPresets.first;
+    unawaited(
+      LivePinShareSheet.show(
+        context,
+        targetType: LivePinTargetType.track,
+        targetId: track.id,
+        title: track.title,
+        subtitle:
+            '${track.artistName} • ${track.genre} • ${track.cityName}, ${track.stateCode}',
+        cityKey: track.citySlug,
+        lat: preset.latitude,
+        lng: preset.longitude,
+        previewImageUrl:
+            track.coverArtUrl.trim().isNotEmpty ? track.coverArtUrl : null,
+      ),
     );
   }
 }
@@ -507,6 +618,8 @@ class _IndieTrackCard extends StatelessWidget {
     required this.onPlayOrToggle,
     required this.onToggleLike,
     required this.onOpenArtistProfile,
+    required this.onOpenComments,
+    required this.onShareLivePin,
     required this.onReportDmca,
   });
 
@@ -517,6 +630,8 @@ class _IndieTrackCard extends StatelessWidget {
   final VoidCallback onPlayOrToggle;
   final VoidCallback onToggleLike;
   final VoidCallback onOpenArtistProfile;
+  final VoidCallback onOpenComments;
+  final VoidCallback onShareLivePin;
   final VoidCallback onReportDmca;
 
   static String _formatDuration(int durationSec) {
@@ -723,9 +838,34 @@ class _IndieTrackCard extends StatelessWidget {
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 4,
-              runSpacing: 4,
+              spacing: 6,
+              runSpacing: 6,
               children: <Widget>[
+                FollowCreatorButton(
+                  artistId: track.artistId,
+                  artistName: track.artistName,
+                  compact: true,
+                ),
+                TextButton.icon(
+                  key: ValueKey<String>('comments-track-${track.id}'),
+                  onPressed: onOpenComments,
+                  icon: const Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 16,
+                    color: AppTheme.accentCyan,
+                  ),
+                  label: const Text('Comments'),
+                ),
+                TextButton.icon(
+                  key: ValueKey<String>('share-live-pin-track-${track.id}'),
+                  onPressed: onShareLivePin,
+                  icon: const Icon(
+                    Icons.sensors_rounded,
+                    size: 16,
+                    color: AppTheme.accentCrimson,
+                  ),
+                  label: const Text('Share Live Pin'),
+                ),
                 TextButton.icon(
                   onPressed: onOpenArtistProfile,
                   icon: const Icon(Icons.person_outline_rounded, size: 16),

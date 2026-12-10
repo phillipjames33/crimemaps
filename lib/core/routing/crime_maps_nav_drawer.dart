@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../features/auth/presentation/auth_sheet.dart';
+import '../../features/map/presentation/widgets/interest_onboarding_sheet.dart';
 import '../config/compliance_constants.dart';
 import '../theme/app_theme.dart';
 
@@ -17,6 +18,7 @@ class CrimeMapsNavDestination {
     required this.icon,
     required this.accent,
     this.pushOnTop = false,
+    this.isLive = false,
   });
 
   final String route;
@@ -27,15 +29,26 @@ class CrimeMapsNavDestination {
 
   /// Pushed above the shell (e.g. Creator Portal keeps its own back button).
   final bool pushOnTop;
+
+  /// Renders a glowing live indicator badge for real-time community feeds.
+  final bool isLive;
 }
 
 /// Sleek dark upper-left `☰` navigation drawer shared by the Live Crime Map
-/// and every secondary screen (Memorials, Indie Stream/Podcast, Radar, Pro).
+/// and every secondary screen (Live Pins, Memorials, Indie Stream/Podcast, Radar, Pro).
 class CrimeMapsNavDrawer extends StatelessWidget {
   const CrimeMapsNavDrawer({super.key});
 
   static const List<CrimeMapsNavDestination> destinations =
       <CrimeMapsNavDestination>[
+    CrimeMapsNavDestination(
+      route: '/live-pins',
+      label: 'Live Pins',
+      subtitle: 'Real-time shared pins & threads',
+      icon: Icons.forum_rounded,
+      accent: AppTheme.accentCrimson,
+      isLive: true,
+    ),
     CrimeMapsNavDestination(
       route: '/map',
       label: 'Live Crime Map',
@@ -190,7 +203,46 @@ class CrimeMapsNavDrawer extends StatelessWidget {
                       vertical: 2,
                     ),
                     child: ListTile(
+                      key: const Key('nav_drawer_item_customize_map'),
+                      visualDensity: const VisualDensity(vertical: -2),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      leading: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: AppTheme.accentCyan,
+                      ),
+                      title: const Text(
+                        'Customize My Map',
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'Pick your map layers & interests',
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                      onTap: () {
+                        final navigator = Navigator.of(context);
+                        final overlayContext = navigator.context;
+                        navigator.pop();
+                        unawaited(InterestOnboardingSheet.show(overlayContext));
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
+                    ),
+                    child: ListTile(
                       key: const Key('nav_drawer_item_data_sources'),
+                      visualDensity: const VisualDensity(vertical: -2),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -417,27 +469,66 @@ class _DrawerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
       child: Material(
         color: selected
             ? destination.accent.withValues(alpha: 0.14)
-            : Colors.transparent,
+            : (destination.isLive
+                ? destination.accent.withValues(alpha: 0.08)
+                : Colors.transparent),
         borderRadius: BorderRadius.circular(14),
         child: ListTile(
           key: Key('nav_drawer_item_${destination.route.substring(1)}'),
+          visualDensity: const VisualDensity(vertical: -2),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          leading: Icon(
-            destination.icon,
-            color: selected ? destination.accent : AppTheme.textSecondary,
-          ),
+          leading: destination.isLive
+              ? Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    Icon(
+                      destination.icon,
+                      color: destination.accent,
+                    ),
+                    Positioned(
+                      top: -2,
+                      right: -3,
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentCrimson,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppTheme.bgDark,
+                            width: 1.4,
+                          ),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: AppTheme.accentCrimson
+                                  .withValues(alpha: 0.85),
+                              blurRadius: 6,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Icon(
+                  destination.icon,
+                  color: selected ? destination.accent : AppTheme.textSecondary,
+                ),
           title: Text(
             destination.label,
             style: TextStyle(
               color: AppTheme.textPrimary,
-              fontSize: 14,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              fontSize: 13.5,
+              fontWeight: (selected || destination.isLive)
+                  ? FontWeight.w800
+                  : FontWeight.w600,
             ),
           ),
           subtitle: Text(
@@ -447,13 +538,36 @@ class _DrawerItem extends StatelessWidget {
               fontSize: 11,
             ),
           ),
-          trailing: destination.pushOnTop
-              ? const Icon(
-                  Icons.open_in_new_rounded,
-                  size: 16,
-                  color: AppTheme.textSecondary,
+          trailing: destination.isLive
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentCrimson.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppTheme.accentCrimson.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: const Text(
+                    'LIVE',
+                    style: TextStyle(
+                      color: AppTheme.accentCrimson,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
                 )
-              : null,
+              : (destination.pushOnTop
+                  ? const Icon(
+                      Icons.open_in_new_rounded,
+                      size: 16,
+                      color: AppTheme.textSecondary,
+                    )
+                  : null),
           onTap: onTap,
         ),
       ),

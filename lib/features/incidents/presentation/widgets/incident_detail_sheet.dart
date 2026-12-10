@@ -7,6 +7,9 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../community/domain/community_models.dart';
+import '../../../community/presentation/widgets/community_thread_section.dart';
+import '../../../community/presentation/widgets/live_pin_share_sheet.dart';
 import '../../../map/data/google_navigation_service.dart';
 import '../../../map/presentation/widgets/free_navigation_choice_sheet.dart';
 import '../../../map/presentation/widgets/free_street_view_location_card.dart';
@@ -497,6 +500,61 @@ class IncidentDetailSheet extends ConsumerWidget {
                     : null,
               ),
             ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: Key('incident_share_live_pin_${incident.id}'),
+                onPressed: () {
+                  final offender = incident.allegedOffender;
+                  final previewUrl =
+                      (offender != null && !offender.redacted)
+                          ? offender.bookingPhotoUrl
+                          : null;
+                  unawaited(
+                    LivePinShareSheet.show(
+                      context,
+                      targetType: LivePinTargetType.incident,
+                      targetId: incident.id,
+                      title: incident.title,
+                      subtitle:
+                          '${incident.address} • ${incident.cityName}, ${incident.stateCode}',
+                      cityKey: incident.citySlug,
+                      lat: incident.geo.latitude,
+                      lng: incident.geo.longitude,
+                      previewImageUrl: previewUrl,
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.textPrimary,
+                  side: BorderSide(
+                    color: AppTheme.accentCrimson.withValues(alpha: 0.65),
+                  ),
+                  minimumSize: const Size(0, 46),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(
+                  Icons.sensors_rounded,
+                  size: 18,
+                  color: AppTheme.accentCrimson,
+                ),
+                label: const Text(
+                  'Share Live Pin',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            CommunityThreadSection(
+              targetType: LivePinTargetType.incident,
+              targetId: incident.id,
+              title: 'Live Incident Thread',
+              emptyHint:
+                  'Share neighborhood updates or safety context — updates live.',
+            ),
           ],
         ),
       ),

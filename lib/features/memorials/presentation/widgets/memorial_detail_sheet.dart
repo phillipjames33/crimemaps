@@ -8,6 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../community/domain/community_models.dart';
+import '../../../community/presentation/widgets/community_thread_section.dart';
+import '../../../community/presentation/widgets/live_pin_share_sheet.dart';
 import '../../../map/data/google_navigation_service.dart';
 import '../../../map/presentation/widgets/free_navigation_choice_sheet.dart';
 import '../../../map/presentation/widgets/free_street_view_location_card.dart';
@@ -764,6 +767,56 @@ class MemorialDetailSheet extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: Key('memorial_sheet_share_live_pin_${memorial.id}'),
+                onPressed: () {
+                  unawaited(
+                    LivePinShareSheet.show(
+                      context,
+                      targetType: LivePinTargetType.memorial,
+                      targetId: memorial.id,
+                      title: '${memorial.artistName} Memorial',
+                      subtitle:
+                          '${memorial.address} • ${memorial.landmarkName}',
+                      cityKey: memorial.citySlug,
+                      lat: memorial.latitude,
+                      lng: memorial.longitude,
+                      previewImageUrl: memorial.customPhotoUrl,
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.textPrimary,
+                  side: BorderSide(
+                    color: AppTheme.accentCrimson.withValues(alpha: 0.65),
+                  ),
+                  minimumSize: const Size(0, 46),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(
+                  Icons.sensors_rounded,
+                  size: 18,
+                  color: AppTheme.accentCrimson,
+                ),
+                label: const Text(
+                  'Share Live Pin',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            CommunityThreadSection(
+              targetType: LivePinTargetType.memorial,
+              targetId: memorial.id,
+              title: 'Memorial Community Thread',
+              emptyHint:
+                  'Leave a tribute or share cultural memories of ${memorial.artistName}.',
             ),
           ],
         ),

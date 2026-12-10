@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crime_maps/core/config/compliance_constants.dart';
 import 'package:crime_maps/core/theme/app_theme.dart';
 import 'package:crime_maps/features/auth/domain/auth_user.dart';
@@ -7,8 +9,10 @@ import 'package:crime_maps/features/auth/presentation/auth_controller.dart';
 import 'package:crime_maps/features/auth/presentation/auth_sheet.dart';
 import 'package:crime_maps/features/creator_portal/data/creator_upload_repository.dart';
 import 'package:crime_maps/features/creator_portal/domain/track_upload_request.dart';
+import 'package:crime_maps/features/creator_portal/presentation/audio_file_picker_helper.dart';
 import 'package:crime_maps/features/creator_portal/presentation/creator_portal_screen.dart';
 import 'package:crime_maps/features/geo_radio/domain/track_model.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -229,6 +233,273 @@ void main() {
           binaryPayload: UploadBinaryPayload(audioBytes: generateDemoWavBytes()),
         ),
         throwsA(isA<CreatorAuthRequiredException>()),
+      );
+    });
+
+    test('normalizes all M4A, AAC, MP4, MP3, and WAV MIME variants cleanly', () {
+      const List<String> m4aMimes = <String>[
+        'audio/mp4',
+        'audio/x-m4a',
+        'audio/m4a',
+        'audio/aac',
+        'audio/mp4a-latm',
+        'audio/mp4; codecs="mp4a.40.2"',
+        'video/mp4',
+        'application/octet-stream',
+        '',
+      ];
+      for (final String mime in m4aMimes) {
+        expect(
+          CreatorUploadRepositoryImpl.normalizeAudioMimeType(mime, 'voice_memo.m4a'),
+          equals('audio/mp4'),
+          reason: 'Expected $mime + .m4a to normalize to audio/mp4',
+        );
+      }
+
+      // Uppercase extension & bare M4A MIME variants
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('', 'TRACK.M4A'),
+        equals('audio/mp4'),
+      );
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('audio/x-m4a', ''),
+        equals('audio/mp4'),
+      );
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('audio/m4a', ''),
+        equals('audio/mp4'),
+      );
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('audio/mp4a-latm', ''),
+        equals('audio/mp4'),
+      );
+
+      // AAC, MP4 audio, MP3, WAV variants
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('audio/aac', 'clip.aac'),
+        equals('audio/aac'),
+      );
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('', 'session.mp4'),
+        equals('audio/mp4'),
+      );
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('audio/mp3', 'beat.mp3'),
+        equals('audio/mpeg'),
+      );
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('audio/wave', 'master.wav'),
+        equals('audio/wav'),
+      );
+
+      // Unsupported formats must remain blocked
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('audio/ogg', 'clip.ogg'),
+        isNull,
+      );
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType(
+          'application/octet-stream',
+          'payload.exe',
+        ),
+        isNull,
+      );
+      expect(
+        CreatorUploadRepositoryImpl.normalizeAudioMimeType('video/quicktime', 'clip.mov'),
+        isNull,
+      );
+    });
+
+    test('builds SettableMetadata with canonical audio/mp4 contentType and rights warranty for M4A', () {
+      final DateTime signedAt = DateTime.utc(2026, 6, 1, 14, 30);
+      final metadata = CreatorUploadRepositoryImpl.buildAudioUploadMetadata(
+        normalizedAudioMime: 'audio/mp4',
+        signedName: '  Jordan Blake  ',
+        signedAtUtc: signedAt,
+        attestationVersion: ComplianceConstants.rightsAttestationVersion,
+      );
+
+      expect(metadata.contentType, equals('audio/mp4'));
+      expect(metadata.customMetadata?['owns100Percent'], equals('true'));
+      expect(metadata.customMetadata?['signedName'], equals('Jordan Blake'));
+      expect(metadata.customMetadata?['signedAt'], equals('2026-06-01T14:30:00.000Z'));
+      expect(
+        metadata.customMetadata?['attestationVersion'],
+        equals(ComplianceConstants.rightsAttestationVersion),
+      );
+    });
+
+    test('describes Firebase Storage and filesystem upload failures clearly', () {
+      final String unauthorizedMsg = CreatorUploadRepositoryImpl.describeUploadFailure(
+        FirebaseException(plugin: 'firebase_storage', code: 'unauthorized'),
+        fileName: 'track.m4a',
+        normalizedMime: 'audio/mp4',
+      );
+      expect(unauthorizedMsg, contains('track.m4a'));
+      expect(unauthorizedMsg, contains('audio/mp4'));
+      expect(unauthorizedMsg, contains('25 MB'));
+
+      final String fsMsg = CreatorUploadRepositoryImpl.describeUploadFailure(
+        const FileSystemException('Cannot open file', '/tmp/track.m4a'),
+        fileName: 'track.m4a',
+        normalizedMime: 'audio/mp4',
+      );
+      expect(fsMsg, contains('Could not read "track.m4a"'));
+    });
+
+    test('accepts M4A uploads across all MIME variants in CreatorUploadRepository.uploadTrack', () async {
+      for (final String mime in const <String>[
+        'audio/mp4',
+        'audio/x-m4a',
+        'audio/m4a',
+        'audio/aac',
+        'audio/mp4a-latm',
+      ]) {
+        final TrackUploadRequest req = TrackUploadRequest(
+          artistId: 'artist-m4a',
+          artistName: 'Atlanta Indie',
+          title: 'M4A Test ($mime)',
+          genre: 'Southern Hip-Hop',
+          citySlug: 'atlanta',
+          cityName: 'Atlanta',
+          stateCode: 'GA',
+          zipCode: '30308',
+          audioFileName: 'master_take.m4a',
+          audioMimeType: mime,
+          audioSizeBytes: 128000,
+          owns100Percent: true,
+          signedName: 'Jordan Blake',
+          signedAt: DateTime.now().toUtc(),
+          attestationVersion: ComplianceConstants.rightsAttestationVersion,
+        );
+
+        final IndieTrack published = await repository.uploadTrack(
+          req,
+          binaryPayload: UploadBinaryPayload(
+            audioBytes: Uint8List.fromList(<int>[0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70]),
+          ),
+        );
+        expect(published.status, equals(TrackStatus.active));
+        expect(published.title, equals('M4A Test ($mime)'));
+      }
+    });
+  });
+
+  group('AudioFilePickerHelper Platform & M4A Validation Tests', () {
+    test('uses FileType.audio without allowedExtensions on Android and iOS so M4A is never greyed out', () {
+      final AudioPickerRequestConfig androidConfig = resolveAudioPickerConfig(
+        isWeb: false,
+        platform: TargetPlatform.android,
+      );
+      expect(androidConfig.type, equals(FileType.audio));
+      expect(androidConfig.allowedExtensions, isNull);
+      expect(androidConfig.withData, isFalse);
+      expect(androidConfig.withReadStream, isTrue);
+
+      final AudioPickerRequestConfig iosConfig = resolveAudioPickerConfig(
+        isWeb: false,
+        platform: TargetPlatform.iOS,
+      );
+      expect(iosConfig.type, equals(FileType.audio));
+      expect(iosConfig.allowedExtensions, isNull);
+      expect(iosConfig.withReadStream, isTrue);
+    });
+
+    test('uses FileType.custom with mp3/wav/m4a/aac/mp4 on Web and Desktop', () {
+      final AudioPickerRequestConfig webConfig = resolveAudioPickerConfig(
+        isWeb: true,
+        platform: TargetPlatform.android,
+      );
+      expect(webConfig.type, equals(FileType.custom));
+      expect(
+        webConfig.allowedExtensions,
+        containsAll(<String>['mp3', 'wav', 'm4a', 'aac', 'mp4']),
+      );
+      expect(webConfig.withData, isTrue);
+      expect(webConfig.withReadStream, isFalse);
+
+      final AudioPickerRequestConfig desktopConfig = resolveAudioPickerConfig(
+        isWeb: false,
+        platform: TargetPlatform.windows,
+      );
+      expect(desktopConfig.type, equals(FileType.custom));
+      expect(
+        desktopConfig.allowedExtensions,
+        containsAll(<String>['mp3', 'wav', 'm4a', 'aac', 'mp4']),
+      );
+      expect(desktopConfig.withData, isFalse);
+      expect(desktopConfig.withReadStream, isTrue);
+    });
+
+    test('validates Android content:// M4A via readStream fallback and normalizes to audio/mp4', () async {
+      final Uint8List fakeM4a = Uint8List.fromList(<int>[0, 0, 0, 32, 102, 116, 121, 112, 77, 52, 65, 32]);
+      final PlatformFile androidContentFile = PlatformFile(
+        name: 'Voice_Recording_001.M4A',
+        size: fakeM4a.length,
+        path: 'content://com.android.providers.media.documents/document/audio%3A1042',
+        readStream: Stream<List<int>>.value(fakeM4a),
+      );
+
+      final ValidatedPickedAudio validated = await validateAndReadPickedAudio(
+        androidContentFile,
+        isWeb: false,
+      );
+
+      expect(validated.fileName, equals('Voice_Recording_001.M4A'));
+      expect(validated.normalizedMimeType, equals('audio/mp4'));
+      expect(validated.localPath, isNull);
+      expect(validated.bytes, equals(fakeM4a));
+      expect(validated.sizeBytes, equals(fakeM4a.length));
+    });
+
+    test('recovers M4A extension from path when OS omits extension in PlatformFile.name', () async {
+      final Uint8List fakeM4a = Uint8List.fromList(<int>[1, 2, 3, 4, 5, 6, 7, 8]);
+      final PlatformFile noExtFile = PlatformFile(
+        name: '1000012345',
+        size: fakeM4a.length,
+        path: '/data/user/0/app/cache/file_picker/studio_mix.m4a',
+        bytes: fakeM4a,
+      );
+
+      final ValidatedPickedAudio validated = await validateAndReadPickedAudio(
+        noExtFile,
+        isWeb: false,
+      );
+
+      expect(validated.fileName, equals('studio_mix.m4a'));
+      expect(validated.normalizedMimeType, equals('audio/mp4'));
+      expect(validated.localPath, equals('/data/user/0/app/cache/file_picker/studio_mix.m4a'));
+    });
+
+    test('rejects unsupported formats, empty files, and oversized M4A files cleanly', () async {
+      final PlatformFile unsupported = PlatformFile(
+        name: 'recording.ogg',
+        size: 1024,
+        bytes: Uint8List.fromList(<int>[1, 2, 3]),
+      );
+      await expectLater(
+        () => validateAndReadPickedAudio(unsupported, isWeb: true),
+        throwsA(isA<AudioPickValidationException>()),
+      );
+
+      final PlatformFile emptyM4a = PlatformFile(
+        name: 'empty.m4a',
+        size: 0,
+        bytes: Uint8List(0),
+      );
+      await expectLater(
+        () => validateAndReadPickedAudio(emptyM4a, isWeb: true),
+        throwsA(isA<AudioPickValidationException>()),
+      );
+
+      final PlatformFile hugeM4a = PlatformFile(
+        name: 'huge.m4a',
+        size: ComplianceConstants.maxAudioUploadBytes + 1024,
+        path: '/tmp/huge.m4a',
+      );
+      await expectLater(
+        () => validateAndReadPickedAudio(hugeM4a, isWeb: false),
+        throwsA(isA<AudioPickValidationException>()),
       );
     });
   });
@@ -526,6 +797,70 @@ void main() {
       expect(publishedTrack, isNotNull);
       expect(publishedTrack!.rightsWarranty.owns100Percent, isTrue);
       expect(publishedTrack!.rightsWarranty.signedName, equals('Marcus Vance'));
+    });
+
+    testWidgets('picks an M4A file, displays normalized audio/mp4 MIME, and publishes cleanly', (WidgetTester tester) async {
+      IndieTrack? publishedTrack;
+      final Uint8List m4aBytes = Uint8List.fromList(
+        <int>[0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4D, 0x34, 0x41, 0x20],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: CreatorPortalScreen(
+              pickAudioOverride: () async => PlatformFile(
+                name: 'atl_freestyle.m4a',
+                size: m4aBytes.length,
+                bytes: m4aBytes,
+              ),
+              onTrackPublished: (IndieTrack track) {
+                publishedTrack = track;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('creator_pick_file_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('atl_freestyle.m4a'), findsOneWidget);
+      expect(find.textContaining('audio/mp4'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('creator_track_title_field')),
+        'Westside M4A Freestyle',
+      );
+      await tester.enterText(
+        find.byKey(const Key('creator_artist_name_field')),
+        'Zone 6 Collective',
+      );
+
+      final Finder checkboxFinder = find.byKey(const Key('creator_warranty_checkbox'));
+      await tester.ensureVisible(checkboxFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(checkboxFinder);
+      await tester.pumpAndSettle();
+
+      final Finder signatureField = find.byKey(const Key('creator_signature_field'));
+      await tester.ensureVisible(signatureField);
+      await tester.pumpAndSettle();
+      await tester.enterText(signatureField, 'Jordan Blake');
+      await tester.pumpAndSettle();
+
+      final Finder uploadButton = find.byKey(const Key('creator_upload_submit_button'));
+      await tester.ensureVisible(uploadButton);
+      await tester.pumpAndSettle();
+      await tester.tap(uploadButton);
+      await tester.pumpAndSettle();
+
+      expect(publishedTrack, isNotNull);
+      expect(publishedTrack!.title, equals('Westside M4A Freestyle'));
+      expect(publishedTrack!.status, equals(TrackStatus.active));
+      expect(publishedTrack!.rightsWarranty.owns100Percent, isTrue);
     });
   });
 }

@@ -612,6 +612,22 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                                   onTap: controller.toggleCamerasLayer,
                                 ),
                                 _PanelChip(
+                                  key: const Key('layer_toggle_creator_pins'),
+                                  label: 'Creator Pins',
+                                  icon: Icons.podcasts_rounded,
+                                  selected: viewport.showCreatorPinsLayer,
+                                  activeColor: const Color(0xFFEC4899),
+                                  onTap: controller.toggleCreatorPinsLayer,
+                                ),
+                                _PanelChip(
+                                  key: const Key('layer_toggle_live_pins'),
+                                  label: 'Live Pins',
+                                  icon: Icons.forum_rounded,
+                                  selected: viewport.showLivePinsLayer,
+                                  activeColor: const Color(0xFFF97316),
+                                  onTap: controller.toggleLivePinsLayer,
+                                ),
+                                _PanelChip(
                                   key: const Key('layer_toggle_territories'),
                                   label: 'Territories',
                                   icon: Icons.layers_outlined,
@@ -645,6 +661,52 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                                   onTap: controller.toggleTilt3d,
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 5. Auto-Fade & Proximity Reveal Overrides
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: <Widget>[
+                                const _SectionLabel('AUTO-FADE & PROXIMITY'),
+                                Text(
+                                  viewport.introRevealActive
+                                      ? '30s intro reveal active'
+                                      : 'Proximity reveal active',
+                                  key: const Key('map_autofade_status_label'),
+                                  style: TextStyle(
+                                    color: viewport.introRevealActive
+                                        ? AppTheme.accentCyan
+                                        : AppTheme.textSecondary,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            _AlwaysOnToggleRow(
+                              switchKey:
+                                  const Key('switch_cameras_always_on'),
+                              icon: Icons.videocam_rounded,
+                              accent: AppTheme.accentCyan,
+                              title: 'Cameras: Always On',
+                              subtitle:
+                                  'Keep all public cameras visible after 30s fade',
+                              value: viewport.camerasAlwaysOn,
+                              onChanged: controller.setCamerasAlwaysOn,
+                            ),
+                            const SizedBox(height: 6),
+                            _AlwaysOnToggleRow(
+                              switchKey:
+                                  const Key('switch_memorials_always_on'),
+                              icon: Icons.auto_stories_rounded,
+                              accent: AppTheme.accentAmber,
+                              title: 'Memorials: Always On',
+                              subtitle:
+                                  'Keep all Hip-Hop memorials visible after 30s fade',
+                              value: viewport.memorialsAlwaysOn,
+                              onChanged: controller.setMemorialsAlwaysOn,
                             ),
                           ],
                         ),
@@ -796,6 +858,83 @@ class _ScopePill extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AlwaysOnToggleRow extends StatelessWidget {
+  const _AlwaysOnToggleRow({
+    required this.switchKey,
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final Key switchKey;
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: value
+            ? accent.withValues(alpha: 0.12)
+            : AppTheme.surfaceElevated.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: value ? accent.withValues(alpha: 0.6) : AppTheme.borderSubtle,
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            icon,
+            size: 16,
+            color: value ? accent : AppTheme.textSecondary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch.adaptive(
+            key: switchKey,
+            value: value,
+            activeTrackColor: accent.withValues(alpha: 0.45),
+            activeThumbColor: accent,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

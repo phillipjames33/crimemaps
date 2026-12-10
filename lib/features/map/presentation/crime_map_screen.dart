@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../core/geo/location_service.dart';
@@ -11,6 +12,14 @@ import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../camera_radar/domain/camera_model.dart';
 import '../../camera_radar/presentation/camera_map_providers.dart';
+import '../../camera_radar/presentation/camera_radar_controller.dart';
+import '../../community/domain/community_models.dart';
+import '../../community/presentation/community_controller.dart';
+import '../../community/presentation/creator_pin_detail_sheet.dart';
+import '../../geo_radio/data/audio_player_service.dart';
+import '../../geo_radio/data/firestore_track_repository.dart';
+import '../../geo_radio/domain/track_model.dart';
+import '../../geo_radio/presentation/geo_radio_controller.dart';
 import '../../incidents/domain/incident_model.dart';
 import '../../incidents/presentation/incident_providers.dart';
 import '../../incidents/presentation/saved_incidents_controller.dart';
@@ -25,11 +34,15 @@ import '../../territories/presentation/territory_providers.dart';
 import '../../territories/presentation/widgets/territory_context_sheet.dart';
 import '../data/map_style_loader.dart';
 import '../domain/map_viewport_state.dart';
+import '../domain/map_visibility_filter.dart';
 import '../domain/navigation_route_model.dart';
+import 'creator_pin_placement.dart';
+import 'interest_preferences_controller.dart';
 import 'map_controller.dart';
 import 'map_marker_icon_service.dart';
 import 'navigation_controller.dart';
 import 'widgets/free_navigation_choice_sheet.dart';
+import 'widgets/interest_onboarding_sheet.dart';
 import 'widgets/navigation_hud.dart';
 import 'widgets/scope_toggle_bar.dart';
 
@@ -38,6 +51,32 @@ import 'widgets/scope_toggle_bar.dart';
 final FutureProvider<List<HipHopMemorial>> _allMapMemorialsProvider =
     FutureProvider<List<HipHopMemorial>>((Ref ref) {
   return ref.watch(memorialRepositoryProvider).fetchMemorials();
+});
+
+/// Active indie music & podcast uploads across all cities for glowing Creator
+/// Pins on the live map. Re-evaluates reactively whenever tracks are added,
+/// boosted, or DMCA-flagged in [geoRadioControllerProvider].
+final FutureProvider<List<IndieTrack>> _allCreatorTracksProvider =
+    FutureProvider<List<IndieTrack>>((Ref ref) async {
+  final queueTracks = ref.watch(
+    geoRadioControllerProvider.select((GeoRadioState s) => s.queue),
+  );
+  final repoTracks = await ref.watch(trackRepositoryProvider).fetchGeoQueue(
+        citySlug: '',
+        limit: 50,
+      );
+  final byId = <String, IndieTrack>{};
+  for (final track in repoTracks) {
+    if (track.status == TrackStatus.active) {
+      byId[track.id] = track;
+    }
+  }
+  for (final track in queueTracks) {
+    if (track.status == TrackStatus.active) {
+      byId[track.id] = track;
+    }
+  }
+  return byId.values.toList(growable: false);
 });
 
 /// Full-screen dark-mode car-navigation Google Map:
@@ -57,6 +96,8 @@ class CrimeMapScreen extends ConsumerStatefulWidget {
     this.onRequestOffenderRemoval,
     this.onUpgradeToPro,
     this.markerIconService,
+    this.introRevealDuration = MapVisibilityFilter.introRevealDuration,
+    this.enableBounceAnimationForTest = false,
   });
 
   final List<PublicCamera>? cameras;
@@ -65,6 +106,14 @@ class CrimeMapScreen extends ConsumerStatefulWidget {
   final void Function(Incident incident)? onRequestOffenderRemoval;
   final VoidCallback? onUpgradeToPro;
   final MapMarkerIconService? markerIconService;
+
+  /// Duration of the initial camera/memorial visibility window before auto-fade
+  /// switches to live GPS proximity reveal (defaults to 30 seconds).
+  final Duration introRevealDuration;
+
+  /// Enables the periodic Creator Pin bounce timer in headless widget tests
+  /// even before a platform `GoogleMapController` attaches.
+  final bool enableBounceAnimationForTest;
 
   @override
   ConsumerState<CrimeMapScreen> createState() => _CrimeMapScreenState();
@@ -77,6 +126,16 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
   String? _darkMapStyle;
   double _renderedZoom = 11.5;
   bool _isUpdatingFromGesture = false;
+  bool _isLocatingUser = false;
+
+  Timer? _introRevealTimer;
+  Timer? _creatorBounceTimer;
+  int _creatorBounceTick = 0;
+
+  UserLocationFix? _lastRealUserFix;
+  final Set<String> _insideMemorialIds = <String>{};
+  ({HipHopMemorial memorial, double distanceMeters})? _nearbyMemorialAlert;
+  bool _onboardingPromptOpenedThisSession = false;
 
   static const int _maxUnclusteredMugshotPins = 60;
 
@@ -93,8 +152,76 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     super.initState();
     _iconService = widget.markerIconService ?? MapMarkerIconService.instance;
     _renderedZoom = ref.read(mapControllerProvider).zoom;
+    _startIntroRevealTimer();
+    if (widget.enableBounceAnimationForTest) {
+      _ensureCreatorBounceTimerRunning();
+    }
     unawaited(_loadMapStyle());
     unawaited(_snapToClosestCityOnLaunch());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _maybeOpenFirstLaunchOnboarding(
+        ref.read(interestPreferencesControllerProvider).shouldPromptFirstLaunch,
+      );
+    });
+  }
+
+  void _maybeOpenFirstLaunchOnboarding(bool shouldPrompt) {
+    if (!shouldPrompt || _onboardingPromptOpenedThisSession || !mounted) return;
+    _onboardingPromptOpenedThisSession = true;
+    ref
+        .read(interestPreferencesControllerProvider.notifier)
+        .markPromptShown();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(InterestOnboardingSheet.show(context));
+    });
+  }
+
+  void _startIntroRevealTimer() {
+    _introRevealTimer?.cancel();
+    if (!ref.read(mapControllerProvider).introRevealActive) return;
+    _introRevealTimer = Timer(widget.introRevealDuration, () {
+      if (!mounted) return;
+      ref.read(mapControllerProvider.notifier).endIntroReveal();
+    });
+  }
+
+  void _ensureCreatorBounceTimerRunning() {
+    if (_creatorBounceTimer != null && _creatorBounceTimer!.isActive) return;
+    _creatorBounceTimer = Timer.periodic(
+      const Duration(milliseconds: 140),
+      (_) {
+        if (!mounted) {
+          _stopCreatorBounceTimer();
+          return;
+        }
+        final viewport = ref.read(mapControllerProvider);
+        if (!viewport.showCreatorPinsLayer) return;
+        setState(() {
+          _creatorBounceTick = (_creatorBounceTick + 1) % 100000;
+        });
+      },
+    );
+  }
+
+  void _stopCreatorBounceTimer() {
+    _creatorBounceTimer?.cancel();
+    _creatorBounceTimer = null;
+  }
+
+  void _syncCreatorBounceTimer({
+    required bool showCreatorPins,
+    required bool hasCreatorPins,
+  }) {
+    final shouldRun = showCreatorPins &&
+        hasCreatorPins &&
+        (_mapController != null || widget.enableBounceAnimationForTest);
+    if (shouldRun) {
+      _ensureCreatorBounceTimerRunning();
+    } else {
+      _stopCreatorBounceTimer();
+    }
   }
 
   Future<void> _snapToClosestCityOnLaunch() async {
@@ -104,12 +231,103 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           .getCurrentLocation()
           .timeout(const Duration(seconds: 4));
       if (!mounted) return;
+      if (!fix.isSimulated) {
+        setState(() {
+          _lastRealUserFix = fix;
+        });
+      }
       ref.read(mapControllerProvider.notifier).snapToClosestMajorCityIfUnset(
             latitude: fix.latitude,
             longitude: fix.longitude,
           );
     } catch (_) {
       // Gracefully keep default major city viewport on timeout or GPS error.
+    }
+  }
+
+  Future<void> _centerOnMyLocation() async {
+    if (_isLocatingUser) return;
+    setState(() => _isLocatingUser = true);
+    try {
+      final fix = await ref
+          .read(locationGatewayProvider)
+          .getCurrentLocation()
+          .timeout(const Duration(seconds: 6));
+      if (!mounted) return;
+      if (fix.isSimulated) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Location permission is disabled — enable GPS in settings to center on your live location.',
+            ),
+          ),
+        );
+        return;
+      }
+      setState(() {
+        _lastRealUserFix = fix;
+      });
+      ref.read(mapControllerProvider.notifier).focusUserLocation(
+            latitude: fix.latitude,
+            longitude: fix.longitude,
+          );
+      await _focusCoordinate(fix.latitude, fix.longitude, zoom: 14.8);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to access GPS location. Please enable location permissions.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLocatingUser = false);
+      }
+    }
+  }
+
+  void _evaluateMemorialProximity({
+    required double userLat,
+    required double userLng,
+    required List<HipHopMemorial> memorials,
+    required bool showMemorialsLayer,
+  }) {
+    if (!showMemorialsLayer || memorials.isEmpty) {
+      if (_nearbyMemorialAlert != null) {
+        setState(() => _nearbyMemorialAlert = null);
+      }
+      _insideMemorialIds.clear();
+      return;
+    }
+
+    final nearest = MapVisibilityFilter.findNearestMemorialWithinRadius(
+      memorials: memorials,
+      userLat: userLat,
+      userLng: userLng,
+      proximityMeters: MapVisibilityFilter.defaultMemorialProximityMeters,
+    );
+
+    if (nearest == null) {
+      _insideMemorialIds.clear();
+      if (_nearbyMemorialAlert != null) {
+        setState(() => _nearbyMemorialAlert = null);
+      }
+      return;
+    }
+
+    final isNewEntry = _insideMemorialIds.add(nearest.memorial.id);
+    if (isNewEntry) {
+      ref.read(audioPlayerServiceProvider).duckForCameraChime();
+      setState(() {
+        _nearbyMemorialAlert = nearest;
+      });
+    } else if (_nearbyMemorialAlert != null &&
+        _nearbyMemorialAlert!.memorial.id == nearest.memorial.id) {
+      setState(() {
+        _nearbyMemorialAlert = nearest;
+      });
     }
   }
 
@@ -123,6 +341,9 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
 
   @override
   void dispose() {
+    _introRevealTimer?.cancel();
+    _introRevealTimer = null;
+    _stopCreatorBounceTimer();
     _mapController?.dispose();
     _mapController = null;
     super.dispose();
@@ -543,6 +764,44 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     );
   }
 
+  void _openCreatorPinSheet(CreatorPinLocation location) {
+    unawaited(
+      _focusCoordinate(
+        location.latitude,
+        location.longitude,
+        zoom: 14.2,
+      ),
+    );
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppTheme.surfaceDark,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (BuildContext sheetContext) {
+          return CreatorPinDetailSheet(
+            track: location.track,
+            lat: location.latitude,
+            lng: location.longitude,
+          );
+        },
+      ),
+    );
+  }
+
+  void _openLivePinDestination(LivePin pin) {
+    unawaited(
+      _focusCoordinate(
+        pin.lat,
+        pin.lng,
+        zoom: 14.5,
+      ),
+    );
+    GoRouter.maybeOf(context)?.go('/live-pins');
+  }
+
   bool _hasMugshotPhoto(Incident incident) {
     final offender = incident.allegedOffender;
     return offender != null &&
@@ -623,9 +882,13 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     required List<HipHopMemorial> memorials,
     required List<Incident> incidents,
     required List<PublicCamera> cameras,
+    required List<CreatorPinLocation> creatorLocations,
+    required List<LivePin> livePins,
     required bool showMemorials,
     required bool showIncidents,
     required bool showCameras,
+    required bool showCreatorPins,
+    required bool showLivePins,
   }) {
     final markers = <Marker>{};
 
@@ -687,6 +950,72 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
               onTap: () => _openMemorialSheet(memorial),
             ),
             onTap: () => _openMemorialSheet(memorial),
+          ),
+        );
+      }
+    }
+
+    if (showCreatorPins && creatorLocations.isNotEmpty) {
+      for (final location in creatorLocations) {
+        final track = location.track;
+        final isPodcast = isPodcastGenre(track.genre);
+        final coverUrl = track.coverArtUrl.trim();
+        final icon = _resolveIcon(
+          cacheKey: 'creator_${track.id}_${coverUrl}_$isPodcast',
+          loader: () => _iconService.buildCreatorPin(
+            trackId: track.id,
+            coverImageUrl: coverUrl.isEmpty ? null : coverUrl,
+            isPodcast: isPodcast,
+          ),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueMagenta,
+          ),
+        );
+        final bounceY = CreatorPinPlacement.computeBounceAnchorY(
+          trackId: track.id,
+          tick: _creatorBounceTick,
+        );
+        markers.add(
+          Marker(
+            markerId: MarkerId('creator_${track.id}'),
+            position: LatLng(location.latitude, location.longitude),
+            anchor: Offset(0.5, bounceY),
+            zIndexInt: 5,
+            icon: icon,
+            infoWindow: InfoWindow(
+              title: '${track.artistName} — ${track.title}',
+              snippet: '${track.genre} • ${location.cityLabel}',
+              onTap: () => _openCreatorPinSheet(location),
+            ),
+            onTap: () => _openCreatorPinSheet(location),
+          ),
+        );
+      }
+    }
+
+    if (showLivePins && livePins.isNotEmpty) {
+      for (final pin in livePins) {
+        if (pin.isRedacted) continue;
+        final icon = _resolveIcon(
+          cacheKey: 'livepin_icon_${pin.commentCount > 99 ? 100 : pin.commentCount}',
+          loader: () => _iconService.buildLivePin(commentCount: pin.commentCount),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueOrange,
+          ),
+        );
+        markers.add(
+          Marker(
+            markerId: MarkerId('livepin_${pin.id}'),
+            position: LatLng(pin.lat, pin.lng),
+            anchor: const Offset(0.5, 1.0),
+            zIndexInt: 5,
+            icon: icon,
+            infoWindow: InfoWindow(
+              title: 'LIVE: ${pin.title}',
+              snippet: '${pin.commentCount} comments • Tap to join thread',
+              onTap: () => _openLivePinDestination(pin),
+            ),
+            onTap: () => _openLivePinDestination(pin),
           ),
         );
       }
@@ -981,13 +1310,29 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         (asyncState) => asyncState.valueOrNull?.isPro ?? false,
       ),
     );
+    // Keep Interest Onboarding controller hydrated.
+    ref.watch(interestPreferencesControllerProvider);
+    final radarRadiusMeters = ref.watch(
+      cameraRadarControllerProvider.select((s) => s.settings.radiusMeters),
+    );
     final incidentsAsync = ref.watch(scopedIncidentsProvider);
     final memorialsAsync = ref.watch(_allMapMemorialsProvider);
+    final creatorTracksAsync = ref.watch(_allCreatorTracksProvider);
+    final livePinsAsync = ref.watch(livePinsStreamProvider);
     final territoriesAsync = ref.watch(territoriesForAreaProvider);
     final savedIncidentIds = ref.watch(savedIncidentsControllerProvider);
     final camerasAsync = widget.cameras == null
         ? ref.watch(camerasForMapViewportProvider)
         : AsyncValue<List<PublicCamera>>.data(widget.cameras!);
+
+    ref.listen<bool>(
+      interestPreferencesControllerProvider.select(
+        (InterestPreferencesState s) => s.shouldPromptFirstLaunch,
+      ),
+      (bool? previous, bool next) {
+        _maybeOpenFirstLaunchOnboarding(next);
+      },
+    );
 
     ref.listen<MapViewportState>(mapControllerProvider,
         (MapViewportState? previous, MapViewportState next) {
@@ -1040,7 +1385,11 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
             AsyncValue<UserLocationFix> next) {
       next.whenData((UserLocationFix fix) {
         if (fix.isSimulated) return;
-        if (ref.read(mapControllerProvider).carFollowMode) {
+        setState(() {
+          _lastRealUserFix = fix;
+        });
+        final mapViewport = ref.read(mapControllerProvider);
+        if (mapViewport.carFollowMode) {
           ref.read(mapControllerProvider.notifier).updateFromUserLocation(
                 latitude: fix.latitude,
                 longitude: fix.longitude,
@@ -1054,6 +1403,15 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
                 longitude: fix.longitude,
               );
         }
+        final loadedMemorials =
+            ref.read(_allMapMemorialsProvider).valueOrNull ??
+                const <HipHopMemorial>[];
+        _evaluateMemorialProximity(
+          userLat: fix.latitude,
+          userLng: fix.longitude,
+          memorials: loadedMemorials,
+          showMemorialsLayer: mapViewport.showMemorialsLayer,
+        );
       });
     });
 
@@ -1079,7 +1437,26 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       loading: () => const <HipHopMemorial>[],
       error: (Object error, StackTrace stackTrace) => const <HipHopMemorial>[],
     );
-    final memorials = _filterMemorials(allMemorials, viewport.searchQuery);
+    final searchFilteredMemorials =
+        _filterMemorials(allMemorials, viewport.searchQuery);
+
+    final liveFix = _lastRealUserFix ??
+        (() {
+          final streamFix = ref.watch(userLocationStreamProvider).valueOrNull;
+          return (streamFix != null && !streamFix.isSimulated)
+              ? streamFix
+              : null;
+        })();
+
+    final visibleMemorials = MapVisibilityFilter.visibleMemorials(
+      memorials: searchFilteredMemorials,
+      showMemorialsLayer: viewport.showMemorialsLayer,
+      introRevealActive: viewport.introRevealActive,
+      memorialsAlwaysOn: viewport.memorialsAlwaysOn,
+      userLat: liveFix?.latitude,
+      userLng: liveFix?.longitude,
+      proximityMeters: MapVisibilityFilter.defaultMemorialProximityMeters,
+    );
 
     final territories = territoriesAsync.when(
       data: (List<Territory> data) => data,
@@ -1087,22 +1464,60 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       error: (Object error, StackTrace stackTrace) => const <Territory>[],
     );
 
-    final activeCameras = camerasAsync.when(
+    final allActiveCameras = camerasAsync.when(
       data: (List<PublicCamera> data) => data,
       loading: () => const <PublicCamera>[],
       error: (Object error, StackTrace stackTrace) => const <PublicCamera>[],
+    );
+    final visibleCameras = MapVisibilityFilter.visibleCameras(
+      cameras: allActiveCameras,
+      showCamerasLayer: viewport.showCamerasLayer,
+      introRevealActive: viewport.introRevealActive,
+      camerasAlwaysOn: viewport.camerasAlwaysOn,
+      userLat: liveFix?.latitude,
+      userLng: liveFix?.longitude,
+      proximityMeters: math.max(
+        MapVisibilityFilter.defaultCameraProximityMeters,
+        radarRadiusMeters,
+      ),
+    );
+
+    final creatorTracks = creatorTracksAsync.when(
+      data: (List<IndieTrack> data) => data,
+      loading: () => const <IndieTrack>[],
+      error: (Object error, StackTrace stackTrace) => const <IndieTrack>[],
+    );
+    final creatorLocations = viewport.showCreatorPinsLayer
+        ? creatorTracks
+            .map(CreatorPinPlacement.placeTrack)
+            .toList(growable: false)
+        : const <CreatorPinLocation>[];
+
+    final activeLivePins = livePinsAsync.when(
+      data: (List<LivePin> data) => data,
+      loading: () => const <LivePin>[],
+      error: (Object error, StackTrace stackTrace) => const <LivePin>[],
+    );
+
+    _syncCreatorBounceTimer(
+      showCreatorPins: viewport.showCreatorPinsLayer,
+      hasCreatorPins: creatorLocations.isNotEmpty,
     );
 
     final densityCells =
         widget.densityCells ?? SeedData.buildSeedResidentialDensityCells();
 
     final markers = _buildMarkers(
-      memorials: memorials,
+      memorials: visibleMemorials,
       incidents: incidents,
-      cameras: activeCameras,
+      cameras: visibleCameras,
+      creatorLocations: creatorLocations,
+      livePins: activeLivePins,
       showMemorials: viewport.showMemorialsLayer,
       showIncidents: viewport.showIncidentsLayer,
       showCameras: viewport.showCamerasLayer,
+      showCreatorPins: viewport.showCreatorPinsLayer,
+      showLivePins: viewport.showLivePinsLayer,
     );
 
     final activeRoute = navState.route;
@@ -1159,12 +1574,17 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       circles: circles,
       onMapCreated: (GoogleMapController controller) {
         _mapController = controller;
-        final currentZoom = ref.read(mapControllerProvider).zoom;
+        final currentViewport = ref.read(mapControllerProvider);
+        final currentZoom = currentViewport.zoom;
         if ((_renderedZoom - currentZoom).abs() >= 0.1) {
           setState(() {
             _renderedZoom = currentZoom;
           });
         }
+        _syncCreatorBounceTimer(
+          showCreatorPins: currentViewport.showCreatorPinsLayer,
+          hasCreatorPins: creatorLocations.isNotEmpty,
+        );
       },
       onCameraMove: (CameraPosition position) {
         if ((position.zoom - _renderedZoom).abs() >= 0.4) {
@@ -1225,12 +1645,157 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
                       const SizedBox(height: 8),
                       widget.topBanner!,
                     ],
+                    if (_nearbyMemorialAlert != null) ...<Widget>[
+                      const SizedBox(height: 8),
+                      _MemorialProximityBanner(
+                        memorial: _nearbyMemorialAlert!.memorial,
+                        distanceMeters: _nearbyMemorialAlert!.distanceMeters,
+                        onTap: () =>
+                            _openMemorialSheet(_nearbyMemorialAlert!.memorial),
+                        onDismiss: () =>
+                            setState(() => _nearbyMemorialAlert = null),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
           ),
+
+          // 1-Tap "My Location" floating car-nav GPS crosshair button
+          Positioned(
+            right: 16,
+            bottom: 20,
+            child: SafeArea(
+              top: false,
+              child: Tooltip(
+                message: 'Center on my location',
+                child: Material(
+                  color: const Color(0xEB0E1624),
+                  elevation: 8,
+                  shape: const CircleBorder(
+                    side: BorderSide(
+                      color: AppTheme.accentCyan,
+                      width: 1.4,
+                    ),
+                  ),
+                  child: InkWell(
+                    key: const Key('map_my_location_button'),
+                    customBorder: const CircleBorder(),
+                    onTap: _isLocatingUser
+                        ? null
+                        : () => unawaited(_centerOnMyLocation()),
+                    child: SizedBox(
+                      width: 50,
+                      height: 50,
+                      child: Center(
+                        child: _isLocatingUser
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: AppTheme.accentCyan,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.my_location_rounded,
+                                color: AppTheme.accentCyan,
+                                size: 24,
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _MemorialProximityBanner extends StatelessWidget {
+  const _MemorialProximityBanner({
+    required this.memorial,
+    required this.distanceMeters,
+    required this.onTap,
+    required this.onDismiss,
+  });
+
+  final HipHopMemorial memorial;
+  final double distanceMeters;
+  final VoidCallback onTap;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final meters = distanceMeters.round();
+    return Material(
+      key: const Key('memorial_proximity_banner'),
+      color: AppTheme.surfaceElevated,
+      elevation: 6,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppTheme.accentAmber.withValues(alpha: 0.85),
+              width: 1.2,
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              const Icon(
+                Icons.auto_stories_rounded,
+                color: AppTheme.accentAmber,
+                size: 24,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      'Nearby Hip-Hop Memorial • $meters m',
+                      style: const TextStyle(
+                        color: AppTheme.accentAmber,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${memorial.artistName} — ${memorial.landmarkName}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Dismiss',
+                onPressed: onDismiss,
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppTheme.textSecondary,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

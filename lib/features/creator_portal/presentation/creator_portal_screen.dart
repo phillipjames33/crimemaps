@@ -3,8 +3,10 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -18,6 +20,7 @@ import '../../geo_radio/presentation/geo_radio_controller.dart';
 import '../../monetization/presentation/artist_boost_sheet.dart';
 import '../data/creator_upload_repository.dart';
 import '../domain/track_upload_request.dart';
+import 'audio_file_picker_helper.dart';
 import 'creator_portal_controller.dart';
 
 /// Indie Creator Portal Screen.
@@ -28,11 +31,13 @@ class CreatorPortalScreen extends ConsumerStatefulWidget {
   final void Function(IndieTrack track)? onTrackPublished;
   final void Function(String trackId, String targetZip, DateTime boostedUntil)?
       onTrackBoosted;
+  final Future<PlatformFile?> Function()? pickAudioOverride;
 
   const CreatorPortalScreen({
     super.key,
     this.onTrackPublished,
     this.onTrackBoosted,
+    this.pickAudioOverride,
   });
 
   @override
@@ -120,80 +125,80 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
       _titleController.text.trim().isNotEmpty &&
       _artistController.text.trim().isNotEmpty;
 
-  Future<Uint8List?> _readFileBytesFallback(PlatformFile file) async {
-    if (file.bytes != null && file.bytes!.isNotEmpty) {
-      return file.bytes;
+  Future<PlatformFile?> _invokePlatformAudioPicker() async {
+    if (widget.pickAudioOverride != null) {
+      return widget.pickAudioOverride!();
     }
-    final Stream<List<int>>? stream = file.readStream;
-    if (stream == null) return null;
-    final BytesBuilder builder = BytesBuilder(copy: false);
-    await for (final List<int> chunk in stream) {
-      builder.add(chunk);
+
+    final AudioPickerRequestConfig config = resolveAudioPickerConfig(
+      isWeb: kIsWeb,
+      platform: defaultTargetPlatform,
+    );
+
+    FilePickerResult? result;
+    try {
+      result = await FilePicker.platform.pickFiles(
+        type: config.type,
+        allowedExtensions: config.allowedExtensions,
+        withData: config.withData,
+        withReadStream: config.withReadStream,
+      );
+    } on PlatformException {
+      // Fallback for mobile devices whose document provider rejects `audio/*`
+      // filtering (or hides `.m4a` files under generic MIME types).
+      final bool isMobile = !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS);
+      if (!isMobile) rethrow;
+      result = await FilePicker.platform.pickFiles(
+        type: FileType.any,
+        withData: false,
+        withReadStream: true,
+      );
     }
-    final Uint8List collected = builder.takeBytes();
-    return collected.isEmpty ? null : collected;
+
+    if (result == null || result.files.isEmpty) {
+      return null;
+    }
+    return result.files.first;
   }
 
   Future<void> _pickAudioFile() async {
     setState(() => _isPickingAudio = true);
     try {
-      final FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const <String>['mp3', 'wav', 'm4a'],
-        withData: kIsWeb,
-        withReadStream: !kIsWeb,
+      final PlatformFile? file = await _invokePlatformAudioPicker();
+      if (file == null) return;
+
+      final ValidatedPickedAudio validated = await validateAndReadPickedAudio(
+        file,
+        isWeb: kIsWeb,
       );
 
-      if (result != null && result.files.isNotEmpty) {
-        final PlatformFile file = result.files.first;
-        final String name = file.name;
-        final String? normalizedMime =
-            CreatorUploadRepositoryImpl.normalizeAudioMimeType('', name);
-        if (normalizedMime == null) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                backgroundColor: AppTheme.accentCrimson,
-                content: Text('Unsupported audio format. Pick MP3, WAV, or M4A.'),
-              ),
-            );
-          }
-          return;
-        }
-
-        final String? safePath = kIsWeb ? null : file.path;
-        Uint8List? bytes = file.bytes;
-        if (bytes == null && (kIsWeb || safePath == null || safePath.isEmpty)) {
-          bytes = await _readFileBytesFallback(file);
-        }
-        final int sizeBytes = bytes?.length ?? file.size;
-
-        if (sizeBytes > ComplianceConstants.maxAudioUploadBytes) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                backgroundColor: AppTheme.accentCrimson,
-                content: Text('Audio file exceeds the 25 MB limit.'),
-              ),
-            );
-          }
-          return;
-        }
-
-        if (mounted) {
-          setState(() {
-            _selectedAudioFileName = name;
-            _selectedAudioMimeType = normalizedMime;
-            _selectedAudioSizeBytes = sizeBytes;
-            _localAudioPath = safePath;
-            _selectedAudioBytes = bytes;
-          });
-        }
+      if (mounted) {
+        setState(() {
+          _selectedAudioFileName = validated.fileName;
+          _selectedAudioMimeType = validated.normalizedMimeType;
+          _selectedAudioSizeBytes = validated.sizeBytes;
+          _localAudioPath = validated.localPath;
+          _selectedAudioBytes = validated.bytes;
+        });
+      }
+    } on AudioPickValidationException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTheme.accentCrimson,
+            content: Text(e.message),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Audio pick error: $e')),
+          SnackBar(
+            backgroundColor: AppTheme.accentCrimson,
+            content: Text('Audio pick error: $e'),
+          ),
         );
       }
     } finally {
@@ -405,6 +410,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
               e
                   .toString()
                   .replaceFirst('RightsWarrantyViolationException: ', '')
+                  .replaceFirst('TrackUploadException: ', '')
                   .replaceFirst('Exception: ', ''),
             ),
           ),
