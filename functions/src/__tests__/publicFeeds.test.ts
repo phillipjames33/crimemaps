@@ -638,58 +638,65 @@ describe('FBI Wanted, Oklahoma AG, Lee County, and Socrata booking adapters', ()
     expect(expireAt.getTime() - bookingDate.getTime()).toBe(45 * 24 * 60 * 60 * 1000);
   });
 
-  test('.env.crimemaps-515702 CRIME_FEED_SOURCES and CAMERA_FEED_SOURCES parse cleanly and include Oklahoma City', () => {
-    const envPath = path.resolve(__dirname, '..', '..', '.env.crimemaps-515702');
-    const raw = fs.readFileSync(envPath, 'utf8');
-    const crimeLine = raw.split(/\r?\n/).find((l) => l.startsWith('CRIME_FEED_SOURCES='));
-    const cameraLine = raw.split(/\r?\n/).find((l) => l.startsWith('CAMERA_FEED_SOURCES='));
-    expect(crimeLine).toBeDefined();
-    expect(cameraLine).toBeDefined();
+  test('.env.live.example (and local .env.crimemaps-515702 when present) CRIME_FEED_SOURCES and CAMERA_FEED_SOURCES parse cleanly and include Oklahoma City', () => {
+    const localEnvPath = path.resolve(__dirname, '..', '..', '.env.crimemaps-515702');
+    const exampleEnvPath = path.resolve(__dirname, '..', '..', '.env.live.example');
+    const envPaths = fs.existsSync(localEnvPath)
+      ? [exampleEnvPath, localEnvPath]
+      : [exampleEnvPath];
 
-    const crimeJson = crimeLine!.slice('CRIME_FEED_SOURCES='.length);
-    const cameraJson = cameraLine!.slice('CAMERA_FEED_SOURCES='.length);
+    for (const envPath of envPaths) {
+      const raw = fs.readFileSync(envPath, 'utf8');
+      const crimeLine = raw.split(/\r?\n/).find((l) => l.startsWith('CRIME_FEED_SOURCES='));
+      const cameraLine = raw.split(/\r?\n/).find((l) => l.startsWith('CAMERA_FEED_SOURCES='));
+      expect(crimeLine).toBeDefined();
+      expect(cameraLine).toBeDefined();
 
-    const crimeAdapters = createCrimeFeedAdapters({
-      useMockData: false,
-      sourcesJson: crimeJson,
-      secrets: {},
-    });
-    const cameraAdapters = createCameraFeedAdapters({
-      useMockData: false,
-      sourcesJson: cameraJson,
-    });
+      const crimeJson = crimeLine!.slice('CRIME_FEED_SOURCES='.length);
+      const cameraJson = cameraLine!.slice('CAMERA_FEED_SOURCES='.length);
 
-    expect(crimeAdapters.map((a) => a.id)).toEqual(
-      expect.arrayContaining([
-        'fbi_wanted_us',
-        'oklahoma_ag_most_wanted',
-        'texas_dps_most_wanted',
-        'okc_pd_cad_arcgis',
-        'lee_county_fl_bookings',
-        'fulton_county_ga_bookings',
-        'king_county_wa_bookings',
-        'charlotte_cmpd_arcgis',
-        'nashville_mnpd_arcgis',
-        'las_vegas_lvmpd_arcgis',
-        'columbus_oh_pd_arcgis',
-        'kcmo_pd_socrata',
-        'baton_rouge_pd_socrata',
-        'gainesville_fl_pd_socrata',
-      ]),
-    );
-    expect(cameraAdapters.map((a) => a.id)).toEqual(
-      expect.arrayContaining([
-        'osm_oklahoma_city_metro',
-        'osm_tulsa_metro',
-        'osm_phoenix_metro',
-        'osm_nashville_metro',
-        'osm_charlotte_metro',
-        'osm_new_orleans_metro',
-        'osm_las_vegas_metro',
-        'osm_columbus_metro',
-        'osm_indianapolis_metro',
-        'osm_kansas_city_metro',
-      ]),
-    );
+      const crimeAdapters = createCrimeFeedAdapters({
+        useMockData: false,
+        sourcesJson: crimeJson,
+        secrets: {},
+      });
+      const cameraAdapters = createCameraFeedAdapters({
+        useMockData: false,
+        sourcesJson: cameraJson,
+      });
+
+      expect(crimeAdapters.map((a) => a.id)).toEqual(
+        expect.arrayContaining([
+          'fbi_wanted_us',
+          'oklahoma_ag_most_wanted',
+          'texas_dps_most_wanted',
+          'okc_pd_cad_arcgis',
+          'lee_county_fl_bookings',
+          'fulton_county_ga_bookings',
+          'king_county_wa_bookings',
+          'charlotte_cmpd_arcgis',
+          'nashville_mnpd_arcgis',
+          'las_vegas_lvmpd_arcgis',
+          'columbus_oh_pd_arcgis',
+          'kcmo_pd_socrata',
+          'baton_rouge_pd_socrata',
+          'gainesville_fl_pd_socrata',
+        ]),
+      );
+      expect(cameraAdapters.map((a) => a.id)).toEqual(
+        expect.arrayContaining([
+          'osm_oklahoma_city_metro',
+          'osm_tulsa_metro',
+          'osm_phoenix_metro',
+          'osm_nashville_metro',
+          'osm_charlotte_metro',
+          'osm_new_orleans_metro',
+          'osm_las_vegas_metro',
+          'osm_columbus_metro',
+          'osm_indianapolis_metro',
+          'osm_kansas_city_metro',
+        ]),
+      );
+    }
   });
 });
