@@ -10,12 +10,14 @@ import '../../../core/config/app_env.dart';
 import '../../../core/config/compliance_constants.dart';
 import '../../../core/routing/crime_maps_nav_drawer.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/auth_sheet.dart';
 import '../../map/presentation/map_controller.dart';
 import '../domain/community_models.dart';
 import 'community_controller.dart';
 import 'widgets/community_thread_section.dart';
 import 'widgets/live_pin_share_sheet.dart';
+import 'widgets/report_content_dialog.dart';
 
 /// Dark car-nav Live Pins Community Space.
 ///
@@ -188,9 +190,237 @@ class _LivePinsCommunityBodyState
     );
   }
 
+  Future<void> _handleReportLivePin(LivePin pin) async {
+    await ReportContentDialog.show(
+      context,
+      targetType: 'live_pin',
+      targetId: pin.id,
+      targetLabel: pin.title,
+      reportedAuthorUid: pin.creatorUid,
+      reportedAuthorName: pin.creatorName,
+    );
+  }
+
+  Future<void> _handleBlockCreator(LivePin pin) async {
+    final confirmed = await ReportContentDialog.confirmBlockUser(
+      context,
+      displayName: pin.creatorName,
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await ref.read(communityActionsProvider.notifier).blockUser(
+            blockedUid: pin.creatorUid,
+            blockedName: pin.creatorName,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text(
+            'Blocked ${pin.creatorName}. Their posts and comments are now hidden.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not block user: $e')),
+      );
+    }
+  }
+
+  void _showManageBlockedUsersSheet() {
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: AppTheme.surfaceDark,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (BuildContext sheetContext) {
+          return SafeArea(
+            top: false,
+            child: Consumer(
+              builder: (BuildContext context, WidgetRef ref, Widget? _) {
+                final blockedMap = ref.watch(blockedUsersMapProvider).when(
+                      data: (Map<String, String> m) => m,
+                      loading: () => const <String, String>{},
+                      error: (_, _) => const <String, String>{},
+                    );
+                final entries = blockedMap.entries.toList(growable: false);
+
+                return Padding(
+                  key: const Key('manage_blocked_users_sheet'),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Center(
+                        child: Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppTheme.borderSubtle,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.visibility_off_outlined,
+                            color: AppTheme.accentCyan,
+                            size: 19,
+                          ),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Blocked Users',
+                              style: TextStyle(
+                                color: AppTheme.textPrimary,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(sheetContext).pop(),
+                            child: const Text('Done'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Live Pins and comments from these accounts are hidden. Tap Unblock to restore their posts immediately.',
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (entries.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Text(
+                            'No blocked users.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        )
+                      else
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 280),
+                          child: ListView.separated(
+                            shrinkWrap: true,
+                            itemCount: entries.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (BuildContext context, int idx) {
+                              final entry = entries[idx];
+                              final uid = entry.key;
+                              final label = entry.value.trim().isNotEmpty
+                                  ? entry.value.trim()
+                                  : 'Blocked User';
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.surfaceElevated,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppTheme.borderSubtle,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: <Widget>[
+                                    const Icon(
+                                      Icons.person_off_outlined,
+                                      size: 18,
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: AppTheme.textPrimary,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    OutlinedButton(
+                                      key: ValueKey<String>(
+                                        'unblock-user-$uid',
+                                      ),
+                                      onPressed: () {
+                                        unawaited(
+                                          ref
+                                              .read(
+                                                communityActionsProvider
+                                                    .notifier,
+                                              )
+                                              .unblockUser(blockedUid: uid),
+                                        );
+                                      },
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppTheme.accentCyan,
+                                        side: BorderSide(
+                                          color: AppTheme.accentCyan
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                        minimumSize: const Size(0, 34),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Unblock',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final livePinsAsync = ref.watch(livePinsStreamProvider);
+    final blockedIds = ref.watch(blockedUserIdsProvider).when(
+          data: (Set<String> ids) => ids,
+          loading: () => const <String>{},
+          error: (_, _) => const <String>{},
+        );
+    final String? currentUid = ref.watch(
+      authControllerProvider.select((AuthUiState s) => s.user?.uid),
+    );
 
     return Scaffold(
       drawer: const CrimeMapsNavDrawer(),
@@ -242,6 +472,31 @@ class _LivePinsCommunityBodyState
                         setState(() => _selectedFilter = filter);
                       },
                     ),
+                    if (blockedIds.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 8),
+                      ActionChip(
+                        key: const Key('blocked_users_hidden_chip'),
+                        onPressed: _showManageBlockedUsersSheet,
+                        avatar: const Icon(
+                          Icons.visibility_off_outlined,
+                          size: 15,
+                          color: AppTheme.accentCyan,
+                        ),
+                        label: Text(
+                          'Blocked users hidden (${blockedIds.length}) • Manage',
+                          style: const TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        backgroundColor: AppTheme.surfaceElevated,
+                        side: BorderSide(
+                          color: AppTheme.accentCyan.withValues(alpha: 0.35),
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -261,9 +516,15 @@ class _LivePinsCommunityBodyState
                     ),
                   ),
                   data: (List<LivePin> allPins) {
+                    final unblockedPins = allPins
+                        .where(
+                          (LivePin pin) =>
+                              !blockedIds.contains(pin.creatorUid),
+                        )
+                        .toList(growable: false);
                     final filtered = _selectedFilter == null
-                        ? allPins
-                        : allPins
+                        ? unblockedPins
+                        : unblockedPins
                             .where((pin) => pin.targetType == _selectedFilter)
                             .toList(growable: false);
 
@@ -318,10 +579,16 @@ class _LivePinsCommunityBodyState
                         final pin = filtered[index];
                         return _LivePinCard(
                           pin: pin,
+                          canBlockCreator: pin.creatorUid.trim().isNotEmpty &&
+                              pin.creatorUid != currentUid,
                           isExpanded: _expandedPinIds.contains(pin.id),
                           onToggleThread: () => _toggleExpanded(pin.id),
                           onShareLink: () => _showShareActionsSheet(pin),
                           onViewOnMap: () => _jumpToPinOnMap(pin),
+                          onReportPin: () =>
+                              unawaited(_handleReportLivePin(pin)),
+                          onBlockCreator: () =>
+                              unawaited(_handleBlockCreator(pin)),
                         );
                       },
                     );
@@ -461,17 +728,23 @@ class _CategoryFilterBar extends StatelessWidget {
 class _LivePinCard extends StatelessWidget {
   const _LivePinCard({
     required this.pin,
+    required this.canBlockCreator,
     required this.isExpanded,
     required this.onToggleThread,
     required this.onShareLink,
     required this.onViewOnMap,
+    required this.onReportPin,
+    required this.onBlockCreator,
   });
 
   final LivePin pin;
+  final bool canBlockCreator;
   final bool isExpanded;
   final VoidCallback onToggleThread;
   final VoidCallback onShareLink;
   final VoidCallback onViewOnMap;
+  final VoidCallback onReportPin;
+  final VoidCallback onBlockCreator;
 
   Color _accentColor() {
     return switch (pin.targetType) {
@@ -595,6 +868,76 @@ class _LivePinCard extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
+                ),
+                const SizedBox(width: 2),
+                PopupMenuButton<String>(
+                  key: ValueKey<String>('live-pin-menu-${pin.id}'),
+                  tooltip: 'Moderation options',
+                  padding: EdgeInsets.zero,
+                  iconSize: 18,
+                  iconColor: AppTheme.textSecondary,
+                  color: AppTheme.surfaceElevated,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  onSelected: (String action) {
+                    if (action == 'report') {
+                      onReportPin();
+                    } else if (action == 'block') {
+                      onBlockCreator();
+                    }
+                  },
+                  itemBuilder: (BuildContext menuContext) =>
+                      <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      key: ValueKey<String>('report-live-pin-${pin.id}'),
+                      value: 'report',
+                      child: const Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.flag_outlined,
+                            size: 16,
+                            color: AppTheme.accentAmber,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Report Live Pin',
+                            style: TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (canBlockCreator)
+                      PopupMenuItem<String>(
+                        key: ValueKey<String>('block-live-pin-creator-${pin.id}'),
+                        value: 'block',
+                        child: Row(
+                          children: <Widget>[
+                            const Icon(
+                              Icons.block_rounded,
+                              size: 16,
+                              color: AppTheme.accentCrimson,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'Block ${pin.creatorName}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppTheme.accentCrimson,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

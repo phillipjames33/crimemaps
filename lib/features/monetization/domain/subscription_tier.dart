@@ -5,6 +5,7 @@ part 'subscription_tier.g.dart';
 
 enum SubscriptionPlan {
   free,
+  proWeekly,
   proMonthly,
   proAnnual,
 }
@@ -56,9 +57,12 @@ abstract class ArtistBoostPackage with _$ArtistBoostPackage {
 @freezed
 abstract class ProPricingOffer with _$ProPricingOffer {
   const factory ProPricingOffer({
+    @Default('\$3.49') String weeklyPriceString,
+    @Default(false) bool hasWeeklyPlan,
     @Default('\$6.99') String monthlyPriceString,
     @Default('\$49.99') String annualPriceString,
     @Default('\$4.17/mo') String annualMonthlyEquivalentString,
+    String? annualIntroOfferLabel,
     @Default(false) bool isLiveStorePrice,
   }) = _ProPricingOffer;
 

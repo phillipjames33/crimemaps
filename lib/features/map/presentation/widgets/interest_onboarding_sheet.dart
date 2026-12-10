@@ -2,18 +2,37 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../monetization/presentation/monetization_controller.dart';
+import '../../../monetization/presentation/paywall_screen.dart';
 import '../../domain/map_interest.dart';
 import '../interest_preferences_controller.dart';
 
 /// Sleek dark car-nav Interest Curating sheet shown once on first launch
 /// (persisted in Hive CE `user_interests`) and re-openable anytime via
 /// "Customize My Map" in the navigation drawer.
+///
+/// On initial first-launch onboarding only (when `!isPro`), launching the
+/// curated map surfaces a non-blocking Day-0 Pro intro card with clear
+/// "Explore Pro Plans" and "Continue Free" actions.
 class InterestOnboardingSheet extends ConsumerStatefulWidget {
   const InterestOnboardingSheet({super.key});
 
+  static OverlayEntry? _activeDay0ProOverlay;
+
+  /// Dismisses any active non-blocking Day-0 Pro intro overlay card.
+  static void dismissDay0ProIntro() {
+    final OverlayEntry? entry = _activeDay0ProOverlay;
+    _activeDay0ProOverlay = null;
+    if (entry != null && entry.mounted) {
+      entry.remove();
+    }
+  }
+
   static Future<void> show(BuildContext context) {
+    dismissDay0ProIntro();
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -35,14 +54,16 @@ class InterestOnboardingSheet extends ConsumerStatefulWidget {
 class _InterestOnboardingSheetState
     extends ConsumerState<InterestOnboardingSheet> {
   late Set<MapInterest> _draftSelection;
+  late bool _isInitialOnboarding;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    _draftSelection = Set<MapInterest>.of(
-      ref.read(interestPreferencesControllerProvider).selectedInterests,
-    );
+    final InterestPreferencesState prefs =
+        ref.read(interestPreferencesControllerProvider);
+    _draftSelection = Set<MapInterest>.of(prefs.selectedInterests);
+    _isInitialOnboarding = !prefs.hasCompletedOnboarding;
   }
 
   void _toggle(MapInterest interest) {
@@ -66,11 +87,80 @@ class _InterestOnboardingSheetState
   Future<void> _saveAndClose() async {
     if (_saving) return;
     setState(() => _saving = true);
+    final bool shouldShowDay0ProIntro = _isInitialOnboarding &&
+        !(ref.read(monetizationControllerProvider).valueOrNull?.isPro ?? false);
+    final OverlayState? overlay = Overlay.maybeOf(context);
+    final NavigatorState navigator = Navigator.of(context);
+    final GoRouter? router = GoRouter.maybeOf(context);
+
     await ref
         .read(interestPreferencesControllerProvider.notifier)
         .saveInterests(_draftSelection);
     if (!mounted) return;
-    Navigator.of(context).pop();
+    navigator.pop();
+
+    if (shouldShowDay0ProIntro && overlay != null && overlay.mounted) {
+      _showDay0ProIntroCard(
+        overlay: overlay,
+        navigator: navigator,
+        router: router,
+      );
+    }
+  }
+
+  static void _showDay0ProIntroCard({
+    required OverlayState overlay,
+    required NavigatorState navigator,
+    required GoRouter? router,
+  }) {
+    InterestOnboardingSheet.dismissDay0ProIntro();
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (BuildContext overlayContext) {
+        final Size screenSize = MediaQuery.sizeOf(overlayContext);
+        final EdgeInsets padding = MediaQuery.paddingOf(overlayContext);
+        final bool isWideViewport = screenSize.width >= 600;
+
+        final Widget card = _Day0ProIntroCard(
+          onExplorePro: () {
+            InterestOnboardingSheet.dismissDay0ProIntro();
+            if (router != null) {
+              router.go('/pro');
+            } else if (navigator.mounted) {
+              unawaited(
+                navigator.push(
+                  MaterialPageRoute<void>(
+                    builder: (BuildContext routeContext) =>
+                        const PaywallScreen(),
+                  ),
+                ),
+              );
+            }
+          },
+          onContinueFree: InterestOnboardingSheet.dismissDay0ProIntro,
+        );
+
+        if (isWideViewport) {
+          return Positioned(
+            right: 16,
+            bottom: padding.bottom + 16,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: card,
+            ),
+          );
+        }
+
+        return Positioned(
+          left: 14,
+          right: 14,
+          bottom: padding.bottom + 14,
+          child: card,
+        );
+      },
+    );
+    InterestOnboardingSheet._activeDay0ProOverlay = entry;
+    overlay.insert(entry);
   }
 
   IconData _iconFor(MapInterest interest) {
@@ -323,7 +413,13 @@ class _InterestOnboardingSheetState
                       key: const Key('interest_onboarding_save_button'),
                       onPressed: _saving ? null : () => unawaited(_saveAndClose()),
                       icon: const Icon(Icons.check_rounded, size: 19),
-                      label: Text(_saving ? 'Saving...' : 'Save My Map'),
+                      label: Text(
+                        _saving
+                            ? 'Saving...'
+                            : _isInitialOnboarding
+                                ? 'Launch My Curated Map'
+                                : 'Save My Map',
+                      ),
                     ),
                   ),
                 ],
@@ -332,6 +428,201 @@ class _InterestOnboardingSheetState
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Day0ProIntroCard extends StatelessWidget {
+  const _Day0ProIntroCard({
+    required this.onExplorePro,
+    required this.onContinueFree,
+  });
+
+  final VoidCallback onExplorePro;
+  final VoidCallback onContinueFree;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      key: const Key('day0_pro_intro_card'),
+      color: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceDark,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: AppTheme.accentCyan.withValues(alpha: 0.65),
+            width: 1.4,
+          ),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.55),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentCyan.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: AppTheme.accentCyan.withValues(alpha: 0.55),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: AppTheme.accentCyan,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Upgrade to Crime Maps Pro',
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Your curated map is live. Go Pro anytime for full civic intelligence:',
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 11.5,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  key: const Key('day0_pro_close_button'),
+                  onPressed: onContinueFree,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const _Day0ProPerkRow(
+              icon: Icons.block_rounded,
+              text: '100% Ad-Free across map, radio & memorials',
+            ),
+            const SizedBox(height: 6),
+            const _Day0ProPerkRow(
+              icon: Icons.navigation_rounded,
+              text: 'In-App 3D Car-Nav & Photorealistic 3D Flyover',
+            ),
+            const SizedBox(height: 6),
+            const _Day0ProPerkRow(
+              icon: Icons.radar_rounded,
+              text: 'Unlimited Custom Alert Zones & FCM push alerts',
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('day0_pro_continue_free_button'),
+                    onPressed: onContinueFree,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.textPrimary,
+                      side: const BorderSide(color: AppTheme.borderSubtle),
+                      minimumSize: const Size(0, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                    ),
+                    child: const Text(
+                      'Continue Free',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    key: const Key('day0_pro_explore_button'),
+                    onPressed: onExplorePro,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.accentCyan,
+                      foregroundColor: const Color(0xFF06131F),
+                      minimumSize: const Size(0, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                    ),
+                    child: const Text(
+                      'Explore Pro Plans',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Day0ProPerkRow extends StatelessWidget {
+  const _Day0ProPerkRow({
+    required this.icon,
+    required this.text,
+  });
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 15, color: AppTheme.accentCyan),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

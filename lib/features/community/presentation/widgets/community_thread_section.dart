@@ -8,6 +8,7 @@ import '../../../auth/presentation/auth_controller.dart';
 import '../../../auth/presentation/auth_sheet.dart';
 import '../../domain/community_models.dart';
 import '../community_controller.dart';
+import 'report_content_dialog.dart';
 
 /// Reusable realtime community comment thread with per-comment upvote/downvote
 /// buttons and a live comment composer.
@@ -121,6 +122,45 @@ class _CommunityThreadSectionState
     }
   }
 
+  Future<void> _handleReportComment(PinComment comment) async {
+    await ReportContentDialog.show(
+      context,
+      targetType: 'comment',
+      targetId: comment.id,
+      targetLabel: 'Comment by ${comment.authorName}',
+      reportedAuthorUid: comment.authorUid,
+      reportedAuthorName: comment.authorName,
+    );
+  }
+
+  Future<void> _handleBlockAuthor(PinComment comment) async {
+    final confirmed = await ReportContentDialog.confirmBlockUser(
+      context,
+      displayName: comment.authorName,
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await ref.read(communityActionsProvider.notifier).blockUser(
+            blockedUid: comment.authorUid,
+            blockedName: comment.authorName,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text(
+            'Blocked ${comment.authorName}. Their posts and comments are now hidden.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not block user: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final commentsAsync = _isLivePinThread
@@ -128,10 +168,16 @@ class _CommunityThreadSectionState
         : ref.watch(
             targetCommentsProvider(widget.targetType!, widget.targetId!),
           );
+    final blockedIds = ref.watch(blockedUserIdsProvider).when(
+          data: (Set<String> ids) => ids,
+          loading: () => const <String>{},
+          error: (_, _) => const <String>{},
+        );
     final user = ref.watch(
       authControllerProvider.select((AuthUiState s) => s.user),
     );
     final isSignedIn = user != null;
+    final String? currentUid = user?.uid;
 
     return Container(
       key: Key(
@@ -178,27 +224,32 @@ class _CommunityThreadSectionState
                 ),
               ),
               commentsAsync.when(
-                data: (List<PinComment> list) => Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.accentCyan.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppTheme.accentCyan.withValues(alpha: 0.45),
+                data: (List<PinComment> list) {
+                  final visibleCount = list
+                      .where((PinComment c) => !blockedIds.contains(c.authorUid))
+                      .length;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
                     ),
-                  ),
-                  child: Text(
-                    '${list.length} ${list.length == 1 ? 'comment' : 'comments'}',
-                    style: const TextStyle(
-                      color: AppTheme.accentCyan,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentCyan.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppTheme.accentCyan.withValues(alpha: 0.45),
+                      ),
                     ),
-                  ),
-                ),
+                    child: Text(
+                      '$visibleCount ${visibleCount == 1 ? 'comment' : 'comments'}',
+                      style: const TextStyle(
+                        color: AppTheme.accentCyan,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  );
+                },
                 loading: () => const SizedBox(
                   width: 14,
                   height: 14,
@@ -230,12 +281,18 @@ class _CommunityThreadSectionState
                 ),
               ),
             ),
-            data: (List<PinComment> comments) {
+            data: (List<PinComment> rawComments) {
+              final List<PinComment> comments = rawComments
+                  .where((PinComment c) => !blockedIds.contains(c.authorUid))
+                  .toList(growable: false);
               if (comments.isEmpty) {
+                final bool allHiddenByBlock = rawComments.isNotEmpty;
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Text(
-                    widget.emptyHint,
+                    allHiddenByBlock
+                        ? 'Comments from blocked users are hidden.'
+                        : widget.emptyHint,
                     style: const TextStyle(
                       color: AppTheme.textSecondary,
                       fontSize: 12.5,
@@ -279,11 +336,16 @@ class _CommunityThreadSectionState
                   for (final comment in visible) ...<Widget>[
                     _CommentTile(
                       comment: comment,
+                      canBlockAuthor: comment.authorUid.trim().isNotEmpty &&
+                          comment.authorUid != currentUid,
                       livePinId: _isLivePinThread ? widget.livePinId : null,
                       targetType: _isLivePinThread ? null : widget.targetType,
                       targetId: _isLivePinThread ? null : widget.targetId,
                       onUpvote: () => unawaited(_handleVote(comment.id, 1)),
                       onDownvote: () => unawaited(_handleVote(comment.id, -1)),
+                      onReport: () => unawaited(_handleReportComment(comment)),
+                      onBlockAuthor: () =>
+                          unawaited(_handleBlockAuthor(comment)),
                     ),
                     const SizedBox(height: 8),
                   ],
@@ -398,19 +460,25 @@ class _CommunityThreadSectionState
 class _CommentTile extends ConsumerWidget {
   const _CommentTile({
     required this.comment,
+    required this.canBlockAuthor,
     required this.onUpvote,
     required this.onDownvote,
+    required this.onReport,
+    required this.onBlockAuthor,
     this.livePinId,
     this.targetType,
     this.targetId,
   });
 
   final PinComment comment;
+  final bool canBlockAuthor;
   final String? livePinId;
   final LivePinTargetType? targetType;
   final String? targetId;
   final VoidCallback onUpvote;
   final VoidCallback onDownvote;
+  final VoidCallback onReport;
+  final VoidCallback onBlockAuthor;
 
   static String _relativeTime(DateTime createdAt) {
     final diff = DateTime.now().toUtc().difference(createdAt.toUtc());
@@ -482,6 +550,73 @@ class _CommentTile extends ConsumerWidget {
                   color: AppTheme.textSecondary,
                   fontSize: 10.5,
                 ),
+              ),
+              const SizedBox(width: 2),
+              PopupMenuButton<String>(
+                key: ValueKey<String>('comment-menu-${comment.id}'),
+                tooltip: 'Moderation options',
+                padding: EdgeInsets.zero,
+                iconSize: 17,
+                iconColor: AppTheme.textSecondary,
+                color: AppTheme.surfaceElevated,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                onSelected: (String action) {
+                  if (action == 'report') {
+                    onReport();
+                  } else if (action == 'block') {
+                    onBlockAuthor();
+                  }
+                },
+                itemBuilder: (BuildContext menuContext) =>
+                    <PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    key: ValueKey<String>('report-comment-${comment.id}'),
+                    value: 'report',
+                    child: const Row(
+                      children: <Widget>[
+                        Icon(
+                          Icons.flag_outlined,
+                          size: 16,
+                          color: AppTheme.accentAmber,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'Report comment',
+                          style: TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (canBlockAuthor)
+                    PopupMenuItem<String>(
+                      key: ValueKey<String>('block-comment-author-${comment.id}'),
+                      value: 'block',
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.block_rounded,
+                            size: 16,
+                            color: AppTheme.accentCrimson,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Block ${comment.authorName}',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppTheme.accentCrimson,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ],
           ),

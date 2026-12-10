@@ -14,6 +14,151 @@
   <meta name="twitter:title" content="Crime Maps — Live Civic Safety, Navigation &amp; Indie Stream/Podcast">
   <meta name="twitter:image" content="https://crimemaps-515702.web.app/og-card.png">
   <link rel="stylesheet" href="/styles.css">
+  <style>
+    .btn.trailer {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.28);
+    }
+
+    .btn.amber-cta {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+      color: #120c02;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.28);
+    }
+
+    .city-funnel {
+      background:
+        radial-gradient(circle at 92% 14%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+        linear-gradient(165deg, var(--surface) 0%, #152238 100%);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      border-radius: 16px;
+      padding: 26px 24px;
+      margin-bottom: 24px;
+    }
+
+    .city-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .city-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .city-select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1422;
+      color: var(--text);
+      font-size: 0.96rem;
+      font-weight: 600;
+    }
+
+    .city-select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .city-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .city-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: #c7d4e8;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .city-chip:hover,
+    .city-chip.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text);
+    }
+
+    .city-result {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: 12px;
+      background: rgba(11, 15, 23, 0.78);
+      border: 1px solid var(--border);
+    }
+
+    .city-result-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .city-result-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .city-zip-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.36);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .city-highlights {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .city-highlight-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: #c7d4e8;
+    }
+
+    .city-highlight-item strong {
+      display: block;
+      font-size: 0.86rem;
+      margin-bottom: 2px;
+    }
+
+    .creator-spotlight {
+      background:
+        radial-gradient(circle at 90% 20%, rgba(245, 158, 11, 0.16) 0%, transparent 48%),
+        linear-gradient(160deg, var(--surface) 0%, #1a2234 100%);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: 16px;
+      padding: 26px 24px;
+      margin: 24px 0;
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -25,6 +170,8 @@
       <nav aria-label="Primary navigation">
         <a href="/" class="active">Overview</a>
         <a href="/app/">Live Web App</a>
+        <a href="/creators">Creators</a>
+        <a href="/trailer.html">VIP Trailer</a>
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms &amp; DMCA</a>
         <a href="/removal.html">Free Record Removal</a>
@@ -44,20 +191,123 @@
       <h1>Crime Maps — Closest-City Safety Map, Turn-by-Turn Navigation &amp; Indie Stream/Podcast</h1>
       <p class="lead">
         Launch straight into your closest major U.S. city with dark car-navigation Google Maps,
-        turn-by-turn routing, multi-state official public crime &amp; booking feeds across
-        Oklahoma City and 35 U.S. metros, Coast-to-Coast Hip-Hop Memorials, public civic camera
-        transparency, and 100% creator-owned Indie Stream/Podcast audio &amp; podcast uploads.
+        turn-by-turn routing, <strong>785+ live official mugshot &amp; booking feeds across 35 U.S. cities</strong>,
+        real-time <strong>Live Pins Community</strong> threads, <strong>Glowing Creator Pins</strong>,
+        <strong>69 Coast-to-Coast Hip-Hop Memorials</strong>, public civic camera transparency, and
+        100% creator-owned Indie Stream/Podcast audio &amp; podcast uploads.
       </p>
       <div class="stats-row" aria-label="Live platform highlights">
-        <span class="stat-pill">Oklahoma City + 35 U.S. Cities</span>
+        <span class="stat-pill">785+ Live Mugshots across 35 Cities</span>
+        <span class="stat-pill">Live Pins Community &amp; Glowing Creator Pins</span>
         <span class="stat-pill">69 Coast-to-Coast Hip-Hop Memorials</span>
         <span class="stat-pill">3,280+ Live Public OSM Civic Cameras</span>
         <span class="stat-pill">100% Free Record Removal</span>
       </div>
       <div class="cta-row">
         <a class="btn" href="/app/">Open Crime Maps Web App &rarr;</a>
+        <a class="btn trailer" href="/trailer.html">&#9654; Watch 30s VIP Trailer</a>
+        <a class="btn amber-cta" href="/creators">For Indie Artists &amp; Podcasters &rarr;</a>
+        <a class="btn secondary" href="https://play.google.com/apps/testing/com.crimemaps.crime_maps" target="_blank" rel="noopener">Google Play Beta</a>
         <a class="btn secondary" href="#how-it-works">How It Works</a>
-        <a class="btn secondary" href="/removal.html">Free Record Removal &amp; Account Deletion</a>
+        <a class="btn secondary" href="/removal.html">Free Record Removal</a>
+      </div>
+    </section>
+
+    <section class="city-funnel" id="check-your-city" aria-label="Check Your City Quick Selector">
+      <span class="badge emerald">Interactive City Explorer &middot; 35 U.S. Launch Metros</span>
+      <h2 style="margin-top: 0;">Check Your City Live on Crime Maps</h2>
+      <p style="margin-bottom: 0;">
+        Pick your metro to preview live public feeds, real-time Live Pins threads, Glowing Creator
+        Pins, and Hip-Hop Memorial coverage — then launch directly into the dark car-nav Web App
+        with zero sign-up required to browse.
+      </p>
+
+      <div class="city-controls">
+        <label for="citySelector" style="position: absolute; width: 1px; height: 1px; overflow: hidden;">Choose your U.S. city</label>
+        <select id="citySelector" class="city-select">
+          <option value="oklahoma_city|Oklahoma City, OK|73102">Oklahoma City, OK (73102)</option>
+          <option value="atlanta|Atlanta, GA|30308">Atlanta, GA (30308)</option>
+          <option value="chicago|Chicago, IL|60601">Chicago, IL (60601)</option>
+          <option value="dallas|Dallas, TX|75201">Dallas, TX (75201)</option>
+          <option value="houston|Houston, TX|77027">Houston, TX (77027)</option>
+          <option value="austin|Austin, TX|78701">Austin, TX (78701)</option>
+          <option value="miami|Miami, FL|33127">Miami, FL (33127)</option>
+          <option value="detroit|Detroit, MI|48201">Detroit, MI (48201)</option>
+          <option value="memphis|Memphis, TN|38114">Memphis, TN (38114)</option>
+          <option value="nashville|Nashville, TN|37201">Nashville, TN (37201)</option>
+          <option value="los_angeles|Los Angeles, CA|90028">Los Angeles, CA (90028)</option>
+          <option value="san_francisco|San Francisco, CA|94103">San Francisco, CA (94103)</option>
+          <option value="new_york|New York, NY|10001">New York, NY (10001)</option>
+          <option value="las_vegas|Las Vegas, NV|89101">Las Vegas, NV (89101)</option>
+          <option value="charlotte|Charlotte, NC|28202">Charlotte, NC (28202)</option>
+          <option value="philadelphia|Philadelphia, PA|19107">Philadelphia, PA (19107)</option>
+          <option value="new_orleans|New Orleans, LA|70112">New Orleans, LA (70112)</option>
+          <option value="phoenix|Phoenix, AZ|85004">Phoenix, AZ (85004)</option>
+          <option value="seattle|Seattle, WA|98101">Seattle, WA (98101)</option>
+          <option value="denver|Denver, CO|80202">Denver, CO (80202)</option>
+          <option value="kansas_city|Kansas City, MO|64106">Kansas City, MO (64106)</option>
+          <option value="columbus|Columbus, OH|43215">Columbus, OH (43215)</option>
+          <option value="indianapolis|Indianapolis, IN|46204">Indianapolis, IN (46204)</option>
+          <option value="milwaukee|Milwaukee, WI|53202">Milwaukee, WI (53202)</option>
+          <option value="louisville|Louisville, KY|40202">Louisville, KY (40202)</option>
+          <option value="tulsa|Tulsa, OK|74103">Tulsa, OK (74103)</option>
+          <option value="jacksonville|Jacksonville, FL|32202">Jacksonville, FL (32202)</option>
+          <option value="orlando|Orlando, FL|32801">Orlando, FL (32801)</option>
+          <option value="tampa|Tampa, FL|33602">Tampa, FL (33602)</option>
+          <option value="birmingham|Birmingham, AL|35203">Birmingham, AL (35203)</option>
+          <option value="little_rock|Little Rock, AR|72201">Little Rock, AR (72201)</option>
+          <option value="savannah|Savannah, GA|31401">Savannah, GA (31401)</option>
+          <option value="columbia|Columbia, SC|29201">Columbia, SC (29201)</option>
+          <option value="des_moines|Des Moines, IA|50309">Des Moines, IA (50309)</option>
+          <option value="wichita|Wichita, KS|67202">Wichita, KS (67202)</option>
+        </select>
+        <a id="cityLaunchBtn" class="btn" href="/app/">Open Oklahoma City Map &rarr;</a>
+      </div>
+
+      <div class="city-chips" aria-label="Popular U.S. cities">
+        <button type="button" class="city-chip selected" data-city="oklahoma_city|Oklahoma City, OK|73102">Oklahoma City</button>
+        <button type="button" class="city-chip" data-city="atlanta|Atlanta, GA|30308">Atlanta</button>
+        <button type="button" class="city-chip" data-city="chicago|Chicago, IL|60601">Chicago</button>
+        <button type="button" class="city-chip" data-city="dallas|Dallas, TX|75201">Dallas</button>
+        <button type="button" class="city-chip" data-city="houston|Houston, TX|77027">Houston</button>
+        <button type="button" class="city-chip" data-city="miami|Miami, FL|33127">Miami</button>
+        <button type="button" class="city-chip" data-city="detroit|Detroit, MI|48201">Detroit</button>
+        <button type="button" class="city-chip" data-city="memphis|Memphis, TN|38114">Memphis</button>
+        <button type="button" class="city-chip" data-city="nashville|Nashville, TN|37201">Nashville</button>
+        <button type="button" class="city-chip" data-city="los_angeles|Los Angeles, CA|90028">Los Angeles</button>
+        <button type="button" class="city-chip" data-city="new_york|New York, NY|10001">New York</button>
+        <button type="button" class="city-chip" data-city="las_vegas|Las Vegas, NV|89101">Las Vegas</button>
+      </div>
+
+      <div class="city-result" role="status" aria-live="polite">
+        <div class="city-result-head">
+          <p id="cityResultTitle" class="city-result-title">Oklahoma City, OK — Live Map Ready</p>
+          <span id="cityZipBadge" class="city-zip-badge">Metro Anchor ZIP 73102</span>
+        </div>
+        <div class="city-highlights">
+          <div class="city-highlight-item">
+            <strong>785+ Live Mugshots across 35 Cities</strong>
+            Official public open-data booking feeds with 45-day automatic expiry &amp; 100% Free Removal.
+          </div>
+          <div class="city-highlight-item">
+            <strong>Live Pins Community</strong>
+            Real-time shared neighborhood threads, upvotes &amp; instant comment updates.
+          </div>
+          <div class="city-highlight-item">
+            <strong>Glowing Creator Pins</strong>
+            Local indie artists &amp; podcasters pulsing directly on the dark car-nav map.
+          </div>
+          <div class="city-highlight-item">
+            <strong>69 Hip-Hop Memorials</strong>
+            Coast-to-coast cultural landmarks with verified history &amp; Street View.
+          </div>
+        </div>
+        <div class="cta-row" style="margin-top: 6px;">
+          <a id="cityMapSecondaryBtn" class="btn" href="/app/">Launch Live Map &rarr;</a>
+          <a class="btn secondary" href="/app/#/live-pins">Open Live Pins Community</a>
+          <a class="btn secondary" href="/app/#/memorials">Explore 69 Hip-Hop Memorials</a>
+          <a class="btn secondary" href="/creators">Drop a Glowing Creator Pin</a>
+        </div>
       </div>
     </section>
 
@@ -213,9 +463,28 @@
           optional cover art, live upload progress, signed 100% ownership warranties, and instant
           DMCA Safe Harbor protection.
         </p>
-        <p><a href="/terms.html#dmca">View DMCA Notice Procedure &rarr;</a></p>
+        <p><a href="/creators">Open Web Creator Portal &rarr;</a> &middot; <a href="/terms.html#dmca">DMCA Policy</a></p>
       </article>
     </div>
+
+    <section class="creator-spotlight" id="for-creators" aria-label="For Indie Artists and Podcasters">
+      <span class="badge amber">For Indie Artists &amp; Podcasters</span>
+      <h2 style="margin-top: 0;">Put Your Song or Podcast Directly on Drivers' Maps Across 35 U.S. Cities</h2>
+      <p>
+        Turn hometown commuters into real fans with <strong>Glowing Bouncing Creator Pins</strong>,
+        in-car <strong>Indie Stream/Podcast</strong> rotation, real-time <strong>Live Pins</strong>
+        fan comment threads, <strong>Follow Creator</strong> profiles, and direct
+        <code>.mp3 / .wav / .m4a</code> uploads. Target any ZIP, city, or full metro with
+        <strong>24h ZIP</strong>, <strong>7-Day City</strong>, or <strong>30-Day Metro</strong>
+        Geo-Spotlight boosts &mdash; backed by our 100% Indie Ownership Warranty &amp; DMCA Safe
+        Harbor (17 U.S.C. &sect; 512(c)).
+      </p>
+      <div class="cta-row">
+        <a class="btn amber-cta" href="/creators">Explore Creator Portal &amp; Boost Tiers &rarr;</a>
+        <a class="btn secondary" href="/app/#/creator">Upload Audio Now</a>
+        <a class="btn secondary" href="/trailer.html">&#9654; Watch 30s VIP Trailer</a>
+      </div>
+    </section>
 
     <section class="card" id="data-sources" style="margin-bottom: 20px;">
       <span class="badge">Transparency &amp; Attribution</span>
@@ -339,9 +608,60 @@
     &copy; 2026 Crime Maps. Public civic data for situational awareness &amp; educational reference.
     <br>
     <a href="/app/">Live Web App</a> &middot;
+    <a href="/creators">For Creators</a> &middot;
+    <a href="/trailer.html">30s VIP Trailer</a> &middot;
     <a href="/privacy.html">Privacy Policy</a> &middot;
     <a href="/terms.html">Terms &amp; DMCA</a> &middot;
     <a href="/removal.html">Free Record Removal</a>
   </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var selector = document.getElementById('citySelector');
+      var launchBtn = document.getElementById('cityLaunchBtn');
+      var secondaryBtn = document.getElementById('cityMapSecondaryBtn');
+      var resultTitle = document.getElementById('cityResultTitle');
+      var zipBadge = document.getElementById('cityZipBadge');
+      var chips = document.querySelectorAll('.city-chip');
+      if (!selector || !launchBtn || !resultTitle || !zipBadge) return;
+
+      function applyCity(rawValue) {
+        var parts = String(rawValue || 'oklahoma_city|Oklahoma City, OK|73102').split('|');
+        var label = parts[1] || 'Oklahoma City, OK';
+        var zip = parts[2] || '73102';
+        var shortCity = label.split(',')[0] || label;
+
+        resultTitle.textContent = label + ' \u2014 Live Map Ready';
+        zipBadge.textContent = 'Metro Anchor ZIP ' + zip;
+        launchBtn.textContent = 'Open ' + shortCity + ' Map \u2192';
+        if (secondaryBtn) {
+          secondaryBtn.textContent = 'Launch ' + shortCity + ' Live Map \u2192';
+        }
+
+        for (var i = 0; i < chips.length; i++) {
+          var isMatch = chips[i].getAttribute('data-city') === rawValue;
+          if (isMatch) {
+            chips[i].classList.add('selected');
+          } else {
+            chips[i].classList.remove('selected');
+          }
+        }
+      }
+
+      selector.addEventListener('change', function () {
+        applyCity(selector.value);
+      });
+
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].addEventListener('click', function () {
+          var val = this.getAttribute('data-city');
+          if (!val) return;
+          selector.value = val;
+          applyCity(val);
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

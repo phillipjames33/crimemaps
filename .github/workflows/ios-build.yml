@@ -1,0 +1,286 @@
+name: iOS Release Build & TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: 'Build mode: unsigned_verify (no Apple certs required), signed_ipa (archive artifact), or testflight (archive + App Store Connect upload)'
+        required: true
+        default: 'unsigned_verify'
+        type: choice
+        options:
+          - unsigned_verify
+          - signed_ipa
+          - testflight
+      use_mock_data:
+        description: 'Build with USE_MOCK_DATA=true (recommended only for unsigned_verify smoke builds)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-build:
+    name: macOS iOS Build (${{ inputs.build_mode }})
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter 3.38.5
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+          channel: stable
+          cache: true
+
+      - name: Verify Xcode & CocoaPods toolchain
+        run: |
+          xcodebuild -version
+          pod --version
+          flutter --version
+
+      - name: Install Dart dependencies & run codegen
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Validate iOS plists & entitlements XML
+        run: |
+          plutil -lint ios/Runner/Info.plist
+          plutil -lint ios/Runner/Runner.entitlements
+
+      - name: Configure gitignored ios/Flutter/Secrets.xcconfig
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+          GOOGLE_REVERSED_CLIENT_ID: ${{ secrets.GOOGLE_REVERSED_CLIENT_ID }}
+          BUILD_MODE: ${{ inputs.build_mode }}
+        run: |
+          set -euo pipefail
+          MAPS_KEY="${GOOGLE_MAPS_API_KEY:-}"
+          ADMOB_ID="${ADMOB_IOS_APP_ID:-ca-app-pub-3940256099942544~1458002511}"
+          REV_CLIENT_ID="${GOOGLE_REVERSED_CLIENT_ID:-com.googleusercontent.apps.000000000000-ci-placeholder}"
+
+          if [ "$BUILD_MODE" != "unsigned_verify" ]; then
+            if [ -z "$MAPS_KEY" ] || [ -z "${GOOGLE_REVERSED_CLIENT_ID:-}" ]; then
+              echo "::error::Missing GOOGLE_MAPS_API_KEY or GOOGLE_REVERSED_CLIENT_ID secret for signed iOS build."
+              exit 1
+            fi
+          fi
+
+          cat > ios/Flutter/Secrets.xcconfig <<EOF
+          GOOGLE_MAPS_API_KEY=${MAPS_KEY}
+          ADMOB_IOS_APP_ID=${ADMOB_ID}
+          GOOGLE_REVERSED_CLIENT_ID=${REV_CLIENT_ID}
+          EOF
+          echo "Generated ios/Flutter/Secrets.xcconfig (values masked)."
+
+      - name: Configure gitignored ios/Runner/GoogleService-Info.plist
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+          BUILD_MODE: ${{ inputs.build_mode }}
+        run: |
+          set -euo pipefail
+          if [ -n "${GOOGLE_SERVICE_INFO_PLIST_BASE64:-}" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+            plutil -lint ios/Runner/GoogleService-Info.plist
+            echo "Decoded ios/Runner/GoogleService-Info.plist from GitHub Secret."
+          elif [ "$BUILD_MODE" = "unsigned_verify" ]; then
+            cat > ios/Runner/GoogleService-Info.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CLIENT_ID</key>
+            <string>000000000000-ci-placeholder.apps.googleusercontent.com</string>
+            <key>REVERSED_CLIENT_ID</key>
+            <string>com.googleusercontent.apps.000000000000-ci-placeholder</string>
+            <key>API_KEY</key>
+            <string>REPLACE_WITH_FIREBASE_API_KEY</string>
+            <key>GCM_SENDER_ID</key>
+            <string>000000000000</string>
+            <key>PLIST_VERSION</key>
+            <string>1</string>
+            <key>BUNDLE_ID</key>
+            <string>com.crimemaps.crimeMaps</string>
+            <key>PROJECT_ID</key>
+            <string>crimemaps-515702</string>
+            <key>STORAGE_BUCKET</key>
+            <string>crimemaps-515702.firebasestorage.app</string>
+            <key>IS_ADS_ENABLED</key>
+            <false/>
+            <key>IS_ANALYTICS_ENABLED</key>
+            <false/>
+            <key>IS_APPINVITE_ENABLED</key>
+            <true/>
+            <key>IS_GCM_ENABLED</key>
+            <true/>
+            <key>IS_SIGNIN_ENABLED</key>
+            <true/>
+            <key>GOOGLE_APP_ID</key>
+            <string>1:000000000000:ios:0000000000000000000000</string>
+          </dict>
+          </plist>
+          EOF
+            plutil -lint ios/Runner/GoogleService-Info.plist
+            echo "Generated non-secret placeholder GoogleService-Info.plist for unsigned_verify."
+          else
+            echo "::error::GOOGLE_SERVICE_INFO_PLIST_BASE64 secret is required for signed_ipa / testflight builds."
+            exit 1
+          fi
+
+      - name: Install CocoaPods
+        working-directory: ios
+        run: |
+          pod install --repo-update
+
+      - name: Build unsigned iOS release (CI compilation check)
+        if: inputs.build_mode == 'unsigned_verify'
+        env:
+          USE_MOCK_DATA: ${{ inputs.use_mock_data }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          GOOGLE_MAPS_MAP_ID: ${{ secrets.GOOGLE_MAPS_MAP_ID }}
+          REVENUECAT_IOS_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
+          ADMOB_IOS_BANNER_UNIT_ID: ${{ secrets.ADMOB_IOS_BANNER_UNIT_ID }}
+          ADMOB_IOS_REWARDED_UNIT_ID: ${{ secrets.ADMOB_IOS_REWARDED_UNIT_ID }}
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=USE_MOCK_DATA="${USE_MOCK_DATA}" \
+            --dart-define=GOOGLE_MAPS_API_KEY="${GOOGLE_MAPS_API_KEY:-}" \
+            --dart-define=GOOGLE_MAPS_MAP_ID="${GOOGLE_MAPS_MAP_ID:-}" \
+            --dart-define=REVENUECAT_IOS_KEY="${REVENUECAT_IOS_KEY:-}" \
+            --dart-define=ADMOB_IOS_BANNER_UNIT_ID="${ADMOB_IOS_BANNER_UNIT_ID:-}" \
+            --dart-define=ADMOB_IOS_REWARDED_UNIT_ID="${ADMOB_IOS_REWARDED_UNIT_ID:-}"
+
+      - name: Install Apple signing certificate & provisioning profile
+        if: inputs.build_mode == 'signed_ipa' || inputs.build_mode == 'testflight'
+        env:
+          APPLE_BUILD_CERTIFICATE_BASE64: ${{ secrets.APPLE_BUILD_CERTIFICATE_BASE64 }}
+          APPLE_P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_KEYCHAIN_PASSWORD: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for VAR in APPLE_BUILD_CERTIFICATE_BASE64 APPLE_P12_PASSWORD APPLE_PROVISIONING_PROFILE_BASE64 APPLE_KEYCHAIN_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!VAR:-}" ]; then
+              echo "::error::Missing required signing secret: $VAR"
+              exit 1
+            fi
+          done
+
+          CERTIFICATE_PATH="$RUNNER_TEMP/build_certificate.p12"
+          PP_PATH="$RUNNER_TEMP/build_pp.mobileprovision"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+
+          echo "$APPLE_BUILD_CERTIFICATE_BASE64" | base64 --decode > "$CERTIFICATE_PATH"
+          echo "$APPLE_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PP_PATH"
+
+          security create-keychain -p "$APPLE_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$APPLE_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERTIFICATE_PATH" -P "$APPLE_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$APPLE_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i "$PP_PATH")")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin <<< "$(security cms -D -i "$PP_PATH")")
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PP_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          cat > ios/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>signingCertificate</key>
+            <string>Apple Distribution</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.crimemaps.crimeMaps</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint ios/ExportOptions.plist
+          echo "Installed Apple Distribution certificate and provisioning profile."
+
+      - name: Build signed IPA archive
+        if: inputs.build_mode == 'signed_ipa' || inputs.build_mode == 'testflight'
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          GOOGLE_MAPS_MAP_ID: ${{ secrets.GOOGLE_MAPS_MAP_ID }}
+          REVENUECAT_IOS_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
+          ADMOB_IOS_BANNER_UNIT_ID: ${{ secrets.ADMOB_IOS_BANNER_UNIT_ID }}
+          ADMOB_IOS_REWARDED_UNIT_ID: ${{ secrets.ADMOB_IOS_REWARDED_UNIT_ID }}
+        run: |
+          flutter build ipa --release \
+            --export-options-plist=ios/ExportOptions.plist \
+            --dart-define=USE_MOCK_DATA=false \
+            --dart-define=GOOGLE_MAPS_API_KEY="${GOOGLE_MAPS_API_KEY}" \
+            --dart-define=GOOGLE_MAPS_MAP_ID="${GOOGLE_MAPS_MAP_ID:-}" \
+            --dart-define=REVENUECAT_IOS_KEY="${REVENUECAT_IOS_KEY:-}" \
+            --dart-define=ADMOB_IOS_BANNER_UNIT_ID="${ADMOB_IOS_BANNER_UNIT_ID:-}" \
+            --dart-define=ADMOB_IOS_REWARDED_UNIT_ID="${ADMOB_IOS_REWARDED_UNIT_ID:-}"
+          ls -lh build/ios/ipa/*.ipa
+
+      - name: Upload signed IPA workflow artifact
+        if: inputs.build_mode == 'signed_ipa' || inputs.build_mode == 'testflight'
+        uses: actions/upload-artifact@v4
+        with:
+          name: crime-maps-ios-ipa
+          path: build/ios/ipa/*.ipa
+          retention-days: 14
+
+      - name: Upload IPA to App Store Connect (TestFlight)
+        if: inputs.build_mode == 'testflight'
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          for VAR in ASC_API_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8_BASE64; do
+            if [ -z "${!VAR:-}" ]; then
+              echo "::error::Missing App Store Connect API secret: $VAR"
+              exit 1
+            fi
+          done
+
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          KEY_FILE="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_API_KEY_ID}.p8"
+          echo "$ASC_API_KEY_P8_BASE64" | base64 --decode > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+
+          IPA_FILE=$(ls build/ios/ipa/*.ipa | head -n 1)
+          xcrun altool --upload-app \
+            --type ios \
+            --file "$IPA_FILE" \
+            --apiKey "$ASC_API_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Clean up temporary keychain & private keys
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/build_certificate.p12" "$RUNNER_TEMP/build_pp.mobileprovision"
+          rm -rf "$HOME/.appstoreconnect/private_keys"
+          rm -f ios/ExportOptions.plist ios/Flutter/Secrets.xcconfig ios/Runner/GoogleService-Info.plist

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 
@@ -24,9 +25,14 @@ class FirestoreCommunityRepository implements CommunityRepository {
     Map<String, List<PinComment>>? initialLivePinComments,
     Map<String, List<PinComment>>? initialTargetComments,
     List<CreatorFollow>? initialFollows,
+    Map<String, String>? initialBlockedUsers,
+    String blockedUsersBoxName = defaultBlockedUsersBoxName,
+    bool enableLocalHiveStorage = true,
   })  : _firestoreOverride = firestore,
         _clock = clock ?? _defaultUtcClock,
-        _liveModeOverride = liveModeOverride {
+        _liveModeOverride = liveModeOverride,
+        _blockedUsersBoxName = blockedUsersBoxName,
+        _enableLocalHiveStorage = enableLocalHiveStorage {
     final anchor = DateTime.utc(2026, 12, 10, 14, 30);
     final seedPins = initialLivePins ?? _buildSeedLivePins(anchor);
     for (final pin in seedPins) {
@@ -49,6 +55,10 @@ class FirestoreCommunityRepository implements CommunityRepository {
     for (final follow in seedFollows) {
       _mockFollows[_followDocId(follow.followerUid, follow.artistId)] = follow;
     }
+
+    if (initialBlockedUsers != null) {
+      _localBlockedUsers.addAll(initialBlockedUsers);
+    }
   }
 
   static DateTime _defaultUtcClock() => DateTime.now().toUtc();
@@ -58,6 +68,15 @@ class FirestoreCommunityRepository implements CommunityRepository {
   static const String commentsSubcollection = 'comments';
   static const String votesSubcollection = 'votes';
   static const String creatorFollowsCollection = 'creator_follows';
+  static const String contentReportsCollection = 'content_reports';
+  static const String usersCollection = 'users';
+  static const String blockedUsersSubcollection = 'blocked_users';
+  static const String defaultBlockedUsersBoxName = 'blocked_users';
+
+  static const Set<String> validReportTargetTypes = <String>{
+    'live_pin',
+    'comment',
+  };
 
   static const int maxTitleLength = 200;
   static const int maxSubtitleLength = 300;
@@ -65,10 +84,15 @@ class FirestoreCommunityRepository implements CommunityRepository {
   static const int maxAuthorNameLength = 120;
   static const int maxCommentLength = 500;
   static const int maxPreviewUrlLength = 2000;
+  static const int maxReportTargetIdLength = 160;
+  static const int maxReportDetailsLength = 500;
+  static const int maxUidLength = 128;
 
   final FirebaseFirestore? _firestoreOverride;
   final DateTime Function() _clock;
   final bool Function()? _liveModeOverride;
+  final String _blockedUsersBoxName;
+  final bool _enableLocalHiveStorage;
   final Uuid _uuid = const Uuid();
 
   final Map<String, LivePin> _mockLivePins = <String, LivePin>{};
@@ -78,9 +102,19 @@ class FirestoreCommunityRepository implements CommunityRepository {
       <String, List<PinComment>>{};
   final Map<String, int> _mockCommentVotes = <String, int>{};
   final Map<String, CreatorFollow> _mockFollows = <String, CreatorFollow>{};
+  final List<ContentReport> _mockContentReports = <ContentReport>[];
+  final Map<String, String> _localBlockedUsers = <String, String>{};
+  final Set<String> _unblockedLocally = <String>{};
+  Future<void>? _localBlockedHydration;
 
   final StreamController<void> _mockChanges =
       StreamController<void>.broadcast();
+  final StreamController<void> _blockedChanges =
+      StreamController<void>.broadcast();
+
+  /// Read-only view of reports submitted while running in mock/offline mode.
+  List<ContentReport> get mockSubmittedReports =>
+      List<ContentReport>.unmodifiable(_mockContentReports);
 
   bool get _isLive =>
       _liveModeOverride?.call() ??
@@ -94,9 +128,18 @@ class FirestoreCommunityRepository implements CommunityRepository {
     }
   }
 
+  void _notifyBlockedListeners() {
+    if (!_blockedChanges.isClosed) {
+      _blockedChanges.add(null);
+    }
+  }
+
   void dispose() {
     if (!_mockChanges.isClosed) {
       unawaited(_mockChanges.close());
+    }
+    if (!_blockedChanges.isClosed) {
+      unawaited(_blockedChanges.close());
     }
   }
 
@@ -849,6 +892,252 @@ class FirestoreCommunityRepository implements CommunityRepository {
     );
     _notifyMockListeners();
     return true;
+  }
+
+  Future<Box<dynamic>?> _openBlockedUsersBox() async {
+    if (!_enableLocalHiveStorage) return null;
+    try {
+      return Hive.isBoxOpen(_blockedUsersBoxName)
+          ? Hive.box<dynamic>(_blockedUsersBoxName)
+          : await Hive.openBox<dynamic>(_blockedUsersBoxName);
+    } catch (_) {
+      // Hive may not be initialized in headless unit/widget tests; stay in-memory.
+      return null;
+    }
+  }
+
+  Future<void> _ensureLocalBlockedHydrated() {
+    return _localBlockedHydration ??= _hydrateLocalBlockedUsers();
+  }
+
+  Future<void> _hydrateLocalBlockedUsers() async {
+    final box = await _openBlockedUsersBox();
+    if (box == null) return;
+    var changed = false;
+    for (final dynamic rawKey in box.keys) {
+      if (rawKey is! String) continue;
+      final uid = rawKey.trim();
+      if (uid.isEmpty || _unblockedLocally.contains(uid)) continue;
+      if (!_localBlockedUsers.containsKey(uid)) {
+        final dynamic rawVal = box.get(rawKey);
+        final String label = rawVal is String ? rawVal.trim() : '';
+        _localBlockedUsers[uid] = label;
+        changed = true;
+      }
+    }
+    if (changed) {
+      _notifyBlockedListeners();
+    }
+  }
+
+  @override
+  Future<void> submitContentReport({
+    required String targetType,
+    required String targetId,
+    required ContentReportReason reason,
+    String? details,
+    String? reportedAuthorUid,
+  }) async {
+    final safeTargetType = targetType.trim().toLowerCase();
+    if (!validReportTargetTypes.contains(safeTargetType)) {
+      throw ArgumentError(
+        "targetType must be 'live_pin' or 'comment'.",
+      );
+    }
+    final trimmedTargetId = targetId.trim();
+    if (trimmedTargetId.isEmpty) {
+      throw ArgumentError('targetId cannot be empty.');
+    }
+    final safeTargetId = trimmedTargetId.length <= maxReportTargetIdLength
+        ? trimmedTargetId
+        : trimmedTargetId.substring(0, maxReportTargetIdLength);
+
+    final trimmedDetails = (details ?? '').trim();
+    final String? safeDetails = trimmedDetails.isEmpty
+        ? null
+        : _clampOptional(trimmedDetails, maxReportDetailsLength);
+
+    final trimmedAuthor = (reportedAuthorUid ?? '').trim();
+    final String? safeReportedAuthorUid = trimmedAuthor.isEmpty
+        ? null
+        : _clampOptional(trimmedAuthor, maxUidLength);
+
+    final now = _clock().toUtc();
+
+    if (_isLive) {
+      await _db.collection(contentReportsCollection).add(<String, dynamic>{
+        'targetType': safeTargetType,
+        'targetId': safeTargetId,
+        'reason': reason.wireValue,
+        'details': ?safeDetails,
+        'reportedAuthorUid': ?safeReportedAuthorUid,
+        'status': 'pending_review',
+        'createdAt': Timestamp.fromDate(now),
+      });
+      return;
+    }
+
+    _mockContentReports.add(
+      ContentReport(
+        id: 'rep-${_uuid.v4().substring(0, 8)}',
+        targetType: safeTargetType,
+        targetId: safeTargetId,
+        reason: reason,
+        details: safeDetails,
+        reportedAuthorUid: safeReportedAuthorUid,
+        createdAt: now,
+      ),
+    );
+  }
+
+  @override
+  Stream<Set<String>> watchBlockedUserIds(String? currentUid) {
+    return watchBlockedUsers(currentUid)
+        .map((Map<String, String> entries) => Set<String>.unmodifiable(entries.keys));
+  }
+
+  @override
+  Stream<Map<String, String>> watchBlockedUsers(String? currentUid) {
+    final safeCurrentUid = (currentUid ?? '').trim();
+    late final StreamController<Map<String, String>> controller;
+    StreamSubscription<void>? localSub;
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? remoteSub;
+    Map<String, String> remoteBlocked = const <String, String>{};
+
+    void emitMerged() {
+      if (controller.isClosed) return;
+      final merged = <String, String>{...remoteBlocked};
+      for (final entry in _localBlockedUsers.entries) {
+        final existingLabel = merged[entry.key] ?? '';
+        merged[entry.key] =
+            entry.value.isNotEmpty ? entry.value : existingLabel;
+      }
+      controller.add(Map<String, String>.unmodifiable(merged));
+    }
+
+    controller = StreamController<Map<String, String>>(
+      onListen: () {
+        emitMerged();
+        unawaited(_ensureLocalBlockedHydrated().then((_) => emitMerged()));
+
+        localSub = _blockedChanges.stream.listen((_) => emitMerged());
+
+        if (_isLive && safeCurrentUid.isNotEmpty) {
+          remoteSub = _db
+              .collection(usersCollection)
+              .doc(safeCurrentUid)
+              .collection(blockedUsersSubcollection)
+              .snapshots()
+              .listen(
+            (QuerySnapshot<Map<String, dynamic>> snapshot) {
+              final nextRemote = <String, String>{};
+              for (final doc in snapshot.docs) {
+                final data = doc.data();
+                final uid = ((data['blockedUid'] as String?) ?? doc.id).trim();
+                if (uid.isEmpty) continue;
+                final name = ((data['blockedName'] as String?) ?? '').trim();
+                nextRemote[uid] = name;
+              }
+              remoteBlocked = nextRemote;
+              emitMerged();
+            },
+            onError: (_) {
+              // Keep local blocked list active if Firestore is offline.
+            },
+          );
+        }
+      },
+      onCancel: () async {
+        await localSub?.cancel();
+        await remoteSub?.cancel();
+      },
+    );
+
+    return controller.stream;
+  }
+
+  @override
+  Future<void> blockUser({
+    required String blockedUid,
+    String? blockedName,
+    String? currentUid,
+  }) async {
+    final safeBlockedUid = _clampOptional(blockedUid, maxUidLength);
+    if (safeBlockedUid.isEmpty) {
+      throw ArgumentError('blockedUid cannot be empty.');
+    }
+    final safeCurrentUid = (currentUid ?? '').trim();
+    if (safeCurrentUid.isNotEmpty && safeCurrentUid == safeBlockedUid) {
+      throw ArgumentError('You cannot block yourself.');
+    }
+    final safeBlockedName = _clampOptional(
+      blockedName ?? '',
+      maxAuthorNameLength,
+    );
+
+    _unblockedLocally.remove(safeBlockedUid);
+    _localBlockedUsers[safeBlockedUid] = safeBlockedName;
+    _notifyBlockedListeners();
+
+    await _ensureLocalBlockedHydrated();
+    final box = await _openBlockedUsersBox();
+    if (box != null) {
+      try {
+        await box.put(safeBlockedUid, safeBlockedName);
+      } catch (_) {
+        // Non-fatal in headless/read-only environments.
+      }
+    }
+
+    if (_isLive && safeCurrentUid.isNotEmpty) {
+      final now = _clock().toUtc();
+      final docRef = _db
+          .collection(usersCollection)
+          .doc(safeCurrentUid)
+          .collection(blockedUsersSubcollection)
+          .doc(safeBlockedUid);
+      final existing = await docRef.get();
+      if (!existing.exists) {
+        await docRef.set(<String, dynamic>{
+          'blockedUid': safeBlockedUid,
+          if (safeBlockedName.isNotEmpty) 'blockedName': safeBlockedName,
+          'createdAt': Timestamp.fromDate(now),
+        });
+      }
+    }
+  }
+
+  @override
+  Future<void> unblockUser({
+    required String blockedUid,
+    String? currentUid,
+  }) async {
+    final safeBlockedUid = blockedUid.trim();
+    if (safeBlockedUid.isEmpty) return;
+
+    _unblockedLocally.add(safeBlockedUid);
+    _localBlockedUsers.remove(safeBlockedUid);
+    _notifyBlockedListeners();
+
+    await _ensureLocalBlockedHydrated();
+    final box = await _openBlockedUsersBox();
+    if (box != null) {
+      try {
+        await box.delete(safeBlockedUid);
+      } catch (_) {
+        // Non-fatal in headless/read-only environments.
+      }
+    }
+
+    final safeCurrentUid = (currentUid ?? '').trim();
+    if (_isLive && safeCurrentUid.isNotEmpty) {
+      await _db
+          .collection(usersCollection)
+          .doc(safeCurrentUid)
+          .collection(blockedUsersSubcollection)
+          .doc(safeBlockedUid)
+          .delete();
+    }
   }
 
   Stream<T> _watchMock<T>(T Function() compute) async* {

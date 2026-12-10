@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crime Maps for Creators — Glowing Creator Pins &amp; In-Car Indie Stream/Podcast</title>
+  <meta name="description" content="Put your song or podcast directly on drivers' maps across 35 U.S. cities with Glowing Bouncing Creator Pins, in-car Indie Stream/Podcast, Live Pins fan threads, Follow Creator, and Geo-Spotlight boosts.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Crime Maps for Creators — Put Your Song or Podcast Directly on Drivers' Maps">
+  <meta property="og:description" content="Upload 100% independent .mp3, .wav, or .m4a tracks &amp; podcasts across 35 U.S. cities. Launch Glowing Bouncing Creator Pins, real-time Live Pins fan threads, and ZIP/City/Metro Geo-Spotlights.">
+  <meta property="og:url" content="https://crimemaps-515702.web.app/creators">
+  <meta property="og:image" content="https://crimemaps-515702.web.app/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Crime Maps for Creators — Glowing Creator Pins &amp; In-Car Indie Stream/Podcast">
+  <meta name="twitter:description" content="Put your song or podcast directly on drivers' maps across 35 U.S. cities.">
+  <meta name="twitter:image" content="https://crimemaps-515702.web.app/og-card.png">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .creator-hero {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 85% 18%, rgba(245, 158, 11, 0.16) 0%, transparent 46%),
+        radial-gradient(circle at 12% 90%, rgba(56, 189, 248, 0.14) 0%, transparent 48%),
+        linear-gradient(160deg, var(--surface) 0%, #152238 100%);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 18px;
+      padding: 34px 30px;
+      margin-bottom: 28px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+    }
+
+    .hero-split {
+      display: grid;
+      grid-template-columns: 1.45fr 0.95fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    @media (max-width: 780px) {
+      .hero-split {
+        grid-template-columns: 1fr;
+      }
+      .creator-hero {
+        padding: 24px 20px;
+      }
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.78);
+      animation: creatorPulse 1.9s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes creatorPulse {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.78); }
+      70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+
+    @keyframes pinBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .pin-preview-card {
+      background: rgba(11, 15, 23, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: inset 0 0 32px rgba(56, 189, 248, 0.08), 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .map-grid-bg {
+      position: relative;
+      border-radius: 12px;
+      padding: 26px 16px 20px;
+      margin-bottom: 14px;
+      background:
+        linear-gradient(rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+        radial-gradient(circle at center, rgba(245, 158, 11, 0.16) 0%, #090e17 70%);
+      background-size: 26px 26px, 26px 26px, 100% 100%;
+      border: 1px solid var(--border);
+    }
+
+    .glowing-pin {
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f59e0b 0%, #38bdf8 100%);
+      padding: 3px;
+      box-shadow: 0 0 26px rgba(245, 158, 11, 0.55), 0 0 42px rgba(56, 189, 248, 0.3);
+      animation: pinBounce 2.2s ease-in-out infinite;
+    }
+
+    .glowing-pin-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #0d1524;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+    }
+
+    .pin-wave {
+      font-size: 1.35rem;
+      line-height: 1;
+      color: #fcd34d;
+      margin-bottom: 2px;
+    }
+
+    .pin-caption {
+      font-size: 0.85rem;
+      color: var(--text);
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+
+    .pin-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .format-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .format-chip {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+      color: #120c02;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.32);
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.16);
+      color: #a7f3d0;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-emerald:hover {
+      border-color: var(--emerald);
+    }
+
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+      margin: 20px 0 8px;
+    }
+
+    .tier-card {
+      background: linear-gradient(175deg, var(--surface) 0%, var(--surface-alt) 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .tier-card.featured {
+      border-color: rgba(245, 158, 11, 0.75);
+      box-shadow: 0 12px 34px rgba(245, 158, 11, 0.14);
+    }
+
+    .tier-price {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.1;
+      margin: 6px 0 4px;
+    }
+
+    .tier-duration {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .tier-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 18px;
+    }
+
+    .tier-list li {
+      padding-left: 20px;
+      position: relative;
+      font-size: 0.9rem;
+      color: #c7d4e8;
+      margin-bottom: 8px;
+    }
+
+    .tier-list li::before {
+      content: "\2713";
+      position: absolute;
+      left: 0;
+      color: var(--emerald);
+      font-weight: 800;
+    }
+
+    .metro-selector-box {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .metro-selector-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .creator-select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1422;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .creator-select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .metro-preview {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 0.92rem;
+      color: #d7e2f2;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <a class="brand" href="/">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Crime Maps</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/">Overview</a>
+        <a href="/creators" class="active">Creators</a>
+        <a href="/app/">Live Web App</a>
+        <a href="/trailer.html">VIP Trailer</a>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms &amp; DMCA</a>
+        <a href="/removal.html">Free Removal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="callout" role="note" aria-label="Non-Government Entity Disclaimer" style="margin-top: 0; margin-bottom: 24px;">
+      <strong>Non-Government Entity Disclaimer:</strong> Crime Maps is an independent private
+      application and is NOT affiliated with, endorsed by, or representing any government entity,
+      police department, sheriff's office, or law enforcement agency.
+    </div>
+
+    <section class="creator-hero" aria-label="Crime Maps Web Creator Portal">
+      <div class="hero-split">
+        <div>
+          <span class="live-pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Web Creator Portal &middot; 35 U.S. Cities</span>
+          </span>
+          <h1>Put Your Song or Podcast Directly on Drivers' Maps Across 35 U.S. Cities</h1>
+          <p class="lead">
+            <strong>Glowing Bouncing Creator Pins + In-Car Indie Stream/Podcast.</strong>
+            Built for independent musicians, hip-hop artists, and local podcasters who want real
+            hometown commuters hearing their drops in the car — not lost in a silent social feed.
+          </p>
+          <div class="stats-row" aria-label="Creator portal highlights">
+            <span class="stat-pill">35 U.S. Launch Metros</span>
+            <span class="stat-pill">Glowing Bouncing Map Pins</span>
+            <span class="stat-pill">Live Pins Fan Threads</span>
+            <span class="stat-pill">Follow Creator Profiles</span>
+          </div>
+          <div class="cta-row">
+            <a class="btn btn-amber" href="https://crimemaps-515702.web.app/app/#/creator">
+              Launch Live Web Creator Portal &rarr;
+            </a>
+            <a class="btn btn-emerald" href="https://play.google.com/apps/testing/com.crimemaps.crime_maps" target="_blank" rel="noopener">
+              Join Google Play Closed Beta
+            </a>
+            <a class="btn secondary" href="/trailer.html">
+              Watch 30s VIP Trailer
+            </a>
+          </div>
+        </div>
+
+        <aside class="pin-preview-card" aria-label="Glowing Bouncing Creator Pin preview">
+          <div class="map-grid-bg">
+            <div class="glowing-pin" aria-hidden="true">
+              <div class="glowing-pin-inner">
+                <span class="pin-wave">&#9835;</span>
+                <span>LIVE PIN</span>
+              </div>
+            </div>
+            <p class="pin-caption">Glowing Bouncing Creator Pin</p>
+            <p class="pin-sub">Your cover art pulses on drivers' dark car-nav map &rarr; 1 tap to stream &amp; comment</p>
+          </div>
+          <p style="font-size: 0.84rem; margin-bottom: 8px;">Direct studio-quality audio uploads supported:</p>
+          <div class="format-row" aria-label="Supported audio formats">
+            <span class="format-chip">.mp3</span>
+            <span class="format-chip">.wav</span>
+            <span class="format-chip">.m4a</span>
+            <span class="format-chip">+ Cover Art</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="card" id="geo-spotlights" style="margin-bottom: 24px;" aria-label="Geo-Spotlight Boost Tiers">
+      <span class="badge amber">Geo-Spotlight Boosts</span>
+      <h2>Target Your Exact ZIP Code, City, or Entire Metro</h2>
+      <p>
+        Upload free to Indie Stream/Podcast with a verified creator account, then amplify your drop
+        whenever you release a single, mixtape, tour date, or new podcast episode with transparent
+        Geo-Spotlight tiers:
+      </p>
+
+      <div class="tier-grid">
+        <article class="tier-card">
+          <div>
+            <span class="badge">Hyper-Local Drop</span>
+            <h3>24h ZIP Boost</h3>
+            <div class="tier-price">$4.99</div>
+            <div class="tier-duration">24 hours &middot; Target 5-digit ZIP code</div>
+            <ul class="tier-list">
+              <li>#1 priority placement in your target ZIP Indie Stream/Podcast queue</li>
+              <li>Glowing Bouncing Creator Pin anchored in your target neighborhood</li>
+              <li>Live Pins real-time fan comment thread &amp; shareable web link</li>
+              <li>Ideal for release nights, block shows &amp; local podcast drops</li>
+            </ul>
+          </div>
+          <a class="btn secondary" style="text-align: center;" href="https://crimemaps-515702.web.app/app/#/creator">
+            Boost a ZIP in Creator Portal &rarr;
+          </a>
+        </article>
+
+        <article class="tier-card featured">
+          <div>
+            <span class="badge amber">Most Popular</span>
+            <h3>7-Day City Boost</h3>
+            <div class="tier-price">$19.99</div>
+            <div class="tier-duration">7 full days &middot; City-wide spotlight</div>
+            <ul class="tier-list">
+              <li>City-wide priority rotation across all neighborhood clusters for 7 days</li>
+              <li>Persistent Glowing Bouncing Creator Pin across your selected city</li>
+              <li>Real-time Live Pins community thread + Follow Creator discovery</li>
+              <li>Built for weekly podcast runs, music videos &amp; local momentum</li>
+            </ul>
+          </div>
+          <a class="btn btn-amber" style="text-align: center;" href="https://crimemaps-515702.web.app/app/#/creator">
+            Launch 7-Day City Boost &rarr;
+          </a>
+        </article>
+
+        <article class="tier-card">
+          <div>
+            <span class="badge emerald">Maximum Reach</span>
+            <h3>30-Day Metro Boost</h3>
+            <div class="tier-price">$49.99</div>
+            <div class="tier-duration">30 full days &middot; Full metro takeover</div>
+            <ul class="tier-list">
+              <li>Maximum broadcast priority across the entire metropolitan region</li>
+              <li>30 days of Glowing Bouncing Creator Pin visibility on commuters' maps</li>
+              <li>Compounding Follow Creator growth + Live Pins fan discussions</li>
+              <li>Ideal for album rollouts, regional tours &amp; flagship podcasts</li>
+            </ul>
+          </div>
+          <a class="btn secondary" style="text-align: center;" href="https://crimemaps-515702.web.app/app/#/creator">
+            Start 30-Day Metro Boost &rarr;
+          </a>
+        </article>
+      </div>
+      <p style="font-size: 0.84rem; margin-top: 14px; margin-bottom: 0;">
+        *Uploading original audio is free for verified creators. Geo-Spotlight boost pricing matches
+        active Google Play store listings and updates live in-app.
+      </p>
+    </section>
+
+    <section class="grid" aria-label="Creator Platform Features">
+      <article class="card">
+        <span class="badge amber">Map-Native Discovery</span>
+        <h3>Glowing Bouncing Creator Pins</h3>
+        <p>
+          Your track or podcast episode doesn't sit buried in a menu. It appears right on the dark
+          car-navigation map as an animated glowing pin with your cover art so drivers in your city
+          spot you immediately.
+        </p>
+      </article>
+
+      <article class="card">
+        <span class="badge emerald">Real-Time Community</span>
+        <h3>Live Pins Fan Comment Threads</h3>
+        <p>
+          Every Creator Pin supports real-time <strong>Live Pins</strong> community comment threads,
+          upvotes, and instant shareable links (<code>/pin/&lt;id&gt;</code>) you can text or post
+          to Instagram, TikTok, and X so fans jump straight into your thread.
+        </p>
+      </article>
+
+      <article class="card">
+        <span class="badge">Audience Ownership</span>
+        <h3>Follow Creator &amp; Repeat Listeners</h3>
+        <p>
+          Drivers and commuters can tap <strong>Follow Creator</strong> right from your pin or
+          mini-player so every future track, freestyle, or podcast episode builds a loyal hometown
+          following inside Crime Maps.
+        </p>
+      </article>
+
+      <article class="card">
+        <span class="badge">Studio Audio Ready</span>
+        <h3>.mp3 / .wav / .m4a + Cover Art</h3>
+        <p>
+          Upload uncompressed <strong>.wav</strong>, high-bitrate <strong>.mp3</strong>, or
+          <strong>.m4a</strong> files with custom cover art, city/state/ZIP targeting, and 13
+          music &amp; podcast genres (Hip-Hop, Trap Soul, Alt R&amp;B, Indie Rock, True Crime,
+          Culture &amp; News, Talk &amp; Comedy, and more).
+        </p>
+      </article>
+    </section>
+
+    <section class="card" id="target-metro" style="margin-bottom: 24px;" aria-label="Target Metro Preview">
+      <span class="badge">35 U.S. Cities Live</span>
+      <h2>Preview Your Hometown Map Placement</h2>
+      <p>
+        Choose any of our 35 live U.S. launch metros to preview your target ZIP and jump straight
+        into the Web Creator Portal to publish your first track or podcast episode:
+      </p>
+      <div class="metro-selector-box">
+        <label for="creatorMetroSelect" style="position: absolute; width: 1px; height: 1px; overflow: hidden;">Select your target U.S. city</label>
+        <select id="creatorMetroSelect" class="creator-select">
+          <option value="Oklahoma City, OK|73102">Oklahoma City, OK (ZIP 73102)</option>
+          <option value="Atlanta, GA|30308">Atlanta, GA (ZIP 30308)</option>
+          <option value="Chicago, IL|60601">Chicago, IL (ZIP 60601)</option>
+          <option value="Dallas, TX|75201">Dallas, TX (ZIP 75201)</option>
+          <option value="Houston, TX|77027">Houston, TX (ZIP 77027)</option>
+          <option value="Austin, TX|78701">Austin, TX (ZIP 78701)</option>
+          <option value="Miami, FL|33127">Miami, FL (ZIP 33127)</option>
+          <option value="Detroit, MI|48201">Detroit, MI (ZIP 48201)</option>
+          <option value="Memphis, TN|38114">Memphis, TN (ZIP 38114)</option>
+          <option value="Nashville, TN|37201">Nashville, TN (ZIP 37201)</option>
+          <option value="Los Angeles, CA|90028">Los Angeles, CA (ZIP 90028)</option>
+          <option value="San Francisco, CA|94103">San Francisco, CA (ZIP 94103)</option>
+          <option value="New York, NY|10001">New York, NY (ZIP 10001)</option>
+          <option value="Las Vegas, NV|89101">Las Vegas, NV (ZIP 89101)</option>
+          <option value="Charlotte, NC|28202">Charlotte, NC (ZIP 28202)</option>
+          <option value="Philadelphia, PA|19107">Philadelphia, PA (ZIP 19107)</option>
+          <option value="New Orleans, LA|70112">New Orleans, LA (ZIP 70112)</option>
+          <option value="Phoenix, AZ|85004">Phoenix, AZ (ZIP 85004)</option>
+          <option value="Seattle, WA|98101">Seattle, WA (ZIP 98101)</option>
+          <option value="Denver, CO|80202">Denver, CO (ZIP 80202)</option>
+          <option value="Kansas City, MO|64106">Kansas City, MO (ZIP 64106)</option>
+          <option value="Columbus, OH|43215">Columbus, OH (ZIP 43215)</option>
+          <option value="Indianapolis, IN|46204">Indianapolis, IN (ZIP 46204)</option>
+          <option value="Milwaukee, WI|53202">Milwaukee, WI (ZIP 53202)</option>
+          <option value="Louisville, KY|40202">Louisville, KY (ZIP 40202)</option>
+          <option value="Tulsa, OK|74103">Tulsa, OK (ZIP 74103)</option>
+          <option value="Jacksonville, FL|32202">Jacksonville, FL (ZIP 32202)</option>
+          <option value="Orlando, FL|32801">Orlando, FL (ZIP 32801)</option>
+          <option value="Tampa, FL|33602">Tampa, FL (ZIP 33602)</option>
+          <option value="Birmingham, AL|35203">Birmingham, AL (ZIP 35203)</option>
+          <option value="Little Rock, AR|72201">Little Rock, AR (ZIP 72201)</option>
+          <option value="Savannah, GA|31401">Savannah, GA (ZIP 31401)</option>
+          <option value="Columbia, SC|29201">Columbia, SC (ZIP 29201)</option>
+          <option value="Des Moines, IA|50309">Des Moines, IA (ZIP 50309)</option>
+          <option value="Wichita, KS|67202">Wichita, KS (ZIP 67202)</option>
+        </select>
+        <a class="btn btn-amber" href="https://crimemaps-515702.web.app/app/#/creator">
+          Upload for This City &rarr;
+        </a>
+      </div>
+      <div id="creatorMetroPreview" class="metro-preview" role="status" aria-live="polite">
+        <strong>Oklahoma City, OK (ZIP 73102):</strong> Ready for Glowing Bouncing Creator Pins,
+        in-car Indie Stream/Podcast rotation, Follow Creator profiles, and real-time Live Pins fan
+        comment threads.
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 24px;" aria-label="How Creator Publishing Works">
+      <span class="badge emerald">3-Minute Onboarding</span>
+      <h2>How to Go Live on Crime Maps</h2>
+      <ol>
+        <li>
+          <strong>Open the Web Creator Portal or Android Beta App:</strong> Sign in and verify your
+          private email and phone number (kept strictly private for creator accountability and DMCA
+          compliance).
+        </li>
+        <li>
+          <strong>Upload Your Original Audio &amp; Cover Art:</strong> Select your
+          <code>.mp3</code>, <code>.wav</code>, or <code>.m4a</code> file, pick your music or
+          podcast genre, target your city &amp; ZIP code, and sign the 100% Indie Ownership Warranty.
+        </li>
+        <li>
+          <strong>Drop Your Pin &amp; Share Your Live Thread:</strong> Your release goes live in
+          Indie Stream/Podcast and on the map. Activate a <strong>24h ZIP</strong>,
+          <strong>7-Day City</strong>, or <strong>30-Day Metro</strong> Geo-Spotlight anytime and
+          share your Live Pin link straight to your fans.
+        </li>
+      </ol>
+      <div class="cta-row">
+        <a class="btn btn-amber" href="https://crimemaps-515702.web.app/app/#/creator">
+          Open Web Creator Portal Now &rarr;
+        </a>
+        <a class="btn btn-emerald" href="https://play.google.com/apps/testing/com.crimemaps.crime_maps" target="_blank" rel="noopener">
+          Get Android App (Google Play Beta)
+        </a>
+        <a class="btn secondary" href="/app/#/radio">
+          Listen to Live Indie Stream
+        </a>
+      </div>
+    </section>
+
+    <div class="callout" role="note" aria-label="100% Indie Ownership Warranty and DMCA Safe Harbor">
+      <strong>100% Indie Ownership Warranty &amp; DMCA Safe Harbor (17 U.S.C. &sect; 512(c)):</strong>
+      Crime Maps Indie Stream/Podcast is strictly 100% independent audio. Every uploader verifies
+      their identity and electronically certifies that they own or control <strong>100% of both the
+      master recording and underlying composition/publishing rights</strong>, with zero uncleared
+      samples, beats, covers, or third-party copyrighted material. Crime Maps maintains an
+      expeditious one-click and email DMCA takedown procedure at
+      <a href="mailto:phillip@crimemapsai.com" style="color: #fde68a; text-decoration: underline;">phillip@crimemapsai.com</a>
+      and enforces a strict repeat-infringer termination policy in accordance with
+      <strong>17 U.S.C. &sect; 512(c)</strong>.
+      <a href="/terms.html#dmca" style="color: #fde68a; text-decoration: underline; font-weight: 700;">
+        Read Full Terms &amp; DMCA Policy &rarr;
+      </a>
+    </div>
+
+    <div class="callout emerald" role="note" aria-label="Presumption of Innocence and Free Record Removal">
+      <strong>Civic Integrity &amp; 100% Free Record Removal:</strong> Every person referenced in
+      public arrest or booking records on Crime Maps is presumed innocent until proven guilty in a
+      court of law. Arrest records expire automatically after 45 days, and expungement or removal
+      requests are always <a href="/removal.html" style="color: #6ee7b7; text-decoration: underline; font-weight: 700;">100% free</a>
+      with zero fees and zero account requirements.
+    </div>
+  </main>
+
+  <footer>
+    &copy; 2026 Crime Maps. Independent private platform &mdash; not affiliated with any government agency.
+    <br>
+    <a href="/">Overview</a> &middot;
+    <a href="/app/">Live Web App</a> &middot;
+    <a href="/creators">Creators</a> &middot;
+    <a href="/trailer.html">VIP Trailer</a> &middot;
+    <a href="/terms.html">Terms &amp; DMCA</a> &middot;
+    <a href="/privacy.html">Privacy Policy</a> &middot;
+    <a href="/removal.html">100% Free Record Removal</a>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var select = document.getElementById('creatorMetroSelect');
+      var preview = document.getElementById('creatorMetroPreview');
+      if (!select || !preview) return;
+
+      function updateMetroPreview() {
+        var parts = String(select.value || 'Oklahoma City, OK|73102').split('|');
+        var cityLabel = parts[0] || 'Oklahoma City, OK';
+        var zip = parts[1] || '73102';
+
+        while (preview.firstChild) {
+          preview.removeChild(preview.firstChild);
+        }
+        var strong = document.createElement('strong');
+        strong.textContent = cityLabel + ' (ZIP ' + zip + '): ';
+        preview.appendChild(strong);
+        preview.appendChild(
+          document.createTextNode(
+            'Ready for Glowing Bouncing Creator Pins, in-car Indie Stream/Podcast rotation, Follow Creator profiles, and real-time Live Pins fan comment threads.'
+          )
+        );
+      }
+
+      select.addEventListener('change', updateMetroPreview);
+    })();
+  </script>
+</body>
+</html>

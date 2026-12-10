@@ -878,4 +878,285 @@ as DateTime,
 
 }
 
+
+/// @nodoc
+mixin _$ContentReport {
+
+ String get id; String get targetType; String get targetId; ContentReportReason get reason; String? get details; String? get reportedAuthorUid; DateTime get createdAt;
+/// Create a copy of ContentReport
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ContentReportCopyWith<ContentReport> get copyWith => _$ContentReportCopyWithImpl<ContentReport>(this as ContentReport, _$identity);
+
+  /// Serializes this ContentReport to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ContentReport&&(identical(other.id, id) || other.id == id)&&(identical(other.targetType, targetType) || other.targetType == targetType)&&(identical(other.targetId, targetId) || other.targetId == targetId)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.details, details) || other.details == details)&&(identical(other.reportedAuthorUid, reportedAuthorUid) || other.reportedAuthorUid == reportedAuthorUid)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,targetType,targetId,reason,details,reportedAuthorUid,createdAt);
+
+@override
+String toString() {
+  return 'ContentReport(id: $id, targetType: $targetType, targetId: $targetId, reason: $reason, details: $details, reportedAuthorUid: $reportedAuthorUid, createdAt: $createdAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ContentReportCopyWith<$Res>  {
+  factory $ContentReportCopyWith(ContentReport value, $Res Function(ContentReport) _then) = _$ContentReportCopyWithImpl;
+@useResult
+$Res call({
+ String id, String targetType, String targetId, ContentReportReason reason, String? details, String? reportedAuthorUid, DateTime createdAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$ContentReportCopyWithImpl<$Res>
+    implements $ContentReportCopyWith<$Res> {
+  _$ContentReportCopyWithImpl(this._self, this._then);
+
+  final ContentReport _self;
+  final $Res Function(ContentReport) _then;
+
+/// Create a copy of ContentReport
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? targetType = null,Object? targetId = null,Object? reason = null,Object? details = freezed,Object? reportedAuthorUid = freezed,Object? createdAt = null,}) {
+  return _then(_self.copyWith(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,targetType: null == targetType ? _self.targetType : targetType // ignore: cast_nullable_to_non_nullable
+as String,targetId: null == targetId ? _self.targetId : targetId // ignore: cast_nullable_to_non_nullable
+as String,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as ContentReportReason,details: freezed == details ? _self.details : details // ignore: cast_nullable_to_non_nullable
+as String?,reportedAuthorUid: freezed == reportedAuthorUid ? _self.reportedAuthorUid : reportedAuthorUid // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ContentReport].
+extension ContentReportPatterns on ContentReport {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ContentReport value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ContentReport() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ContentReport value)  $default,){
+final _that = this;
+switch (_that) {
+case _ContentReport():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ContentReport value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ContentReport() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String targetType,  String targetId,  ContentReportReason reason,  String? details,  String? reportedAuthorUid,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ContentReport() when $default != null:
+return $default(_that.id,_that.targetType,_that.targetId,_that.reason,_that.details,_that.reportedAuthorUid,_that.createdAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String targetType,  String targetId,  ContentReportReason reason,  String? details,  String? reportedAuthorUid,  DateTime createdAt)  $default,) {final _that = this;
+switch (_that) {
+case _ContentReport():
+return $default(_that.id,_that.targetType,_that.targetId,_that.reason,_that.details,_that.reportedAuthorUid,_that.createdAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String targetType,  String targetId,  ContentReportReason reason,  String? details,  String? reportedAuthorUid,  DateTime createdAt)?  $default,) {final _that = this;
+switch (_that) {
+case _ContentReport() when $default != null:
+return $default(_that.id,_that.targetType,_that.targetId,_that.reason,_that.details,_that.reportedAuthorUid,_that.createdAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ContentReport implements ContentReport {
+  const _ContentReport({required this.id, required this.targetType, required this.targetId, required this.reason, this.details, this.reportedAuthorUid, required this.createdAt});
+  factory _ContentReport.fromJson(Map<String, dynamic> json) => _$ContentReportFromJson(json);
+
+@override final  String id;
+@override final  String targetType;
+@override final  String targetId;
+@override final  ContentReportReason reason;
+@override final  String? details;
+@override final  String? reportedAuthorUid;
+@override final  DateTime createdAt;
+
+/// Create a copy of ContentReport
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ContentReportCopyWith<_ContentReport> get copyWith => __$ContentReportCopyWithImpl<_ContentReport>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ContentReportToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ContentReport&&(identical(other.id, id) || other.id == id)&&(identical(other.targetType, targetType) || other.targetType == targetType)&&(identical(other.targetId, targetId) || other.targetId == targetId)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.details, details) || other.details == details)&&(identical(other.reportedAuthorUid, reportedAuthorUid) || other.reportedAuthorUid == reportedAuthorUid)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,targetType,targetId,reason,details,reportedAuthorUid,createdAt);
+
+@override
+String toString() {
+  return 'ContentReport(id: $id, targetType: $targetType, targetId: $targetId, reason: $reason, details: $details, reportedAuthorUid: $reportedAuthorUid, createdAt: $createdAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ContentReportCopyWith<$Res> implements $ContentReportCopyWith<$Res> {
+  factory _$ContentReportCopyWith(_ContentReport value, $Res Function(_ContentReport) _then) = __$ContentReportCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String targetType, String targetId, ContentReportReason reason, String? details, String? reportedAuthorUid, DateTime createdAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$ContentReportCopyWithImpl<$Res>
+    implements _$ContentReportCopyWith<$Res> {
+  __$ContentReportCopyWithImpl(this._self, this._then);
+
+  final _ContentReport _self;
+  final $Res Function(_ContentReport) _then;
+
+/// Create a copy of ContentReport
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? targetType = null,Object? targetId = null,Object? reason = null,Object? details = freezed,Object? reportedAuthorUid = freezed,Object? createdAt = null,}) {
+  return _then(_ContentReport(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,targetType: null == targetType ? _self.targetType : targetType // ignore: cast_nullable_to_non_nullable
+as String,targetId: null == targetId ? _self.targetId : targetId // ignore: cast_nullable_to_non_nullable
+as String,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as ContentReportReason,details: freezed == details ? _self.details : details // ignore: cast_nullable_to_non_nullable
+as String?,reportedAuthorUid: freezed == reportedAuthorUid ? _self.reportedAuthorUid : reportedAuthorUid // ignore: cast_nullable_to_non_nullable
+as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+
+}
+
 // dart format on

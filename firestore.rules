@@ -129,9 +129,29 @@ service cloud.firestore {
     match /users/{userId} {
       allow read, write: if isSignedIn() && request.auth.uid == userId;
 
-      match /{subPath=**} {
-        allow read, write: if isSignedIn() && request.auth.uid == userId;
+      match /{subCollection}/{docId} {
+        allow read, write: if isSignedIn()
+          && request.auth.uid == userId
+          && subCollection != 'blocked_users';
       }
+    }
+
+    // ─────────────── blocked_users (Apple Guideline 1.2) ───────────────
+    // Per-user blocked authors list; private to the owning authenticated user.
+    match /users/{uid}/blocked_users/{blockedUid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && isBoundedString(request.resource.data.blockedUid, 128)
+        && request.resource.data.blockedUid == blockedUid
+        && 'createdAt' in request.resource.data
+        && (request.resource.data.createdAt is timestamp
+            || (request.resource.data.createdAt is string
+                && request.resource.data.createdAt.size() > 0))
+        && isOptionalBoundedString(request.resource.data, 'blockedName', 120)
+        && hasNoPrivateContactFields(request.resource.data);
+      allow update: if false;
+      allow delete: if isSignedIn() && request.auth.uid == uid;
     }
 
     // ─────────────── removal_requests (100% free) ───────────────
@@ -294,6 +314,38 @@ service cloud.firestore {
         && hasNoPrivateContactFields(request.resource.data);
       allow update: if false;
       allow delete: if isSignedIn() && resource.data.followerUid == request.auth.uid;
+    }
+
+    // ───────────── content_reports (Apple Guideline 1.2) ─────────────
+    // Anyone (guest or signed-in) may flag objectionable Live Pins or comments
+    // for moderation review. Client read/update/delete is strictly denied.
+    function isValidContentReportCreate(data) {
+      return hasNoPrivateContactFields(data)
+        && !('reporterEmail' in data)
+        && !('reporterPhone' in data)
+        && data.targetType in ['live_pin', 'comment']
+        && isBoundedString(data.targetId, 160)
+        && data.reason in [
+             'spam',
+             'harassment',
+             'hate_speech',
+             'personal_info',
+             'illegal_content',
+             'other'
+           ]
+        && isOptionalBoundedString(data, 'details', 500)
+        && isOptionalBoundedString(data, 'reportedAuthorUid', 128)
+        && (!('reporterUid' in data) || data.reporterUid == null
+            || (isSignedIn() && data.reporterUid == request.auth.uid))
+        && (!('status' in data) || data.status == 'pending_review')
+        && 'createdAt' in data
+        && (data.createdAt is timestamp
+            || (data.createdAt is string && data.createdAt.size() > 0));
+    }
+
+    match /content_reports/{reportId} {
+      allow create: if isValidContentReportCreate(request.resource.data);
+      allow read, update, delete: if false;
     }
 
     // ─────────────────────── Default deny ───────────────────────

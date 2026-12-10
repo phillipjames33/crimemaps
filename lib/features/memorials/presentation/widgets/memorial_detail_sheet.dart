@@ -15,8 +15,10 @@ import '../../../map/data/google_navigation_service.dart';
 import '../../../map/presentation/widgets/free_navigation_choice_sheet.dart';
 import '../../../map/presentation/widgets/free_street_view_location_card.dart';
 import '../../../map/presentation/widgets/street_view_3d_screen.dart';
+import '../../../monetization/presentation/ad_service.dart';
 import '../../../monetization/presentation/monetization_controller.dart';
 import '../../../monetization/presentation/paywall_screen.dart';
+import '../../../monetization/presentation/rewarded_3d_choice_sheet.dart';
 import '../../domain/memorial_model.dart';
 
 /// Dark modal bottom sheet displayed when tapping a Hip-Hop Memorial portrait
@@ -171,20 +173,7 @@ class MemorialDetailSheet extends ConsumerWidget {
     }
   }
 
-  void _open3dOrPaywall(BuildContext context, bool isPro) {
-    if (!isPro) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          duration: Duration(seconds: 2),
-          content: Text(
-            '3D Photorealistic Flyover is included with Crime Maps Pro.',
-          ),
-        ),
-      );
-      _openPaywall(context);
-      return;
-    }
-
+  void _push3dScreen(BuildContext context) {
     unawaited(
       Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -196,6 +185,39 @@ class MemorialDetailSheet extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  void _open3dOrPaywall(BuildContext context, bool isPro) {
+    if (isPro || AdService.isSession3dUnlocked(memorial.id)) {
+      _push3dScreen(context);
+      return;
+    }
+
+    if (AdService.canOfferRewarded3dPeek) {
+      unawaited(
+        Rewarded3dChoiceSheet.show(
+          context,
+          targetId: memorial.id,
+          locationLabel: '${memorial.artistName} • ${memorial.landmarkName}',
+          onUpgradeToPro: () => _openPaywall(context),
+          onUnlocked3d: () {
+            if (!context.mounted) return;
+            _push3dScreen(context);
+          },
+        ),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        duration: Duration(seconds: 2),
+        content: Text(
+          '3D Photorealistic Flyover is included with Crime Maps Pro.',
+        ),
+      ),
+    );
+    _openPaywall(context);
   }
 
   void _showArtistPhotoDialog(BuildContext context) {

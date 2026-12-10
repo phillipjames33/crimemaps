@@ -68,6 +68,41 @@ class AppEnv {
 
   static bool get hasAdmobBannerUnitId => admobBannerUnitId.isNotEmpty;
 
+  static const String admobAndroidRewardedUnitId = String.fromEnvironment(
+    'ADMOB_ANDROID_REWARDED_UNIT_ID',
+  );
+
+  static const String admobIosRewardedUnitId = String.fromEnvironment(
+    'ADMOB_IOS_REWARDED_UNIT_ID',
+  );
+
+  /// Optional mock-mode preview toggle (`--dart-define=ENABLE_REWARDED_PREVIEW=true`)
+  /// to preview the Rewarded 3D Peek choice sheet without live AdMob unit IDs.
+  static const bool enableRewardedPreview = bool.fromEnvironment(
+    'ENABLE_REWARDED_PREVIEW',
+  );
+
+  /// Resolves the AdMob rewarded video unit id for the current mobile platform.
+  /// Returns an empty string on Web, desktop, or when no usable id is supplied.
+  static String get admobRewardedUnitId {
+    if (kIsWeb) return '';
+    final String platformId;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        platformId = admobAndroidRewardedUnitId;
+      case TargetPlatform.iOS:
+        platformId = admobIosRewardedUnitId;
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+        return '';
+    }
+    return _isUsableId(platformId) ? platformId : '';
+  }
+
+  static bool get hasRewardedAdUnit => admobRewardedUnitId.isNotEmpty;
+
   static bool _isUsableId(String value) =>
       value.isNotEmpty && !value.startsWith('your_');
 

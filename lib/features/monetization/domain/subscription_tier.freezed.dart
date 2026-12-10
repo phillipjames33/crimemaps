@@ -858,7 +858,7 @@ as String,
 /// @nodoc
 mixin _$ProPricingOffer {
 
- String get monthlyPriceString; String get annualPriceString; String get annualMonthlyEquivalentString; bool get isLiveStorePrice;
+ String get weeklyPriceString; bool get hasWeeklyPlan; String get monthlyPriceString; String get annualPriceString; String get annualMonthlyEquivalentString; String? get annualIntroOfferLabel; bool get isLiveStorePrice;
 /// Create a copy of ProPricingOffer
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -871,16 +871,16 @@ $ProPricingOfferCopyWith<ProPricingOffer> get copyWith => _$ProPricingOfferCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProPricingOffer&&(identical(other.monthlyPriceString, monthlyPriceString) || other.monthlyPriceString == monthlyPriceString)&&(identical(other.annualPriceString, annualPriceString) || other.annualPriceString == annualPriceString)&&(identical(other.annualMonthlyEquivalentString, annualMonthlyEquivalentString) || other.annualMonthlyEquivalentString == annualMonthlyEquivalentString)&&(identical(other.isLiveStorePrice, isLiveStorePrice) || other.isLiveStorePrice == isLiveStorePrice));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProPricingOffer&&(identical(other.weeklyPriceString, weeklyPriceString) || other.weeklyPriceString == weeklyPriceString)&&(identical(other.hasWeeklyPlan, hasWeeklyPlan) || other.hasWeeklyPlan == hasWeeklyPlan)&&(identical(other.monthlyPriceString, monthlyPriceString) || other.monthlyPriceString == monthlyPriceString)&&(identical(other.annualPriceString, annualPriceString) || other.annualPriceString == annualPriceString)&&(identical(other.annualMonthlyEquivalentString, annualMonthlyEquivalentString) || other.annualMonthlyEquivalentString == annualMonthlyEquivalentString)&&(identical(other.annualIntroOfferLabel, annualIntroOfferLabel) || other.annualIntroOfferLabel == annualIntroOfferLabel)&&(identical(other.isLiveStorePrice, isLiveStorePrice) || other.isLiveStorePrice == isLiveStorePrice));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,monthlyPriceString,annualPriceString,annualMonthlyEquivalentString,isLiveStorePrice);
+int get hashCode => Object.hash(runtimeType,weeklyPriceString,hasWeeklyPlan,monthlyPriceString,annualPriceString,annualMonthlyEquivalentString,annualIntroOfferLabel,isLiveStorePrice);
 
 @override
 String toString() {
-  return 'ProPricingOffer(monthlyPriceString: $monthlyPriceString, annualPriceString: $annualPriceString, annualMonthlyEquivalentString: $annualMonthlyEquivalentString, isLiveStorePrice: $isLiveStorePrice)';
+  return 'ProPricingOffer(weeklyPriceString: $weeklyPriceString, hasWeeklyPlan: $hasWeeklyPlan, monthlyPriceString: $monthlyPriceString, annualPriceString: $annualPriceString, annualMonthlyEquivalentString: $annualMonthlyEquivalentString, annualIntroOfferLabel: $annualIntroOfferLabel, isLiveStorePrice: $isLiveStorePrice)';
 }
 
 
@@ -891,7 +891,7 @@ abstract mixin class $ProPricingOfferCopyWith<$Res>  {
   factory $ProPricingOfferCopyWith(ProPricingOffer value, $Res Function(ProPricingOffer) _then) = _$ProPricingOfferCopyWithImpl;
 @useResult
 $Res call({
- String monthlyPriceString, String annualPriceString, String annualMonthlyEquivalentString, bool isLiveStorePrice
+ String weeklyPriceString, bool hasWeeklyPlan, String monthlyPriceString, String annualPriceString, String annualMonthlyEquivalentString, String? annualIntroOfferLabel, bool isLiveStorePrice
 });
 
 
@@ -908,12 +908,15 @@ class _$ProPricingOfferCopyWithImpl<$Res>
 
 /// Create a copy of ProPricingOffer
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? monthlyPriceString = null,Object? annualPriceString = null,Object? annualMonthlyEquivalentString = null,Object? isLiveStorePrice = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? weeklyPriceString = null,Object? hasWeeklyPlan = null,Object? monthlyPriceString = null,Object? annualPriceString = null,Object? annualMonthlyEquivalentString = null,Object? annualIntroOfferLabel = freezed,Object? isLiveStorePrice = null,}) {
   return _then(_self.copyWith(
-monthlyPriceString: null == monthlyPriceString ? _self.monthlyPriceString : monthlyPriceString // ignore: cast_nullable_to_non_nullable
+weeklyPriceString: null == weeklyPriceString ? _self.weeklyPriceString : weeklyPriceString // ignore: cast_nullable_to_non_nullable
+as String,hasWeeklyPlan: null == hasWeeklyPlan ? _self.hasWeeklyPlan : hasWeeklyPlan // ignore: cast_nullable_to_non_nullable
+as bool,monthlyPriceString: null == monthlyPriceString ? _self.monthlyPriceString : monthlyPriceString // ignore: cast_nullable_to_non_nullable
 as String,annualPriceString: null == annualPriceString ? _self.annualPriceString : annualPriceString // ignore: cast_nullable_to_non_nullable
 as String,annualMonthlyEquivalentString: null == annualMonthlyEquivalentString ? _self.annualMonthlyEquivalentString : annualMonthlyEquivalentString // ignore: cast_nullable_to_non_nullable
-as String,isLiveStorePrice: null == isLiveStorePrice ? _self.isLiveStorePrice : isLiveStorePrice // ignore: cast_nullable_to_non_nullable
+as String,annualIntroOfferLabel: freezed == annualIntroOfferLabel ? _self.annualIntroOfferLabel : annualIntroOfferLabel // ignore: cast_nullable_to_non_nullable
+as String?,isLiveStorePrice: null == isLiveStorePrice ? _self.isLiveStorePrice : isLiveStorePrice // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -999,10 +1002,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String monthlyPriceString,  String annualPriceString,  String annualMonthlyEquivalentString,  bool isLiveStorePrice)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String weeklyPriceString,  bool hasWeeklyPlan,  String monthlyPriceString,  String annualPriceString,  String annualMonthlyEquivalentString,  String? annualIntroOfferLabel,  bool isLiveStorePrice)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProPricingOffer() when $default != null:
-return $default(_that.monthlyPriceString,_that.annualPriceString,_that.annualMonthlyEquivalentString,_that.isLiveStorePrice);case _:
+return $default(_that.weeklyPriceString,_that.hasWeeklyPlan,_that.monthlyPriceString,_that.annualPriceString,_that.annualMonthlyEquivalentString,_that.annualIntroOfferLabel,_that.isLiveStorePrice);case _:
   return orElse();
 
 }
@@ -1020,10 +1023,10 @@ return $default(_that.monthlyPriceString,_that.annualPriceString,_that.annualMon
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String monthlyPriceString,  String annualPriceString,  String annualMonthlyEquivalentString,  bool isLiveStorePrice)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String weeklyPriceString,  bool hasWeeklyPlan,  String monthlyPriceString,  String annualPriceString,  String annualMonthlyEquivalentString,  String? annualIntroOfferLabel,  bool isLiveStorePrice)  $default,) {final _that = this;
 switch (_that) {
 case _ProPricingOffer():
-return $default(_that.monthlyPriceString,_that.annualPriceString,_that.annualMonthlyEquivalentString,_that.isLiveStorePrice);case _:
+return $default(_that.weeklyPriceString,_that.hasWeeklyPlan,_that.monthlyPriceString,_that.annualPriceString,_that.annualMonthlyEquivalentString,_that.annualIntroOfferLabel,_that.isLiveStorePrice);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1040,10 +1043,10 @@ return $default(_that.monthlyPriceString,_that.annualPriceString,_that.annualMon
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String monthlyPriceString,  String annualPriceString,  String annualMonthlyEquivalentString,  bool isLiveStorePrice)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String weeklyPriceString,  bool hasWeeklyPlan,  String monthlyPriceString,  String annualPriceString,  String annualMonthlyEquivalentString,  String? annualIntroOfferLabel,  bool isLiveStorePrice)?  $default,) {final _that = this;
 switch (_that) {
 case _ProPricingOffer() when $default != null:
-return $default(_that.monthlyPriceString,_that.annualPriceString,_that.annualMonthlyEquivalentString,_that.isLiveStorePrice);case _:
+return $default(_that.weeklyPriceString,_that.hasWeeklyPlan,_that.monthlyPriceString,_that.annualPriceString,_that.annualMonthlyEquivalentString,_that.annualIntroOfferLabel,_that.isLiveStorePrice);case _:
   return null;
 
 }
@@ -1055,12 +1058,15 @@ return $default(_that.monthlyPriceString,_that.annualPriceString,_that.annualMon
 @JsonSerializable()
 
 class _ProPricingOffer implements ProPricingOffer {
-  const _ProPricingOffer({this.monthlyPriceString = '\$6.99', this.annualPriceString = '\$49.99', this.annualMonthlyEquivalentString = '\$4.17/mo', this.isLiveStorePrice = false});
+  const _ProPricingOffer({this.weeklyPriceString = '\$3.49', this.hasWeeklyPlan = false, this.monthlyPriceString = '\$6.99', this.annualPriceString = '\$49.99', this.annualMonthlyEquivalentString = '\$4.17/mo', this.annualIntroOfferLabel, this.isLiveStorePrice = false});
   factory _ProPricingOffer.fromJson(Map<String, dynamic> json) => _$ProPricingOfferFromJson(json);
 
+@override@JsonKey() final  String weeklyPriceString;
+@override@JsonKey() final  bool hasWeeklyPlan;
 @override@JsonKey() final  String monthlyPriceString;
 @override@JsonKey() final  String annualPriceString;
 @override@JsonKey() final  String annualMonthlyEquivalentString;
+@override final  String? annualIntroOfferLabel;
 @override@JsonKey() final  bool isLiveStorePrice;
 
 /// Create a copy of ProPricingOffer
@@ -1076,16 +1082,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProPricingOffer&&(identical(other.monthlyPriceString, monthlyPriceString) || other.monthlyPriceString == monthlyPriceString)&&(identical(other.annualPriceString, annualPriceString) || other.annualPriceString == annualPriceString)&&(identical(other.annualMonthlyEquivalentString, annualMonthlyEquivalentString) || other.annualMonthlyEquivalentString == annualMonthlyEquivalentString)&&(identical(other.isLiveStorePrice, isLiveStorePrice) || other.isLiveStorePrice == isLiveStorePrice));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProPricingOffer&&(identical(other.weeklyPriceString, weeklyPriceString) || other.weeklyPriceString == weeklyPriceString)&&(identical(other.hasWeeklyPlan, hasWeeklyPlan) || other.hasWeeklyPlan == hasWeeklyPlan)&&(identical(other.monthlyPriceString, monthlyPriceString) || other.monthlyPriceString == monthlyPriceString)&&(identical(other.annualPriceString, annualPriceString) || other.annualPriceString == annualPriceString)&&(identical(other.annualMonthlyEquivalentString, annualMonthlyEquivalentString) || other.annualMonthlyEquivalentString == annualMonthlyEquivalentString)&&(identical(other.annualIntroOfferLabel, annualIntroOfferLabel) || other.annualIntroOfferLabel == annualIntroOfferLabel)&&(identical(other.isLiveStorePrice, isLiveStorePrice) || other.isLiveStorePrice == isLiveStorePrice));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,monthlyPriceString,annualPriceString,annualMonthlyEquivalentString,isLiveStorePrice);
+int get hashCode => Object.hash(runtimeType,weeklyPriceString,hasWeeklyPlan,monthlyPriceString,annualPriceString,annualMonthlyEquivalentString,annualIntroOfferLabel,isLiveStorePrice);
 
 @override
 String toString() {
-  return 'ProPricingOffer(monthlyPriceString: $monthlyPriceString, annualPriceString: $annualPriceString, annualMonthlyEquivalentString: $annualMonthlyEquivalentString, isLiveStorePrice: $isLiveStorePrice)';
+  return 'ProPricingOffer(weeklyPriceString: $weeklyPriceString, hasWeeklyPlan: $hasWeeklyPlan, monthlyPriceString: $monthlyPriceString, annualPriceString: $annualPriceString, annualMonthlyEquivalentString: $annualMonthlyEquivalentString, annualIntroOfferLabel: $annualIntroOfferLabel, isLiveStorePrice: $isLiveStorePrice)';
 }
 
 
@@ -1096,7 +1102,7 @@ abstract mixin class _$ProPricingOfferCopyWith<$Res> implements $ProPricingOffer
   factory _$ProPricingOfferCopyWith(_ProPricingOffer value, $Res Function(_ProPricingOffer) _then) = __$ProPricingOfferCopyWithImpl;
 @override @useResult
 $Res call({
- String monthlyPriceString, String annualPriceString, String annualMonthlyEquivalentString, bool isLiveStorePrice
+ String weeklyPriceString, bool hasWeeklyPlan, String monthlyPriceString, String annualPriceString, String annualMonthlyEquivalentString, String? annualIntroOfferLabel, bool isLiveStorePrice
 });
 
 
@@ -1113,12 +1119,15 @@ class __$ProPricingOfferCopyWithImpl<$Res>
 
 /// Create a copy of ProPricingOffer
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? monthlyPriceString = null,Object? annualPriceString = null,Object? annualMonthlyEquivalentString = null,Object? isLiveStorePrice = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? weeklyPriceString = null,Object? hasWeeklyPlan = null,Object? monthlyPriceString = null,Object? annualPriceString = null,Object? annualMonthlyEquivalentString = null,Object? annualIntroOfferLabel = freezed,Object? isLiveStorePrice = null,}) {
   return _then(_ProPricingOffer(
-monthlyPriceString: null == monthlyPriceString ? _self.monthlyPriceString : monthlyPriceString // ignore: cast_nullable_to_non_nullable
+weeklyPriceString: null == weeklyPriceString ? _self.weeklyPriceString : weeklyPriceString // ignore: cast_nullable_to_non_nullable
+as String,hasWeeklyPlan: null == hasWeeklyPlan ? _self.hasWeeklyPlan : hasWeeklyPlan // ignore: cast_nullable_to_non_nullable
+as bool,monthlyPriceString: null == monthlyPriceString ? _self.monthlyPriceString : monthlyPriceString // ignore: cast_nullable_to_non_nullable
 as String,annualPriceString: null == annualPriceString ? _self.annualPriceString : annualPriceString // ignore: cast_nullable_to_non_nullable
 as String,annualMonthlyEquivalentString: null == annualMonthlyEquivalentString ? _self.annualMonthlyEquivalentString : annualMonthlyEquivalentString // ignore: cast_nullable_to_non_nullable
-as String,isLiveStorePrice: null == isLiveStorePrice ? _self.isLiveStorePrice : isLiveStorePrice // ignore: cast_nullable_to_non_nullable
+as String,annualIntroOfferLabel: freezed == annualIntroOfferLabel ? _self.annualIntroOfferLabel : annualIntroOfferLabel // ignore: cast_nullable_to_non_nullable
+as String?,isLiveStorePrice: null == isLiveStorePrice ? _self.isLiveStorePrice : isLiveStorePrice // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

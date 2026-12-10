@@ -90,3 +90,34 @@ Map<String, dynamic> _$CreatorFollowToJson(_CreatorFollow instance) =>
       'artistName': instance.artistName,
       'createdAt': instance.createdAt.toIso8601String(),
     };
+
+_ContentReport _$ContentReportFromJson(Map<String, dynamic> json) =>
+    _ContentReport(
+      id: json['id'] as String,
+      targetType: json['targetType'] as String,
+      targetId: json['targetId'] as String,
+      reason: $enumDecode(_$ContentReportReasonEnumMap, json['reason']),
+      details: json['details'] as String?,
+      reportedAuthorUid: json['reportedAuthorUid'] as String?,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+    );
+
+Map<String, dynamic> _$ContentReportToJson(_ContentReport instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'targetType': instance.targetType,
+      'targetId': instance.targetId,
+      'reason': _$ContentReportReasonEnumMap[instance.reason]!,
+      'details': instance.details,
+      'reportedAuthorUid': instance.reportedAuthorUid,
+      'createdAt': instance.createdAt.toIso8601String(),
+    };
+
+const _$ContentReportReasonEnumMap = {
+  ContentReportReason.spam: 'spam',
+  ContentReportReason.harassment: 'harassment',
+  ContentReportReason.hateSpeech: 'hate_speech',
+  ContentReportReason.personalInfo: 'personal_info',
+  ContentReportReason.illegalContent: 'illegal_content',
+  ContentReportReason.other: 'other',
+};

@@ -305,6 +305,9 @@ class RevenueCatMonetizationRepository implements MonetizationRepository {
     if (productId.contains('annual') || productId.contains('year')) {
       return SubscriptionPlan.proAnnual;
     }
+    if (productId.contains('week')) {
+      return SubscriptionPlan.proWeekly;
+    }
     if (productId.contains('month')) {
       return SubscriptionPlan.proMonthly;
     }
@@ -321,16 +324,33 @@ class RevenueCatMonetizationRepository implements MonetizationRepository {
     Offering? offering,
     SubscriptionPlan plan,
   ) {
-    if (offering == null) return null;
-    final bool isAnnual = plan == SubscriptionPlan.proAnnual;
-    final Package? direct = isAnnual ? offering.annual : offering.monthly;
+    if (offering == null || plan == SubscriptionPlan.free) return null;
+
+    final Package? direct;
+    final String rcPackageId;
+    final String skuPrefix;
+    switch (plan) {
+      case SubscriptionPlan.proAnnual:
+        direct = offering.annual;
+        rcPackageId = r'$rc_annual';
+        skuPrefix = 'pro_annual';
+      case SubscriptionPlan.proMonthly:
+        direct = offering.monthly;
+        rcPackageId = r'$rc_monthly';
+        skuPrefix = 'pro_monthly';
+      case SubscriptionPlan.proWeekly:
+        direct = offering.weekly;
+        rcPackageId = r'$rc_weekly';
+        skuPrefix = 'pro_weekly';
+      case SubscriptionPlan.free:
+        return null;
+    }
+
     if (direct != null) return direct;
 
-    final String rcPackageId = isAnnual ? r'$rc_annual' : r'$rc_monthly';
     final Package? byRcId = offering.getPackage(rcPackageId);
     if (byRcId != null) return byRcId;
 
-    final String skuPrefix = isAnnual ? 'pro_annual' : 'pro_monthly';
     for (final Package pkg in offering.availablePackages) {
       final String pkgId = pkg.identifier.toLowerCase();
       final String prodId = pkg.storeProduct.identifier.toLowerCase();
@@ -341,6 +361,36 @@ class RevenueCatMonetizationRepository implements MonetizationRepository {
       }
     }
     return null;
+  }
+
+  /// Formats a dynamic introductory offer / free-trial badge strictly from live
+  /// RevenueCat [StoreProduct.introductoryPrice] metadata. Returns `null` when
+  /// no introductory offer is configured so a trial is never falsely advertised.
+  static String? formatIntroductoryOfferLabel(IntroductoryPrice? intro) {
+    if (intro == null) return null;
+    final int units = intro.periodNumberOfUnits;
+    if (intro.price == 0) {
+      switch (intro.periodUnit) {
+        case PeriodUnit.day:
+          if (units > 0) return '$units-Day Free Trial';
+          return 'Free Trial';
+        case PeriodUnit.week:
+          if (units == 1) return '7-Day Free Trial';
+          if (units > 1) return '$units-Week Free Trial';
+          return 'Free Trial';
+        case PeriodUnit.month:
+          if (units > 0) return '$units-Month Free Trial';
+          return 'Free Trial';
+        case PeriodUnit.year:
+          if (units > 0) return '$units-Year Free Trial';
+          return 'Free Trial';
+        case PeriodUnit.unknown:
+          return 'Free Trial';
+      }
+    }
+    final String price = intro.priceString.trim();
+    if (price.isEmpty) return null;
+    return 'Intro Offer • $price';
   }
 
   static String _formatAnnualMonthlyEquivalent(StoreProduct annualProduct) {
@@ -428,15 +478,21 @@ class RevenueCatMonetizationRepository implements MonetizationRepository {
     try {
       final Offerings offerings = await _gateway.getOfferings();
       final Offering? current = offerings.current;
+      final Package? weeklyPkg =
+          _findSubscriptionPackage(current, SubscriptionPlan.proWeekly);
       final Package? monthlyPkg =
           _findSubscriptionPackage(current, SubscriptionPlan.proMonthly);
       final Package? annualPkg =
           _findSubscriptionPackage(current, SubscriptionPlan.proAnnual);
 
-      if (monthlyPkg == null && annualPkg == null) {
+      if (weeklyPkg == null && monthlyPkg == null && annualPkg == null) {
         return fallback;
       }
 
+      final String weeklyPrice =
+          weeklyPkg != null && weeklyPkg.storeProduct.priceString.trim().isNotEmpty
+              ? weeklyPkg.storeProduct.priceString.trim()
+              : fallback.weeklyPriceString;
       final String monthlyPrice =
           monthlyPkg != null && monthlyPkg.storeProduct.priceString.trim().isNotEmpty
               ? monthlyPkg.storeProduct.priceString.trim()
@@ -448,11 +504,17 @@ class RevenueCatMonetizationRepository implements MonetizationRepository {
       final String annualMonthlyEq = annualPkg != null
           ? _formatAnnualMonthlyEquivalent(annualPkg.storeProduct)
           : fallback.annualMonthlyEquivalentString;
+      final String? annualIntroOffer = formatIntroductoryOfferLabel(
+        annualPkg?.storeProduct.introductoryPrice,
+      );
 
       return ProPricingOffer(
+        weeklyPriceString: weeklyPrice,
+        hasWeeklyPlan: weeklyPkg != null,
         monthlyPriceString: monthlyPrice,
         annualPriceString: annualPrice,
         annualMonthlyEquivalentString: annualMonthlyEq,
+        annualIntroOfferLabel: annualIntroOffer,
         isLiveStorePrice: true,
       );
     } catch (_) {
@@ -466,14 +528,23 @@ class RevenueCatMonetizationRepository implements MonetizationRepository {
 
     // Strict guard: mock upgrade flow is ONLY permitted when USE_MOCK_DATA=true.
     if (_useMockData) {
-      final DateTime renewal = plan == SubscriptionPlan.proAnnual
-          ? DateTime.now().toUtc().add(const Duration(days: 365))
-          : DateTime.now().toUtc().add(const Duration(days: 30));
+      final DateTime now = DateTime.now().toUtc();
+      final DateTime? renewal;
+      switch (plan) {
+        case SubscriptionPlan.proAnnual:
+          renewal = now.add(const Duration(days: 365));
+        case SubscriptionPlan.proMonthly:
+          renewal = now.add(const Duration(days: 30));
+        case SubscriptionPlan.proWeekly:
+          renewal = now.add(const Duration(days: 7));
+        case SubscriptionPlan.free:
+          renewal = null;
+      }
 
       _currentState = _currentState.copyWith(
         isPro: plan != SubscriptionPlan.free,
         activePlan: plan,
-        renewalDate: plan != SubscriptionPlan.free ? renewal : null,
+        renewalDate: renewal,
       );
       return _currentState;
     }

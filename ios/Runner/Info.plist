@@ -46,11 +46,23 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 
-	<!-- Location: foreground only. Used to center the map and show nearby public incident data, public camera locations and local Geo-Radio stations. -->
+	<!-- Location: foreground only. Used to center the map and show nearby public incident data, public civic camera locations, and local Indie Stream/Podcast audio. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Crime Maps uses your location while the app is open to center the map on your area and show nearby publicly reported incidents, public traffic and license-plate-reader camera locations, and local independent Geo-Radio stations.</string>
+	<string>Crime Maps uses your location while the app is open to center the map on your area and show nearby publicly reported incidents, public civic traffic and license-plate-reader camera locations, and local Indie Stream/Podcast stations.</string>
 
-	<!-- Background modes: audio = Geo-Radio playback (audio_service); remote-notification = FCM safety alert pushes. -->
+	<!-- Photo Library: optional cover art picker for Indie Stream/Podcast creator uploads only. -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Crime Maps accesses your photo library only when you optionally select cover art for an Indie Stream/Podcast upload.</string>
+
+	<!-- External app handoffs: Live Pin SMS sharing and free Google/Apple Maps & Street View launch. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>sms</string>
+		<string>comgooglemaps</string>
+		<string>maps</string>
+	</array>
+
+	<!-- Background modes: audio = Indie Stream/Podcast playback (audio_service); remote-notification = FCM safety alert pushes. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
@@ -66,6 +78,17 @@
 	<false/>
 
 	<!-- Injected via Xcode xcconfig / CI environment (never hardcoded) -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
 	<key>GMSApiKey</key>
 	<string>$(GOOGLE_MAPS_API_KEY)</string>
 	<key>GADApplicationIdentifier</key>

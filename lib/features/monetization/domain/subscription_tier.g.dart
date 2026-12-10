@@ -60,6 +60,7 @@ Map<String, dynamic> _$EntitlementStateToJson(_EntitlementState instance) =>
 
 const _$SubscriptionPlanEnumMap = {
   SubscriptionPlan.free: 'free',
+  SubscriptionPlan.proWeekly: 'proWeekly',
   SubscriptionPlan.proMonthly: 'proMonthly',
   SubscriptionPlan.proAnnual: 'proAnnual',
 };
@@ -84,17 +85,23 @@ Map<String, dynamic> _$ArtistBoostPackageToJson(_ArtistBoostPackage instance) =>
 
 _ProPricingOffer _$ProPricingOfferFromJson(Map<String, dynamic> json) =>
     _ProPricingOffer(
+      weeklyPriceString: json['weeklyPriceString'] as String? ?? '\$3.49',
+      hasWeeklyPlan: json['hasWeeklyPlan'] as bool? ?? false,
       monthlyPriceString: json['monthlyPriceString'] as String? ?? '\$6.99',
       annualPriceString: json['annualPriceString'] as String? ?? '\$49.99',
       annualMonthlyEquivalentString:
           json['annualMonthlyEquivalentString'] as String? ?? '\$4.17/mo',
+      annualIntroOfferLabel: json['annualIntroOfferLabel'] as String?,
       isLiveStorePrice: json['isLiveStorePrice'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$ProPricingOfferToJson(_ProPricingOffer instance) =>
     <String, dynamic>{
+      'weeklyPriceString': instance.weeklyPriceString,
+      'hasWeeklyPlan': instance.hasWeeklyPlan,
       'monthlyPriceString': instance.monthlyPriceString,
       'annualPriceString': instance.annualPriceString,
       'annualMonthlyEquivalentString': instance.annualMonthlyEquivalentString,
+      'annualIntroOfferLabel': instance.annualIntroOfferLabel,
       'isLiveStorePrice': instance.isLiveStorePrice,
     };

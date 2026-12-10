@@ -114,6 +114,29 @@ Stream<bool> isFollowingCreator(Ref ref, String artistId) {
   return repo.watchIsFollowingCreator(followerUid: uid, artistId: artistId);
 }
 
+/// Realtime set of blocked user IDs for the current user (guest or signed-in).
+///
+/// Merges local Hive CE persistence with Firestore `users/{uid}/blocked_users`
+/// when signed in so blocked authors stay hidden across app restarts.
+@riverpod
+Stream<Set<String>> blockedUserIds(Ref ref) {
+  final uid = ref.watch(
+    authControllerProvider.select((AuthUiState s) => s.user?.uid),
+  );
+  final repo = ref.watch(communityRepositoryProvider);
+  return repo.watchBlockedUserIds(uid);
+}
+
+/// Realtime map of blocked user ID -> display name label for Manage/Unblock UI.
+@riverpod
+Stream<Map<String, String>> blockedUsersMap(Ref ref) {
+  final uid = ref.watch(
+    authControllerProvider.select((AuthUiState s) => s.user?.uid),
+  );
+  final repo = ref.watch(communityRepositoryProvider);
+  return repo.watchBlockedUsers(uid);
+}
+
 /// Write actions for Live Pins, realtime comments, up/down voting, and creator
 /// follows. Requires a signed-in [AppUser].
 @riverpod
@@ -259,5 +282,68 @@ class CommunityActions extends _$CommunityActions {
       artistId: artistId,
       artistName: artistName,
     );
+  }
+
+  /// Submits an Apple Guideline 1.2 UGC moderation report for a Live Pin or
+  /// comment. Available to both guests and signed-in users.
+  Future<void> reportContent({
+    required String targetType,
+    required String targetId,
+    required ContentReportReason reason,
+    String? details,
+    String? reportedAuthorUid,
+  }) async {
+    state = const AsyncLoading<void>();
+    try {
+      await _repository.submitContentReport(
+        targetType: targetType,
+        targetId: targetId,
+        reason: reason,
+        details: details,
+        reportedAuthorUid: reportedAuthorUid,
+      );
+      state = const AsyncData<void>(null);
+    } catch (error, stackTrace) {
+      state = AsyncError<void>(error, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// Blocks [blockedUid] immediately (local Hive CE + Firestore when signed in)
+  /// so all Live Pins and comments by that author disappear immediately.
+  Future<void> blockUser({
+    required String blockedUid,
+    String? blockedName,
+  }) async {
+    final currentUid = ref.read(authControllerProvider).user?.uid;
+    state = const AsyncLoading<void>();
+    try {
+      await _repository.blockUser(
+        blockedUid: blockedUid,
+        blockedName: blockedName,
+        currentUid: currentUid,
+      );
+      state = const AsyncData<void>(null);
+    } catch (error, stackTrace) {
+      state = AsyncError<void>(error, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// Unblocks [blockedUid] (local Hive CE + Firestore when signed in) and
+  /// immediately restores their Live Pins and comments.
+  Future<void> unblockUser({required String blockedUid}) async {
+    final currentUid = ref.read(authControllerProvider).user?.uid;
+    state = const AsyncLoading<void>();
+    try {
+      await _repository.unblockUser(
+        blockedUid: blockedUid,
+        currentUid: currentUid,
+      );
+      state = const AsyncData<void>(null);
+    } catch (error, stackTrace) {
+      state = AsyncError<void>(error, stackTrace);
+      rethrow;
+    }
   }
 }

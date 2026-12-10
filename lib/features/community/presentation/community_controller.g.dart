@@ -928,7 +928,49 @@ class _IsFollowingCreatorProviderElement
   String get artistId => (origin as IsFollowingCreatorProvider).artistId;
 }
 
-String _$communityActionsHash() => r'70a2c569e6db26a85c85341301136f47c9b5a596';
+String _$blockedUserIdsHash() => r'71a4545e22a804dc3859d8d978f9f733956a18f6';
+
+/// Realtime set of blocked user IDs for the current user (guest or signed-in).
+///
+/// Merges local Hive CE persistence with Firestore `users/{uid}/blocked_users`
+/// when signed in so blocked authors stay hidden across app restarts.
+///
+/// Copied from [blockedUserIds].
+@ProviderFor(blockedUserIds)
+final blockedUserIdsProvider = AutoDisposeStreamProvider<Set<String>>.internal(
+  blockedUserIds,
+  name: r'blockedUserIdsProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$blockedUserIdsHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef BlockedUserIdsRef = AutoDisposeStreamProviderRef<Set<String>>;
+String _$blockedUsersMapHash() => r'02825b5ef39f5c00576ee74d22cce5ceb47abaf3';
+
+/// Realtime map of blocked user ID -> display name label for Manage/Unblock UI.
+///
+/// Copied from [blockedUsersMap].
+@ProviderFor(blockedUsersMap)
+final blockedUsersMapProvider =
+    AutoDisposeStreamProvider<Map<String, String>>.internal(
+      blockedUsersMap,
+      name: r'blockedUsersMapProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$blockedUsersMapHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef BlockedUsersMapRef = AutoDisposeStreamProviderRef<Map<String, String>>;
+String _$communityActionsHash() => r'27a7ff623ba0b4901b74d7facf480127c4f65bcb';
 
 /// Write actions for Live Pins, realtime comments, up/down voting, and creator
 /// follows. Requires a signed-in [AppUser].

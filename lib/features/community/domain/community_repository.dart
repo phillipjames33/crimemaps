@@ -99,4 +99,39 @@ abstract class CommunityRepository {
     required String artistId,
     required String artistName,
   });
+
+  /// Submits an Apple Guideline 1.2 UGC moderation report to `content_reports`.
+  ///
+  /// Allowed for both guests and signed-in users. Validates [targetType]
+  /// (`'live_pin'` or `'comment'`), [targetId] (1..160 chars), [reason], and
+  /// optional [details] (<= 500 chars).
+  Future<void> submitContentReport({
+    required String targetType,
+    required String targetId,
+    required ContentReportReason reason,
+    String? details,
+    String? reportedAuthorUid,
+  });
+
+  /// Streams the active set of blocked user IDs for [currentUid], merging local
+  /// Hive CE persistence with Firestore `users/{uid}/blocked_users` when signed
+  /// in so both guests and authenticated users hide blocked authors across restarts.
+  Stream<Set<String>> watchBlockedUserIds(String? currentUid);
+
+  /// Streams blocked user IDs mapped to display labels (for Manage/Unblock UI).
+  Stream<Map<String, String>> watchBlockedUsers(String? currentUid);
+
+  /// Immediately blocks [blockedUid] locally (Hive CE) and in Firestore
+  /// `users/{currentUid}/blocked_users/{blockedUid}` when signed in.
+  Future<void> blockUser({
+    required String blockedUid,
+    String? blockedName,
+    String? currentUid,
+  });
+
+  /// Unblocks [blockedUid] locally (Hive CE) and in Firestore when signed in.
+  Future<void> unblockUser({
+    required String blockedUid,
+    String? currentUid,
+  });
 }

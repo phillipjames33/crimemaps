@@ -266,20 +266,30 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   Future<void> _handleUpgrade() async {
     if (_isPurchasing) return;
     setState(() => _isPurchasing = true);
+    final ProPricingOffer pricing =
+        ref.read(proPricingOfferProvider).valueOrNull ??
+            const ProPricingOffer();
+    final SubscriptionPlan targetPlan = _effectiveSelectedPlan(pricing);
     try {
       final EntitlementState updated = await ref
           .read(monetizationControllerProvider.notifier)
-          .upgradeToPro(_selectedPlan);
+          .upgradeToPro(targetPlan);
       if (!mounted) return;
       if (updated.isPro) {
+        final String successMessage;
+        switch (updated.activePlan) {
+          case SubscriptionPlan.proAnnual:
+            successMessage = 'Upgraded to Crime Maps Pro Annual!';
+          case SubscriptionPlan.proWeekly:
+            successMessage = 'Upgraded to Crime Maps Pro Weekly!';
+          case SubscriptionPlan.proMonthly:
+          case SubscriptionPlan.free:
+            successMessage = 'Upgraded to Crime Maps Pro Monthly!';
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppTheme.accentEmerald,
-            content: Text(
-              updated.activePlan == SubscriptionPlan.proAnnual
-                  ? 'Upgraded to Crime Maps Pro Annual!'
-                  : 'Upgraded to Crime Maps Pro Monthly!',
-            ),
+            content: Text(successMessage),
           ),
         );
       }
@@ -598,7 +608,18 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     );
   }
 
+  SubscriptionPlan _effectiveSelectedPlan(ProPricingOffer pricing) {
+    if (_selectedPlan == SubscriptionPlan.proWeekly && !pricing.hasWeeklyPlan) {
+      return SubscriptionPlan.proAnnual;
+    }
+    return _selectedPlan;
+  }
+
   Widget _buildPricingPlans(ProPricingOffer pricing) {
+    final String? introOfferLabel = pricing.annualIntroOfferLabel?.trim();
+    final bool hasIntroOffer =
+        introOfferLabel != null && introOfferLabel.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -612,14 +633,18 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         ),
         const SizedBox(height: 10),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Expanded(
               child: _buildPlanSelector(
                 key: const Key('plan_annual_card'),
                 plan: SubscriptionPlan.proAnnual,
+                effectiveSelected: _effectiveSelectedPlan(pricing),
                 title: 'Pro Annual',
                 price: '${pricing.annualPriceString} / yr',
                 badge: 'SAVE 40%',
+                secondaryBadge: hasIntroOffer ? introOfferLabel : null,
+                secondaryBadgeKey: const Key('annual_intro_offer_badge'),
                 subtitle:
                     'Equivalent to ${pricing.annualMonthlyEquivalentString}',
               ),
@@ -629,6 +654,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               child: _buildPlanSelector(
                 key: const Key('plan_monthly_card'),
                 plan: SubscriptionPlan.proMonthly,
+                effectiveSelected: _effectiveSelectedPlan(pricing),
                 title: 'Pro Monthly',
                 price: '${pricing.monthlyPriceString} / mo',
                 badge: null,
@@ -637,6 +663,18 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             ),
           ],
         ),
+        if (pricing.hasWeeklyPlan) ...<Widget>[
+          const SizedBox(height: 10),
+          _buildPlanSelector(
+            key: const Key('plan_weekly_card'),
+            plan: SubscriptionPlan.proWeekly,
+            effectiveSelected: _effectiveSelectedPlan(pricing),
+            title: 'Pro Weekly',
+            price: '${pricing.weeklyPriceString} / wk',
+            badge: 'FLEXIBLE',
+            subtitle: 'Short-term weekly access • Cancel anytime',
+          ),
+        ],
       ],
     );
   }
@@ -644,12 +682,15 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   Widget _buildPlanSelector({
     required Key key,
     required SubscriptionPlan plan,
+    required SubscriptionPlan effectiveSelected,
     required String title,
     required String price,
     required String? badge,
+    String? secondaryBadge,
+    Key? secondaryBadgeKey,
     required String subtitle,
   }) {
-    final bool isSelected = _selectedPlan == plan;
+    final bool isSelected = effectiveSelected == plan;
 
     return InkWell(
       key: key,
@@ -670,22 +711,53 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            if (badge != null)
-              Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentAmber,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  badge,
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
+            if (badge != null || secondaryBadge != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    if (badge != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentAmber,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          badge,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                    if (secondaryBadge != null)
+                      Container(
+                        key: secondaryBadgeKey,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentEmerald,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          secondaryBadge,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             Text(
@@ -720,6 +792,24 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   }
 
   Widget _buildUpgradeButton(ProPricingOffer pricing) {
+    final SubscriptionPlan effectivePlan = _effectiveSelectedPlan(pricing);
+    final String? introOfferLabel = pricing.annualIntroOfferLabel?.trim();
+    final String ctaLabel;
+    switch (effectivePlan) {
+      case SubscriptionPlan.proAnnual:
+        if (introOfferLabel != null && introOfferLabel.isNotEmpty) {
+          ctaLabel =
+              'Start $introOfferLabel • ${pricing.annualPriceString} / Year';
+        } else {
+          ctaLabel = 'Upgrade Now • ${pricing.annualPriceString} / Year';
+        }
+      case SubscriptionPlan.proWeekly:
+        ctaLabel = 'Upgrade Now • ${pricing.weeklyPriceString} / Week';
+      case SubscriptionPlan.proMonthly:
+      case SubscriptionPlan.free:
+        ctaLabel = 'Upgrade Now • ${pricing.monthlyPriceString} / Month';
+    }
+
     return SizedBox(
       width: double.infinity,
       height: 50,
@@ -740,9 +830,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 ),
               )
             : Text(
-                _selectedPlan == SubscriptionPlan.proAnnual
-                    ? 'Upgrade Now • ${pricing.annualPriceString} / Year'
-                    : 'Upgrade Now • ${pricing.monthlyPriceString} / Month',
+                ctaLabel,
                 style:
                     const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),

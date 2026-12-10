@@ -5,5 +5,10 @@
 	<!-- Push Notifications (FCM geo/city/state safety topics). Xcode switches this to "production" for App Store distribution signing. -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Sign in with Apple (Apple App Store Guideline 4.8 requirement alongside Google Sign-In). -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 </dict>
 </plist>

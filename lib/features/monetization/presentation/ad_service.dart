@@ -11,19 +11,47 @@ import '../domain/subscription_tier.dart';
 import 'monetization_controller.dart';
 import 'paywall_screen.dart';
 
-/// Helper service for initializing the Google Mobile Ads SDK safely.
+/// Helper service for initializing and invoking Google Mobile Ads safely.
 ///
 /// The SDK is only ever started on native Android/iOS builds with live data
-/// (`USE_MOCK_DATA=false`) and a configured banner unit id. On Web, desktop,
-/// mock/emulator runs and Flutter unit tests this is a no-op, so no native
-/// platform channel is ever touched.
+/// (`USE_MOCK_DATA=false`) and a configured ad unit id. On Web, desktop,
+/// mock/emulator runs and Flutter unit tests native platform channels are
+/// never touched.
+///
+/// On iOS, every [AdRequest] sets `nonPersonalizedAds: true` so the app
+/// complies cleanly with Apple App Tracking Transparency (ATT) without
+/// requiring an intrusive pre-launch tracking prompt.
 class AdService {
   const AdService._();
 
   static Future<bool>? _initFuture;
   static bool _initialized = false;
+  static final Set<String> _session3dUnlockedIds = <String>{};
+
+  /// Optional test/preview override for rewarded 3D peek availability.
+  @visibleForTesting
+  static bool? debugRewardedPreviewOverride;
+
+  /// Optional test seam for verifying rewarded ad loading/callbacks without
+  /// touching native platform channels.
+  @visibleForTesting
+  static Future<void> Function({
+    required String adUnitId,
+    required AdRequest request,
+    required VoidCallback onRewardEarned,
+    VoidCallback? onUnavailable,
+  })? debugRewardedLoaderOverride;
 
   static bool get isInitialized => _initialized;
+
+  /// Builds an AdMob [AdRequest] that enforces `nonPersonalizedAds: true` on
+  /// iOS for clean Apple ATT compliance without an upfront tracking prompt.
+  static AdRequest buildAdRequest({TargetPlatform? platformOverride}) {
+    final TargetPlatform platform = platformOverride ?? defaultTargetPlatform;
+    return AdRequest(
+      nonPersonalizedAds: platform == TargetPlatform.iOS,
+    );
+  }
 
   /// Whether live AdMob banners may be requested on this platform/build.
   static bool get isSupported {
@@ -35,6 +63,49 @@ class AdService {
     return AppEnv.hasAdmobBannerUnitId;
   }
 
+  /// Whether live AdMob rewarded video ads may be requested on this build.
+  static bool get isRewardedSupported {
+    if (kIsWeb || AppEnv.useMockData) return false;
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return false;
+    }
+    return AppEnv.hasRewardedAdUnit;
+  }
+
+  /// Whether Pro-gated 3D Flyover surfaces should present the Rewarded 3D Peek
+  /// choice sheet ("Unlock Pro" OR "Watch 1 Short Ad for a Free 3D Peek").
+  ///
+  /// Active when a live rewarded ad unit is configured or when mock preview is
+  /// explicitly enabled (`ENABLE_REWARDED_PREVIEW=true` or test override).
+  static bool get canOfferRewarded3dPeek {
+    if (debugRewardedPreviewOverride != null) {
+      return debugRewardedPreviewOverride!;
+    }
+    if (AppEnv.hasRewardedAdUnit) return true;
+    return AppEnv.useMockData && AppEnv.enableRewardedPreview;
+  }
+
+  /// Returns whether [targetId] has already been unlocked via rewarded video
+  /// during the current app session.
+  static bool isSession3dUnlocked(String targetId) =>
+      _session3dUnlockedIds.contains(targetId);
+
+  /// Records a session-scoped 3D Flyover unlock for [targetId].
+  static void markSession3dUnlocked(String targetId) {
+    if (targetId.trim().isNotEmpty) {
+      _session3dUnlockedIds.add(targetId.trim());
+    }
+  }
+
+  /// Clears test overrides and session unlocks between unit tests.
+  @visibleForTesting
+  static void resetForTest() {
+    _session3dUnlockedIds.clear();
+    debugRewardedPreviewOverride = null;
+    debugRewardedLoaderOverride = null;
+  }
+
   /// Starts the SDK exactly once. Safe to call repeatedly (and unawaited);
   /// concurrent callers share the same in-flight future. Never throws.
   static Future<bool> initialize() {
@@ -42,7 +113,7 @@ class AdService {
   }
 
   static Future<bool> _initializeOnce() async {
-    if (!isSupported) return false;
+    if (!isSupported && !isRewardedSupported) return false;
     try {
       await MobileAds.instance.initialize();
       _initialized = true;
@@ -50,6 +121,110 @@ class AdService {
       _initialized = false;
     }
     return _initialized;
+  }
+
+  /// Loads and presents a rewarded video ad to unlock a single-session 3D
+  /// Flyover peek.
+  ///
+  /// - Respects iOS ATT-safe `nonPersonalizedAds: true` via [buildAdRequest].
+  /// - Auto-skips native SDK calls in mock mode (granting the preview reward
+  ///   cleanly) and on Web or when no rewarded unit ID is configured (calling
+  ///   [onUnavailable]).
+  static Future<void> showRewarded3dUnlock({
+    required VoidCallback onRewardEarned,
+    VoidCallback? onUnavailable,
+    bool? useMockDataOverride,
+    bool? isWebOverride,
+    String? adUnitIdOverride,
+    TargetPlatform? platformOverride,
+  }) async {
+    final bool isWeb = isWebOverride ?? kIsWeb;
+    final bool useMock = useMockDataOverride ?? AppEnv.useMockData;
+    final String unitId = (adUnitIdOverride ?? AppEnv.admobRewardedUnitId).trim();
+    final AdRequest request = buildAdRequest(platformOverride: platformOverride);
+
+    if (debugRewardedLoaderOverride != null) {
+      await debugRewardedLoaderOverride!(
+        adUnitId: unitId,
+        request: request,
+        onRewardEarned: onRewardEarned,
+        onUnavailable: onUnavailable,
+      );
+      return;
+    }
+
+    // Auto-skip native SDK in mock preview so developers/testers can preview
+    // the rewarded unlock flow without touching native platform channels.
+    if (useMock && !isWeb) {
+      onRewardEarned();
+      return;
+    }
+
+    // Auto-skip on Web, unsupported desktop platforms, or empty unit ID.
+    final TargetPlatform platform = platformOverride ?? defaultTargetPlatform;
+    final bool isMobile = platform == TargetPlatform.android ||
+        platform == TargetPlatform.iOS;
+    if (isWeb || !isMobile || unitId.isEmpty) {
+      onUnavailable?.call();
+      return;
+    }
+
+    final bool ready = await initialize();
+    if (!ready) {
+      onUnavailable?.call();
+      return;
+    }
+
+    final Completer<void> completer = Completer<void>();
+    try {
+      await RewardedAd.load(
+        adUnitId: unitId,
+        request: request,
+        rewardedAdLoadCallback: RewardedAdLoadCallback(
+          onAdLoaded: (RewardedAd ad) {
+            bool rewardEarned = false;
+            ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
+              onAdDismissedFullScreenContent: (RewardedAd dismissedAd) {
+                unawaited(dismissedAd.dispose());
+                if (rewardEarned) {
+                  onRewardEarned();
+                }
+                if (!completer.isCompleted) completer.complete();
+              },
+              onAdFailedToShowFullScreenContent:
+                  (RewardedAd failedAd, AdError error) {
+                unawaited(failedAd.dispose());
+                onUnavailable?.call();
+                if (!completer.isCompleted) completer.complete();
+              },
+            );
+
+            unawaited(
+              ad
+                  .show(
+                    onUserEarnedReward:
+                        (AdWithoutView adView, RewardItem reward) {
+                      rewardEarned = true;
+                    },
+                  )
+                  .catchError((Object _) {
+                unawaited(ad.dispose());
+                onUnavailable?.call();
+                if (!completer.isCompleted) completer.complete();
+              }),
+            );
+          },
+          onAdFailedToLoad: (LoadAdError error) {
+            onUnavailable?.call();
+            if (!completer.isCompleted) completer.complete();
+          },
+        ),
+      );
+      await completer.future;
+    } catch (_) {
+      onUnavailable?.call();
+      if (!completer.isCompleted) completer.complete();
+    }
   }
 }
 
@@ -118,7 +293,7 @@ class _FreeTierAdBannerState extends ConsumerState<FreeTierAdBanner> {
       final BannerAd banner = BannerAd(
         adUnitId: AppEnv.admobBannerUnitId,
         size: AdSize.banner,
-        request: const AdRequest(),
+        request: AdService.buildAdRequest(),
         listener: BannerAdListener(
           onAdLoaded: (Ad ad) {
             if (!mounted || !identical(ad, _bannerAd)) {
