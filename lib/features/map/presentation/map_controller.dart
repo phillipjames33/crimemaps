@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/geo/geohash_util.dart';
 import '../../incidents/domain/incident_model.dart';
 import '../../incidents/domain/incident_repository.dart';
+import '../domain/decluttered_pin_feed.dart';
 import '../domain/map_viewport_state.dart';
 
 part 'map_controller.g.dart';
@@ -404,6 +405,7 @@ class MapController extends _$MapController {
       scope: scope,
       zoom: targetZoom,
       tilt: targetTilt,
+      exactLocationFocus: null,
     );
   }
 
@@ -419,6 +421,7 @@ class MapController extends _$MapController {
       zoom: _zoomForScope(state.scope),
       tilt: _tiltForScope(state.scope, carFollowMode: state.carFollowMode),
       searchQuery: '',
+      exactLocationFocus: null,
     );
   }
 
@@ -444,7 +447,33 @@ class MapController extends _$MapController {
       zoom: zoom,
       tilt: 35.0,
       searchQuery: '',
+      exactLocationFocus: null,
     );
+  }
+
+  /// Transitions the map into Exact Location Focus mode for [focus],
+  /// zooming to street level (`16.2`, `40°` tilt) at the item's exact
+  /// coordinates (`focus.lat`, `focus.lng`).
+  void focusExactLocation(
+    ExactLocationFocus focus, {
+    bool disableCarFollow = true,
+  }) {
+    _hasUserSelectedLocation = true;
+    state = state.copyWith(
+      exactLocationFocus: focus,
+      carFollowMode: disableCarFollow ? false : state.carFollowMode,
+      centerLat: focus.lat,
+      centerLng: focus.lng,
+      zoom: 16.2,
+      tilt: 40.0,
+    );
+  }
+
+  /// Exits Exact Location Focus mode and restores the decluttered Hero Pins
+  /// without moving the current camera viewport.
+  void clearExactLocationFocus() {
+    if (state.exactLocationFocus == null) return;
+    state = state.copyWith(exactLocationFocus: null);
   }
 
   bool selectCityBySlug(String citySlug) {
@@ -543,11 +572,23 @@ class MapController extends _$MapController {
   }
 
   void toggleIncidentsLayer() {
-    state = state.copyWith(showIncidentsLayer: !state.showIncidentsLayer);
+    final nextShow = !state.showIncidentsLayer;
+    final clearFocus =
+        !nextShow && state.exactLocationFocus?.category == HeroPinCategory.liveCrime;
+    state = state.copyWith(
+      showIncidentsLayer: nextShow,
+      exactLocationFocus: clearFocus ? null : state.exactLocationFocus,
+    );
   }
 
   void toggleMemorialsLayer() {
-    state = state.copyWith(showMemorialsLayer: !state.showMemorialsLayer);
+    final nextShow = !state.showMemorialsLayer;
+    final clearFocus = !nextShow &&
+        state.exactLocationFocus?.category == HeroPinCategory.hipHopMemorial;
+    state = state.copyWith(
+      showMemorialsLayer: nextShow,
+      exactLocationFocus: clearFocus ? null : state.exactLocationFocus,
+    );
   }
 
   void toggleMugshotsOnly() {
@@ -572,11 +613,23 @@ class MapController extends _$MapController {
   }
 
   void toggleCreatorPinsLayer() {
-    state = state.copyWith(showCreatorPinsLayer: !state.showCreatorPinsLayer);
+    final nextShow = !state.showCreatorPinsLayer;
+    final clearFocus = !nextShow &&
+        state.exactLocationFocus?.category == HeroPinCategory.indieStream;
+    state = state.copyWith(
+      showCreatorPinsLayer: nextShow,
+      exactLocationFocus: clearFocus ? null : state.exactLocationFocus,
+    );
   }
 
   void toggleLivePinsLayer() {
-    state = state.copyWith(showLivePinsLayer: !state.showLivePinsLayer);
+    final nextShow = !state.showLivePinsLayer;
+    final clearFocus =
+        !nextShow && state.exactLocationFocus?.category == HeroPinCategory.livePins;
+    state = state.copyWith(
+      showLivePinsLayer: nextShow,
+      exactLocationFocus: clearFocus ? null : state.exactLocationFocus,
+    );
   }
 
   void toggleCamerasAlwaysOn() {
@@ -637,6 +690,14 @@ class MapController extends _$MapController {
     required bool showLivePins,
     required bool showTerritories,
   }) {
+    final activeCategory = state.exactLocationFocus?.category;
+    final clearFocus = switch (activeCategory) {
+      HeroPinCategory.liveCrime => !showIncidents,
+      HeroPinCategory.hipHopMemorial => !showMemorials,
+      HeroPinCategory.indieStream => !showCreatorPins,
+      HeroPinCategory.livePins => !showLivePins,
+      null => false,
+    };
     state = state.copyWith(
       showIncidentsLayer: showIncidents,
       showCamerasLayer: showCameras,
@@ -644,6 +705,7 @@ class MapController extends _$MapController {
       showCreatorPinsLayer: showCreatorPins,
       showLivePinsLayer: showLivePins,
       showTerritoriesLayer: showTerritories,
+      exactLocationFocus: clearFocus ? null : state.exactLocationFocus,
     );
   }
 

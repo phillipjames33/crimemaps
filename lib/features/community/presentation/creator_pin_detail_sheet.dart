@@ -31,11 +31,15 @@ class CreatorPinDetailSheet extends ConsumerWidget {
     required this.track,
     required this.lat,
     required this.lng,
+    this.scrollController,
+    this.embeddedInFeed = false,
   });
 
   final IndieTrack track;
   final double lat;
   final double lng;
+  final ScrollController? scrollController;
+  final bool embeddedInFeed;
 
   static Future<void> show(
     BuildContext context, {
@@ -62,13 +66,11 @@ class CreatorPinDetailSheet extends ConsumerWidget {
                   top: BorderSide(color: AppTheme.borderSubtle),
                 ),
               ),
-              child: SingleChildScrollView(
-                controller: scrollController,
-                child: CreatorPinDetailSheet(
-                  track: track,
-                  lat: lat,
-                  lng: lng,
-                ),
+              child: CreatorPinDetailSheet(
+                track: track,
+                lat: lat,
+                lng: lng,
+                scrollController: scrollController,
               ),
             );
           },
@@ -151,30 +153,31 @@ class CreatorPinDetailSheet extends ConsumerWidget {
       ),
     );
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.surfaceDark,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    final scrollView = SingleChildScrollView(
+      controller: scrollController,
+      padding: EdgeInsets.fromLTRB(
+        18,
+        embeddedInFeed ? 14 : 12,
+        18,
+        embeddedInFeed ? 84 : 24,
       ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Center(
-                child: Container(
-                  width: 42,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.borderSubtle,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (!embeddedInFeed) ...<Widget>[
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.borderSubtle,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(height: 14),
+            ),
+            const SizedBox(height: 14),
+          ],
 
               // Glowing creator header card
               Container(
@@ -411,8 +414,15 @@ class CreatorPinDetailSheet extends ConsumerWidget {
               ),
             ],
           ),
-        ),
+        );
+
+    if (embeddedInFeed) return scrollView;
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppTheme.surfaceDark,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
+      child: SafeArea(top: false, child: scrollView),
     );
   }
 }

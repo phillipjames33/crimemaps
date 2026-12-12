@@ -35,12 +35,14 @@ class MemorialDetailSheet extends ConsumerWidget {
     this.onUpgradeToPro,
     this.onNavigate,
     this.scrollController,
+    this.embeddedInFeed = false,
   });
 
   final HipHopMemorial memorial;
   final VoidCallback? onUpgradeToPro;
   final void Function(HipHopMemorial memorial)? onNavigate;
   final ScrollController? scrollController;
+  final bool embeddedInFeed;
 
   static Future<void> show(
     BuildContext context, {
@@ -335,14 +337,18 @@ class MemorialDetailSheet extends ConsumerWidget {
       height: 320,
     );
 
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        controller: scrollController,
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
+    final scrollView = SingleChildScrollView(
+      controller: scrollController,
+      padding: EdgeInsets.fromLTRB(
+        16,
+        embeddedInFeed ? 14 : 10,
+        16,
+        embeddedInFeed ? 84 : 24,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (!embeddedInFeed) ...<Widget>[
             Center(
               child: Container(
                 width: 42,
@@ -354,6 +360,7 @@ class MemorialDetailSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
+          ],
 
             // Street View landmark header + tappable artist portrait
             ClipRRect(
@@ -842,8 +849,10 @@ class MemorialDetailSheet extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
+
+    if (embeddedInFeed) return scrollView;
+    return SafeArea(top: false, child: scrollView);
   }
 }
 

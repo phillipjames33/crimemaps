@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../incidents/domain/incident_model.dart';
 import '../../incidents/domain/incident_repository.dart';
+import 'decluttered_pin_feed.dart';
 
 part 'map_viewport_state.freezed.dart';
 part 'map_viewport_state.g.dart';
@@ -35,6 +36,8 @@ abstract class MapViewportState with _$MapViewportState {
     @Default(false) bool highSeverityOnly,
     @Default(false) bool showMugshotsOnly,
     @Default(false) bool showSavedOnly,
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    ExactLocationFocus? exactLocationFocus,
   }) = _MapViewportState;
 
   factory MapViewportState.fromJson(Map<String, dynamic> json) =>

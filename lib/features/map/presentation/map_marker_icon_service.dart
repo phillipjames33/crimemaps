@@ -9,6 +9,14 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/config/app_env.dart';
+import '../domain/decluttered_pin_feed.dart';
+
+enum _StackPillStyle {
+  liveCrime,
+  hipHopMemorial,
+  indieStream,
+  livePins,
+}
 
 /// Signature for injectable HTTP image byte fetching (useful in unit tests).
 typedef MarkerImageByteFetcher = Future<Uint8List?> Function(String url);
@@ -53,6 +61,15 @@ class MapMarkerIconService {
   static const double _badgeLogicalHeight = 44.0;
   static const double _cameraLogicalSize = 34.0;
   static const double _clusterLogicalSize = 44.0;
+
+  /// Additional logical height added above a pin when rendering a multi-item
+  /// Hero Pin stack band (`stackCount >= 2`).
+  static const double stackBandHeight = 16.0;
+
+  static String? _resolveStackBadgeLabel(int? stackCount) {
+    if (stackCount == null || stackCount < 2) return null;
+    return formatStackCount(stackCount);
+  }
 
   final AssetBundle? _bundle;
   final http.Client? _httpClient;
@@ -122,18 +139,28 @@ class MapMarkerIconService {
     _livePinCache.clear();
   }
 
-  String _mugshotCacheKey(String normalizedUrl, Color ringColor) =>
-      '$normalizedUrl|${ringColor.toARGB32()}';
+  String _mugshotCacheKey(
+    String normalizedUrl,
+    Color ringColor, [
+    String? stackLabel,
+  ]) =>
+      stackLabel == null
+          ? '$normalizedUrl|${ringColor.toARGB32()}'
+          : '$normalizedUrl|${ringColor.toARGB32()}|s$stackLabel';
 
   /// Returns true when a real decoded mugshot photo pin for [photoUrl] and
-  /// [ringColor] is cached in memory.
+  /// [ringColor] (and optional [stackCount] band) is cached in memory.
   bool hasCachedMugshotPhoto({
     required String photoUrl,
     required Color ringColor,
+    int? stackCount,
   }) {
     final normalized = photoUrl.trim();
     if (normalized.isEmpty) return false;
-    return _mugshotCache.containsKey(_mugshotCacheKey(normalized, ringColor));
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    return _mugshotCache.containsKey(
+      _mugshotCacheKey(normalized, ringColor, stackLabel),
+    );
   }
 
   /// Returns true when [photoUrl] is eligible for a fresh fetch/retry (either
@@ -199,33 +226,39 @@ class MapMarkerIconService {
     required String? assetPath,
     required Color ringColor,
     required String artistInitials,
+    int? stackCount,
   }) {
-    final cached = _memorialCache[memorialId];
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final cacheKey =
+        stackLabel == null ? memorialId : '$memorialId|s$stackLabel';
+    final cached = _memorialCache[cacheKey];
     if (cached != null) {
       return Future<BitmapDescriptor>.value(cached);
     }
-    final inFlight = _memorialInFlight[memorialId];
+    final inFlight = _memorialInFlight[cacheKey];
     if (inFlight != null) {
       return inFlight;
     }
 
     final future = _createMemorialPin(
-      memorialId: memorialId,
+      cacheKey: cacheKey,
       assetPath: assetPath,
       ringColor: ringColor,
       artistInitials: artistInitials,
+      stackLabel: stackLabel,
     ).whenComplete(() {
-      _memorialInFlight.remove(memorialId);
+      _memorialInFlight.remove(cacheKey);
     });
-    _memorialInFlight[memorialId] = future;
+    _memorialInFlight[cacheKey] = future;
     return future;
   }
 
   Future<BitmapDescriptor> _createMemorialPin({
-    required String memorialId,
+    required String cacheKey,
     required String? assetPath,
     required Color ringColor,
     required String artistInitials,
+    required String? stackLabel,
   }) async {
     ui.Image? portrait;
     if (assetPath != null && assetPath.trim().isNotEmpty) {
@@ -235,23 +268,27 @@ class MapMarkerIconService {
       }
     }
 
+    final totalHeight =
+        _memorialLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
+
     try {
       final pngBytes = await _paintPhotoPin(
         width: _memorialLogicalWidth,
-        height: _memorialLogicalHeight,
+        baseHeight: _memorialLogicalHeight,
         ringColor: ringColor,
         innerRimColor: const Color(0xFFFDE68A),
         outerGlowColor: ringColor.withValues(alpha: 0.42),
         photo: portrait,
         fallbackInitials: _sanitizeInitials(artistInitials),
         isMemorial: true,
+        stackLabel: stackLabel,
       );
       final descriptor = BitmapDescriptor.bytes(
         pngBytes,
         width: _memorialLogicalWidth,
-        height: _memorialLogicalHeight,
+        height: totalHeight,
       );
-      _memorialCache[memorialId] = descriptor;
+      _memorialCache[cacheKey] = descriptor;
       return descriptor;
     } finally {
       portrait?.dispose();
@@ -269,11 +306,15 @@ class MapMarkerIconService {
     required String incidentId,
     required String photoUrl,
     required Color ringColor,
+    int? stackCount,
   }) {
     final normalizedUrl = photoUrl.trim();
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
     final cacheKey = normalizedUrl.isNotEmpty
-        ? _mugshotCacheKey(normalizedUrl, ringColor)
-        : 'fallback|$incidentId|${ringColor.toARGB32()}';
+        ? _mugshotCacheKey(normalizedUrl, ringColor, stackLabel)
+        : (stackLabel == null
+            ? 'fallback|$incidentId|${ringColor.toARGB32()}'
+            : 'fallback|$incidentId|${ringColor.toARGB32()}|s$stackLabel');
 
     final cached = _mugshotCache[cacheKey];
     if (cached != null) {
@@ -288,6 +329,7 @@ class MapMarkerIconService {
       cacheKey: cacheKey,
       photoUrl: normalizedUrl,
       ringColor: ringColor,
+      stackLabel: stackLabel,
     ).whenComplete(() {
       _mugshotInFlight.remove(cacheKey);
     });
@@ -299,6 +341,7 @@ class MapMarkerIconService {
     required String cacheKey,
     required String photoUrl,
     required Color ringColor,
+    required String? stackLabel,
   }) async {
     ui.Image? mugshot;
     if (photoUrl.isNotEmpty) {
@@ -322,21 +365,25 @@ class MapMarkerIconService {
       }
     }
 
+    final totalHeight =
+        _mugshotLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
+
     try {
       final pngBytes = await _paintPhotoPin(
         width: _mugshotLogicalWidth,
-        height: _mugshotLogicalHeight,
+        baseHeight: _mugshotLogicalHeight,
         ringColor: ringColor,
         innerRimColor: Colors.white,
         outerGlowColor: ringColor.withValues(alpha: 0.56),
         photo: mugshot,
         fallbackInitials: null,
         isMemorial: false,
+        stackLabel: stackLabel,
       );
       final descriptor = BitmapDescriptor.bytes(
         pngBytes,
         width: _mugshotLogicalWidth,
-        height: _mugshotLogicalHeight,
+        height: totalHeight,
       );
       if (mugshot != null) {
         _mugshotCache[cacheKey] = descriptor;
@@ -347,30 +394,50 @@ class MapMarkerIconService {
     }
   }
 
+  /// Convenience alias for [buildIncidentBadgePin].
+  Future<BitmapDescriptor> buildIncidentBadge({
+    required Color ringColor,
+    required IconData glyph,
+    required bool hasBooking,
+    int? stackCount,
+  }) =>
+      buildIncidentBadgePin(
+        ringColor: ringColor,
+        glyph: glyph,
+        hasBooking: hasBooking,
+        stackCount: stackCount,
+      );
+
   /// Renders a sleek dark circular incident badge pin (`#111827` center,
   /// colored luminous ring, vector glyph, optional booking indicator dot),
-  /// cached by color + glyph + booking flag.
+  /// cached by color + glyph + booking flag (+ optional hero stack badge).
   Future<BitmapDescriptor> buildIncidentBadgePin({
     required Color ringColor,
     required IconData glyph,
     required bool hasBooking,
+    int? stackCount,
   }) async {
-    final cacheKey =
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final baseKey =
         '${ringColor.toARGB32()}|${glyph.codePoint}|${glyph.fontFamily ?? ''}|$hasBooking';
+    final cacheKey = stackLabel == null ? baseKey : '$baseKey|s$stackLabel';
     final cached = _badgeCache[cacheKey];
     if (cached != null) {
       return cached;
     }
 
+    final totalHeight =
+        _badgeLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
     final pngBytes = await _paintIncidentBadgePin(
       ringColor: ringColor,
       glyph: glyph,
       hasBooking: hasBooking,
+      stackLabel: stackLabel,
     );
     final descriptor = BitmapDescriptor.bytes(
       pngBytes,
       width: _badgeLogicalWidth,
-      height: _badgeLogicalHeight,
+      height: totalHeight,
     );
     _badgeCache[cacheKey] = descriptor;
     return descriptor;
@@ -428,9 +495,12 @@ class MapMarkerIconService {
     required String trackId,
     String? coverImageUrl,
     bool isPodcast = false,
+    int? stackCount,
   }) {
     final normalizedUrl = (coverImageUrl ?? '').trim();
-    final cacheKey = 'creator|$trackId|$normalizedUrl|$isPodcast';
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final baseKey = 'creator|$trackId|$normalizedUrl|$isPodcast';
+    final cacheKey = stackLabel == null ? baseKey : '$baseKey|s$stackLabel';
     final cached = _creatorCache[cacheKey];
     if (cached != null) {
       return Future<BitmapDescriptor>.value(cached);
@@ -444,6 +514,7 @@ class MapMarkerIconService {
       cacheKey: cacheKey,
       coverImageUrl: normalizedUrl,
       isPodcast: isPodcast,
+      stackLabel: stackLabel,
     ).whenComplete(() {
       _creatorInFlight.remove(cacheKey);
     });
@@ -455,6 +526,7 @@ class MapMarkerIconService {
     required String cacheKey,
     required String coverImageUrl,
     required bool isPodcast,
+    required String? stackLabel,
   }) async {
     ui.Image? coverArt;
     if (coverImageUrl.isNotEmpty) {
@@ -478,15 +550,19 @@ class MapMarkerIconService {
       }
     }
 
+    final totalHeight =
+        _creatorLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
+
     try {
       final pngBytes = await _paintCreatorPin(
         coverArt: coverArt,
         isPodcast: isPodcast,
+        stackLabel: stackLabel,
       );
       final descriptor = BitmapDescriptor.bytes(
         pngBytes,
         width: _creatorLogicalWidth,
-        height: _creatorLogicalHeight,
+        height: totalHeight,
       );
       if (coverArt != null || coverImageUrl.isEmpty) {
         _creatorCache[cacheKey] = descriptor;
@@ -498,23 +574,32 @@ class MapMarkerIconService {
   }
 
   /// Renders a glowing crimson/gold Live Pin community thread badge (`50×60`
-  /// logical px) with a live halo, chat/thread icon, and comment count badge.
+  /// logical px, or `50×76` with hero [stackCount] band) with a live halo,
+  /// chat/thread icon, and comment count badge.
   Future<BitmapDescriptor> buildLivePin({
     required int commentCount,
+    int? stackCount,
   }) async {
     final safeCount = commentCount < 0 ? 0 : commentCount;
     final bucketLabel = safeCount > 99 ? '99+' : '$safeCount';
-    final cacheKey = 'live_pin|$bucketLabel';
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final baseKey = 'live_pin|$bucketLabel';
+    final cacheKey = stackLabel == null ? baseKey : '$baseKey|s$stackLabel';
     final cached = _livePinCache[cacheKey];
     if (cached != null) {
       return cached;
     }
 
-    final pngBytes = await _paintLivePin(countLabel: bucketLabel);
+    final totalHeight =
+        _livePinLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
+    final pngBytes = await _paintLivePin(
+      countLabel: bucketLabel,
+      stackLabel: stackLabel,
+    );
     final descriptor = BitmapDescriptor.bytes(
       pngBytes,
       width: _livePinLogicalWidth,
-      height: _livePinLogicalHeight,
+      height: totalHeight,
     );
     _livePinCache[cacheKey] = descriptor;
     return descriptor;
@@ -612,22 +697,37 @@ class MapMarkerIconService {
 
   Future<Uint8List> _paintPhotoPin({
     required double width,
-    required double height,
+    required double baseHeight,
     required Color ringColor,
     required Color innerRimColor,
     required Color outerGlowColor,
     required ui.Image? photo,
     required String? fallbackInitials,
     required bool isMemorial,
+    required String? stackLabel,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     canvas.scale(_rasterScale, _rasterScale);
 
+    final dyOffset = stackLabel != null ? stackBandHeight : 0.0;
+    final totalHeight = baseHeight + dyOffset;
     final cx = width / 2;
     final circleRadius = (width / 2) - 5.5;
     final circleCy = circleRadius + 4.5;
-    final tipY = height - 2.5;
+    final tipY = baseHeight - 2.5;
+
+    if (stackLabel != null) {
+      _drawStackGhostRings(
+        canvas: canvas,
+        cx: cx,
+        translatedCircleCy: circleCy + dyOffset,
+        ringRadius: circleRadius + (isMemorial ? 2.0 : 1.6),
+        accentColor: isMemorial ? const Color(0xFFF59E0B) : ringColor,
+      );
+      canvas.save();
+      canvas.translate(0.0, dyOffset);
+    }
 
     // Soft drop shadow beneath pointer and avatar disc.
     final shadowPaint = Paint()
@@ -789,22 +889,49 @@ class MapMarkerIconService {
       );
     }
 
-    return _finishPng(recorder, width, height);
+    if (stackLabel != null) {
+      canvas.restore();
+      _drawStackCountPill(
+        canvas: canvas,
+        cx: cx,
+        label: stackLabel,
+        style: isMemorial
+            ? _StackPillStyle.hipHopMemorial
+            : _StackPillStyle.liveCrime,
+      );
+    }
+
+    return _finishPng(recorder, width, totalHeight);
   }
 
   Future<Uint8List> _paintIncidentBadgePin({
     required Color ringColor,
     required IconData glyph,
     required bool hasBooking,
+    required String? stackLabel,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     canvas.scale(_rasterScale, _rasterScale);
 
+    final dyOffset = stackLabel != null ? stackBandHeight : 0.0;
+    final totalHeight = _badgeLogicalHeight + dyOffset;
     const cx = _badgeLogicalWidth / 2;
     const cy = 17.5;
     const radius = 14.5;
     const tipY = _badgeLogicalHeight - 2.0;
+
+    if (stackLabel != null) {
+      _drawStackGhostRings(
+        canvas: canvas,
+        cx: cx,
+        translatedCircleCy: cy + dyOffset,
+        ringRadius: radius,
+        accentColor: ringColor,
+      );
+      canvas.save();
+      canvas.translate(0.0, dyOffset);
+    }
 
     // Pointer triangle.
     final pointer = Path()
@@ -868,7 +995,17 @@ class MapMarkerIconService {
       );
     }
 
-    return _finishPng(recorder, _badgeLogicalWidth, _badgeLogicalHeight);
+    if (stackLabel != null) {
+      canvas.restore();
+      _drawStackCountPill(
+        canvas: canvas,
+        cx: cx,
+        label: stackLabel,
+        style: _StackPillStyle.liveCrime,
+      );
+    }
+
+    return _finishPng(recorder, _badgeLogicalWidth, totalHeight);
   }
 
   Future<Uint8List> _paintCameraPin({required Color ringColor}) async {
@@ -995,6 +1132,7 @@ class MapMarkerIconService {
   Future<Uint8List> _paintCreatorPin({
     required ui.Image? coverArt,
     required bool isPodcast,
+    required String? stackLabel,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -1002,12 +1140,26 @@ class MapMarkerIconService {
 
     const width = _creatorLogicalWidth;
     const height = _creatorLogicalHeight;
+    final dyOffset = stackLabel != null ? stackBandHeight : 0.0;
+    final totalHeight = height + dyOffset;
     const cx = width / 2;
     const circleRadius = 22.0;
     const cy = 29.0;
     const tipY = height - 2.5;
     const neonCyan = Color(0xFF22D3EE);
     const neonMagenta = Color(0xFFEC4899);
+
+    if (stackLabel != null) {
+      _drawStackGhostRings(
+        canvas: canvas,
+        cx: cx,
+        translatedCircleCy: cy + dyOffset,
+        ringRadius: circleRadius + 1.8,
+        accentColor: neonCyan,
+      );
+      canvas.save();
+      canvas.translate(0.0, dyOffset);
+    }
 
     // Outer neon cyan + magenta dual glow halo.
     canvas.drawCircle(
@@ -1118,7 +1270,17 @@ class MapMarkerIconService {
       Paint()..color = Colors.white,
     );
 
-    return _finishPng(recorder, width, height);
+    if (stackLabel != null) {
+      canvas.restore();
+      _drawStackCountPill(
+        canvas: canvas,
+        cx: cx,
+        label: stackLabel,
+        style: _StackPillStyle.indieStream,
+      );
+    }
+
+    return _finishPng(recorder, width, totalHeight);
   }
 
   void _drawNeonEqualizerIcon({
@@ -1193,19 +1355,36 @@ class MapMarkerIconService {
     );
   }
 
-  Future<Uint8List> _paintLivePin({required String countLabel}) async {
+  Future<Uint8List> _paintLivePin({
+    required String countLabel,
+    required String? stackLabel,
+  }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     canvas.scale(_rasterScale, _rasterScale);
 
     const width = _livePinLogicalWidth;
     const height = _livePinLogicalHeight;
+    final dyOffset = stackLabel != null ? stackBandHeight : 0.0;
+    final totalHeight = height + dyOffset;
     const cx = width / 2;
     const cy = 23.0;
     const radius = 17.5;
     const tipY = height - 2.5;
     const crimson = Color(0xFFEF4444);
     const gold = Color(0xFFF59E0B);
+
+    if (stackLabel != null) {
+      _drawStackGhostRings(
+        canvas: canvas,
+        cx: cx,
+        translatedCircleCy: cy + dyOffset,
+        ringRadius: radius + 1.5,
+        accentColor: gold,
+      );
+      canvas.save();
+      canvas.translate(0.0, dyOffset);
+    }
 
     // Outer crimson/gold glow halo.
     canvas.drawCircle(
@@ -1276,7 +1455,164 @@ class MapMarkerIconService {
     canvas.drawCircle(liveDot, 4.8, Paint()..color = const Color(0xFF0B0F17));
     canvas.drawCircle(liveDot, 3.2, Paint()..color = crimson);
 
-    return _finishPng(recorder, width, height);
+    if (stackLabel != null) {
+      canvas.restore();
+      _drawStackCountPill(
+        canvas: canvas,
+        cx: cx,
+        label: stackLabel,
+        style: _StackPillStyle.livePins,
+      );
+    }
+
+    return _finishPng(recorder, width, totalHeight);
+  }
+
+  void _drawStackGhostRings({
+    required Canvas canvas,
+    required double cx,
+    required double translatedCircleCy,
+    required double ringRadius,
+    required Color accentColor,
+  }) {
+    const baseFill = Color(0xFF0B0F17);
+
+    // Ghost ring 2 (backmost, offset y -6).
+    final center2 = Offset(cx, translatedCircleCy - 6.0);
+    canvas.drawCircle(center2, ringRadius, Paint()..color = baseFill);
+    canvas.drawCircle(
+      center2,
+      ringRadius,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.30)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+
+    // Ghost ring 1 (middle, offset y -3).
+    final center1 = Offset(cx, translatedCircleCy - 3.0);
+    canvas.drawCircle(center1, ringRadius, Paint()..color = baseFill);
+    canvas.drawCircle(
+      center1,
+      ringRadius,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+  }
+
+  void _drawStackCountPill({
+    required Canvas canvas,
+    required double cx,
+    required String label,
+    required _StackPillStyle style,
+  }) {
+    final Color textColor = switch (style) {
+      _StackPillStyle.liveCrime => Colors.white,
+      _StackPillStyle.hipHopMemorial => const Color(0xFF0B0F17),
+      _StackPillStyle.indieStream => Colors.white,
+      _StackPillStyle.livePins => const Color(0xFFF59E0B),
+    };
+
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: TextStyle(
+          color: textColor,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.2,
+          shadows: style == _StackPillStyle.indieStream
+              ? const <Shadow>[
+                  Shadow(
+                    color: Color(0x99000000),
+                    blurRadius: 1.0,
+                    offset: Offset(0, 0.8),
+                  ),
+                ]
+              : null,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    const pillHeight = 15.0;
+    const pillRadius = Radius.circular(7.5);
+    final pillWidth = math.max(20.0, textPainter.width + 10.0);
+    final pillRect = Rect.fromLTWH(
+      cx - pillWidth / 2,
+      0.5,
+      pillWidth,
+      pillHeight,
+    );
+    final pillRRect = RRect.fromRectAndRadius(pillRect, pillRadius);
+
+    // Drop shadow (#000000@45%, blur 2).
+    canvas.drawRRect(
+      pillRRect.shift(const Offset(0, 1.0)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.45)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0),
+    );
+
+    // 1.6px dark outline (#0B0F17) behind pill for crisp contrast.
+    canvas.drawRRect(
+      pillRRect.inflate(0.8),
+      Paint()..color = const Color(0xFF0B0F17),
+    );
+
+    switch (style) {
+      case _StackPillStyle.liveCrime:
+        canvas.drawRRect(
+          pillRRect,
+          Paint()..color = const Color(0xFFEF4444),
+        );
+      case _StackPillStyle.hipHopMemorial:
+        canvas.drawRRect(
+          pillRRect,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              pillRect.topCenter,
+              pillRect.bottomCenter,
+              const <Color>[Color(0xFFFDE68A), Color(0xFFF59E0B)],
+            ),
+        );
+      case _StackPillStyle.indieStream:
+        canvas.drawRRect(
+          pillRRect,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              pillRect.centerLeft,
+              pillRect.centerRight,
+              const <Color>[Color(0xFF22D3EE), Color(0xFFEC4899)],
+            ),
+        );
+      case _StackPillStyle.livePins:
+        canvas.drawRRect(
+          pillRRect,
+          Paint()..color = const Color(0xFF131B29),
+        );
+        canvas.drawRRect(
+          pillRRect.deflate(0.7),
+          Paint()
+            ..shader = ui.Gradient.linear(
+              pillRect.centerLeft,
+              pillRect.centerRight,
+              const <Color>[Color(0xFFEF4444), Color(0xFFF59E0B)],
+            )
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4,
+        );
+    }
+
+    textPainter.paint(
+      canvas,
+      Offset(
+        cx - textPainter.width / 2,
+        pillRect.center.dy - textPainter.height / 2,
+      ),
+    );
   }
 
   Future<Uint8List> _finishPng(

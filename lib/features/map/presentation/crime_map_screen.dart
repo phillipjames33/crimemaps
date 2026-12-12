@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../core/geo/location_service.dart';
@@ -15,24 +16,24 @@ import '../../camera_radar/presentation/camera_map_providers.dart';
 import '../../camera_radar/presentation/camera_radar_controller.dart';
 import '../../community/domain/community_models.dart';
 import '../../community/presentation/community_controller.dart';
-import '../../community/presentation/creator_pin_detail_sheet.dart';
 import '../../geo_radio/data/audio_player_service.dart';
 import '../../geo_radio/data/firestore_track_repository.dart';
 import '../../geo_radio/domain/track_model.dart';
 import '../../geo_radio/presentation/geo_radio_controller.dart';
 import '../../incidents/domain/incident_model.dart';
+import '../../incidents/domain/incident_repository.dart';
 import '../../incidents/presentation/incident_providers.dart';
 import '../../incidents/presentation/saved_incidents_controller.dart';
-import '../../incidents/presentation/widgets/incident_detail_sheet.dart';
 import '../../memorials/data/curated_memorial_repository.dart';
 import '../../memorials/domain/memorial_model.dart';
-import '../../memorials/presentation/widgets/memorial_detail_sheet.dart';
 import '../../monetization/presentation/monetization_controller.dart';
 import '../../monetization/presentation/paywall_screen.dart';
 import '../../territories/domain/territory_model.dart';
 import '../../territories/presentation/territory_providers.dart';
 import '../../territories/presentation/widgets/territory_context_sheet.dart';
 import '../data/map_style_loader.dart';
+import '../domain/decluttered_pin_feed.dart';
+import '../domain/hero_pin_layout.dart';
 import '../domain/map_viewport_state.dart';
 import '../domain/map_visibility_filter.dart';
 import '../domain/navigation_route_model.dart';
@@ -45,6 +46,7 @@ import 'widgets/free_navigation_choice_sheet.dart';
 import 'widgets/interest_onboarding_sheet.dart';
 import 'widgets/navigation_hud.dart';
 import 'widgets/scope_toggle_bar.dart';
+import 'widgets/vertical_pin_feed_sheet.dart';
 
 /// All 16 coast-to-coast Hip-Hop Memorials for direct portrait-pin rendering
 /// on the live crime map (independent of the Memorials screen's region filter).
@@ -137,7 +139,10 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
   ({HipHopMemorial memorial, double distanceMeters})? _nearbyMemorialAlert;
   bool _onboardingPromptOpenedThisSession = false;
 
-  static const int _maxUnclusteredMugshotPins = 60;
+  /// Snapshot of the feed items used when entering Exact Location Focus mode,
+  /// enabling instant "Back to Feed" reopening at the exact swiped index.
+  List<HeroFeedItem> _focusSourceItems = const <HeroFeedItem>[];
+  HeroPinCategory? _focusSourceCategory;
 
   late final MapMarkerIconService _iconService;
   final Map<String, BitmapDescriptor> _iconDescriptors =
@@ -422,16 +427,19 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     double latitude,
     double longitude, {
     double? zoom,
+    double? tilt,
   }) async {
     final controller = _mapController;
     if (controller == null) return;
     try {
+      final currentViewport = ref.read(mapControllerProvider);
       await controller.animateCamera(
         CameraUpdate.newCameraPosition(
           CameraPosition(
             target: LatLng(latitude, longitude),
             zoom: zoom ?? math.max(_renderedZoom, 14.5),
-            tilt: ref.read(mapControllerProvider).tilt,
+            tilt: tilt ?? currentViewport.tilt,
+            bearing: currentViewport.bearing,
           ),
         ),
       );
@@ -718,40 +726,116 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         );
   }
 
-  void _openIncidentSheet(Incident incident) {
+  String _scopeLabel(MapViewportState viewport) {
+    return switch (viewport.scope) {
+      MapScope.city => viewport.activeCityName.toUpperCase(),
+      MapScope.state => viewport.activeStateCode.toUpperCase(),
+      MapScope.area => 'MY AREA',
+    };
+  }
+
+  void _enterExactLocationFocus(
+    ExactLocationFocus focus, {
+    required List<HeroFeedItem> sourceItems,
+  }) {
+    if (!mounted) return;
+    setState(() {
+      _focusSourceItems = List<HeroFeedItem>.unmodifiable(sourceItems);
+      _focusSourceCategory = focus.category;
+    });
+    final isNavigating =
+        ref.read(navigationControllerProvider).status ==
+        NavigationStatus.navigating;
+    ref.read(mapControllerProvider.notifier).focusExactLocation(
+          focus,
+          disableCarFollow: !isNavigating,
+        );
+  }
+
+  void _exitExactLocationFocus() {
+    if (!mounted) return;
+    setState(() {
+      _focusSourceItems = const <HeroFeedItem>[];
+      _focusSourceCategory = null;
+    });
+    ref.read(mapControllerProvider.notifier).clearExactLocationFocus();
+  }
+
+  List<HeroFeedItem> _resolveFocusSourceItems(
+    ExactLocationFocus focus,
+    DeclutteredHeroBundle bundle,
+  ) {
+    if (_focusSourceCategory == focus.category &&
+        _focusSourceItems.isNotEmpty) {
+      return _focusSourceItems;
+    }
+    return bundle.stackFor(focus.category).items;
+  }
+
+  void _openCategoryFeed({
+    required HeroPinCategory category,
+    required List<HeroFeedItem> items,
+    required int initialIndex,
+    required String scopeLabel,
+  }) {
+    if (items.isEmpty || !mounted) return;
+    final snapshot = List<HeroFeedItem>.unmodifiable(items);
     unawaited(
-      _focusCoordinate(
-        incident.geo.latitude,
-        incident.geo.longitude,
-        zoom: 15.2,
-      ),
-    );
-    unawaited(
-      IncidentDetailSheet.show(
+      VerticalPinFeedSheet.show(
         context,
-        incident: incident,
+        category: category,
+        items: snapshot,
+        initialIndex: initialIndex,
+        scopeLabel: scopeLabel,
         onRequestRemoval: widget.onRequestOffenderRemoval,
         onUpgradeToPro: widget.onUpgradeToPro,
-        onNavigate: _startNavigationToIncident,
+        onNavigateIncident: _startNavigationToIncident,
+        onNavigateMemorial: _startNavigationToMemorial,
+        onGoToExactLocation: (ExactLocationFocus focus) {
+          _enterExactLocationFocus(focus, sourceItems: snapshot);
+        },
       ),
     );
   }
 
-  void _openMemorialSheet(HipHopMemorial memorial) {
-    unawaited(
-      _focusCoordinate(
-        memorial.latitude,
-        memorial.longitude,
-        zoom: 15.2,
-      ),
+  void _reopenFocusedFeed({
+    required ExactLocationFocus focus,
+    required DeclutteredHeroBundle bundle,
+    required MapViewportState viewport,
+  }) {
+    final items = _resolveFocusSourceItems(focus, bundle);
+    if (items.isEmpty) return;
+    final stack = HeroPinStack(category: focus.category, items: items);
+    final reopenIndex = stack.resolveFocusIndex(focus);
+    _openCategoryFeed(
+      category: focus.category,
+      items: items,
+      initialIndex: reopenIndex,
+      scopeLabel: _scopeLabel(viewport),
     );
-    unawaited(
-      MemorialDetailSheet.show(
-        context,
-        memorial: memorial,
-        onUpgradeToPro: widget.onUpgradeToPro,
-        onNavigate: _startNavigationToMemorial,
-      ),
+  }
+
+  void _openNearbyMemorialInFeed({
+    required HipHopMemorial memorial,
+    required DeclutteredHeroBundle bundle,
+    required MapViewportState viewport,
+  }) {
+    final stack = bundle.stackFor(HeroPinCategory.hipHopMemorial);
+    final existingIdx = stack.indexOfItemId(memorial.id);
+    if (existingIdx >= 0) {
+      _openCategoryFeed(
+        category: HeroPinCategory.hipHopMemorial,
+        items: stack.items,
+        initialIndex: existingIdx,
+        scopeLabel: _scopeLabel(viewport),
+      );
+      return;
+    }
+    _openCategoryFeed(
+      category: HeroPinCategory.hipHopMemorial,
+      items: <HeroFeedItem>[MemorialFeedItem(memorial)],
+      initialIndex: 0,
+      scopeLabel: _scopeLabel(viewport),
     );
   }
 
@@ -762,44 +846,6 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         territory: territory,
       ),
     );
-  }
-
-  void _openCreatorPinSheet(CreatorPinLocation location) {
-    unawaited(
-      _focusCoordinate(
-        location.latitude,
-        location.longitude,
-        zoom: 14.2,
-      ),
-    );
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: AppTheme.surfaceDark,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        builder: (BuildContext sheetContext) {
-          return CreatorPinDetailSheet(
-            track: location.track,
-            lat: location.latitude,
-            lng: location.longitude,
-          );
-        },
-      ),
-    );
-  }
-
-  void _openLivePinDestination(LivePin pin) {
-    unawaited(
-      _focusCoordinate(
-        pin.lat,
-        pin.lng,
-        zoom: 14.5,
-      ),
-    );
-    GoRouter.maybeOf(context)?.go('/live-pins');
   }
 
   bool _hasMugshotPhoto(Incident incident) {
@@ -878,23 +924,190 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     }
   }
 
+  BitmapDescriptor _resolveIncidentMarkerIcon(
+    Incident incident, {
+    int? stackCount,
+  }) {
+    final ringColor = _incidentRingColor(incident);
+    final hasPhoto = _hasMugshotPhoto(incident);
+    final hasBooking =
+        incident.allegedOffender != null && !incident.allegedOffender!.redacted;
+    final stackKey = (stackCount != null && stackCount >= 2)
+        ? '_s${formatStackCount(stackCount)}'
+        : '';
+
+    if (hasPhoto) {
+      final photoUrl = incident.allegedOffender!.bookingPhotoUrl!.trim();
+      return _resolveIcon(
+        cacheKey:
+            'mug_${incident.id}_${ringColor.toARGB32()}_$photoUrl$stackKey',
+        loader: () => _iconService.buildMugshotPin(
+          incidentId: incident.id,
+          photoUrl: photoUrl,
+          ringColor: ringColor,
+          stackCount: stackCount,
+        ),
+        fallback: BitmapDescriptor.defaultMarkerWithHue(
+          _incidentMarkerHue(incident.category),
+        ),
+        isPermanent: () => _iconService.hasCachedMugshotPhoto(
+          photoUrl: photoUrl,
+          ringColor: ringColor,
+          stackCount: stackCount,
+        ),
+        retryPhotoUrl: photoUrl,
+      );
+    }
+
+    final glyph = _incidentGlyph(incident.category);
+    return _resolveIcon(
+      cacheKey:
+          'badge_${incident.category.name}_${incident.severity.name}_$hasBooking$stackKey',
+      loader: () => _iconService.buildIncidentBadgePin(
+        ringColor: ringColor,
+        glyph: glyph,
+        hasBooking: hasBooking,
+        stackCount: stackCount,
+      ),
+      fallback: BitmapDescriptor.defaultMarkerWithHue(
+        _incidentMarkerHue(incident.category),
+      ),
+    );
+  }
+
+  BitmapDescriptor _resolveMemorialMarkerIcon(
+    HipHopMemorial memorial, {
+    int? stackCount,
+  }) {
+    final ringColor = _memorialRingColor(memorial.region);
+    final stackKey = (stackCount != null && stackCount >= 2)
+        ? '_s${formatStackCount(stackCount)}'
+        : '';
+    return _resolveIcon(
+      cacheKey: 'mem_${memorial.id}$stackKey',
+      loader: () => _iconService.buildMemorialPin(
+        memorialId: memorial.id,
+        assetPath: memorial.artistPhotoAsset,
+        ringColor: ringColor,
+        artistInitials: _artistInitials(memorial.artistName),
+        stackCount: stackCount,
+      ),
+      fallback: BitmapDescriptor.defaultMarkerWithHue(
+        BitmapDescriptor.hueYellow,
+      ),
+    );
+  }
+
+  BitmapDescriptor _resolveCreatorMarkerIcon(
+    IndieTrack track, {
+    int? stackCount,
+  }) {
+    final isPodcast = isPodcastGenre(track.genre);
+    final coverUrl = track.coverArtUrl.trim();
+    final stackKey = (stackCount != null && stackCount >= 2)
+        ? '_s${formatStackCount(stackCount)}'
+        : '';
+    return _resolveIcon(
+      cacheKey: 'creator_${track.id}_${coverUrl}_$isPodcast$stackKey',
+      loader: () => _iconService.buildCreatorPin(
+        trackId: track.id,
+        coverImageUrl: coverUrl.isEmpty ? null : coverUrl,
+        isPodcast: isPodcast,
+        stackCount: stackCount,
+      ),
+      fallback: BitmapDescriptor.defaultMarkerWithHue(
+        BitmapDescriptor.hueMagenta,
+      ),
+    );
+  }
+
+  BitmapDescriptor _resolveLivePinMarkerIcon(
+    LivePin pin, {
+    int? stackCount,
+  }) {
+    final commentBucket = pin.commentCount > 99 ? 100 : pin.commentCount;
+    final stackKey = (stackCount != null && stackCount >= 2)
+        ? '_s${formatStackCount(stackCount)}'
+        : '';
+    return _resolveIcon(
+      cacheKey: 'livepin_icon_$commentBucket$stackKey',
+      loader: () => _iconService.buildLivePin(
+        commentCount: pin.commentCount,
+        stackCount: stackCount,
+      ),
+      fallback: BitmapDescriptor.defaultMarkerWithHue(
+        BitmapDescriptor.hueOrange,
+      ),
+    );
+  }
+
+  BitmapDescriptor _resolveFocusMarkerIcon({
+    required ExactLocationFocus focus,
+    required HeroFeedItem? matchedItem,
+  }) {
+    if (matchedItem != null) {
+      return switch (matchedItem) {
+        IncidentFeedItem(:final incident) =>
+          _resolveIncidentMarkerIcon(incident),
+        MemorialFeedItem(:final memorial) =>
+          _resolveMemorialMarkerIcon(memorial),
+        TrackFeedItem(:final track) => _resolveCreatorMarkerIcon(track),
+        LivePinFeedItem(:final pin) => _resolveLivePinMarkerIcon(pin),
+      };
+    }
+
+    return switch (focus.category) {
+      HeroPinCategory.liveCrime => _resolveIcon(
+          cacheKey: 'focus_fallback_live_crime',
+          loader: () => _iconService.buildIncidentBadgePin(
+            ringColor: AppTheme.accentCrimson,
+            glyph: Icons.warning_amber_rounded,
+            hasBooking: false,
+          ),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueRed,
+          ),
+        ),
+      HeroPinCategory.hipHopMemorial => _resolveIcon(
+          cacheKey: 'focus_fallback_memorial_${focus.itemId}',
+          loader: () => _iconService.buildMemorialPin(
+            memorialId: 'focus_${focus.itemId}',
+            assetPath: null,
+            ringColor: AppTheme.accentAmber,
+            artistInitials: _artistInitials(focus.title),
+          ),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueYellow,
+          ),
+        ),
+      HeroPinCategory.indieStream => _resolveIcon(
+          cacheKey: 'focus_fallback_creator_${focus.itemId}',
+          loader: () => _iconService.buildCreatorPin(
+            trackId: 'focus_${focus.itemId}',
+          ),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueMagenta,
+          ),
+        ),
+      HeroPinCategory.livePins => _resolveIcon(
+          cacheKey: 'focus_fallback_livepin',
+          loader: () => _iconService.buildLivePin(commentCount: 0),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueOrange,
+          ),
+        ),
+    };
+  }
+
   Set<Marker> _buildMarkers({
-    required List<HipHopMemorial> memorials,
-    required List<Incident> incidents,
+    required DeclutteredHeroBundle heroBundle,
+    required List<HeroPinPlacement> heroPlacements,
     required List<PublicCamera> cameras,
-    required List<CreatorPinLocation> creatorLocations,
-    required List<LivePin> livePins,
-    required bool showMemorials,
-    required bool showIncidents,
     required bool showCameras,
-    required bool showCreatorPins,
-    required bool showLivePins,
+    required ExactLocationFocus? activeFocus,
+    required MapViewportState viewport,
   }) {
     final markers = <Marker>{};
-
-    if (showIncidents && incidents.isNotEmpty) {
-      markers.addAll(_buildZoomClusteredIncidentMarkers(incidents));
-    }
 
     if (showCameras && cameras.isNotEmpty) {
       for (final camera in cameras) {
@@ -922,248 +1135,141 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       }
     }
 
-    if (showMemorials && memorials.isNotEmpty) {
-      for (final memorial in memorials) {
-        final ringColor = _memorialRingColor(memorial.region);
-        final icon = _resolveIcon(
-          cacheKey: 'mem_${memorial.id}',
-          loader: () => _iconService.buildMemorialPin(
-            memorialId: memorial.id,
-            assetPath: memorial.artistPhotoAsset,
-            ringColor: ringColor,
-            artistInitials: _artistInitials(memorial.artistName),
-          ),
-          fallback: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueYellow,
-          ),
-        );
-        markers.add(
-          Marker(
-            markerId: MarkerId('mem_${memorial.id}'),
-            position: LatLng(memorial.latitude, memorial.longitude),
-            anchor: const Offset(0.5, 1.0),
-            zIndexInt: 4,
-            icon: icon,
-            infoWindow: InfoWindow(
-              title: memorial.artistName,
-              snippet: '${memorial.landmarkName} • ${memorial.cityName}',
-              onTap: () => _openMemorialSheet(memorial),
-            ),
-            onTap: () => _openMemorialSheet(memorial),
-          ),
-        );
+    if (activeFocus != null) {
+      final focusItems = _resolveFocusSourceItems(activeFocus, heroBundle);
+      HeroFeedItem? matchedItem;
+      for (final candidate in focusItems) {
+        if (candidate.id == activeFocus.itemId) {
+          matchedItem = candidate;
+          break;
+        }
       }
+      final focusIcon = _resolveFocusMarkerIcon(
+        focus: activeFocus,
+        matchedItem: matchedItem,
+      );
+      markers.add(
+        Marker(
+          markerId: const MarkerId('focus_exact_location'),
+          position: LatLng(activeFocus.lat, activeFocus.lng),
+          anchor: const Offset(0.5, 1.0),
+          zIndexInt: 20,
+          icon: focusIcon,
+          infoWindow: InfoWindow.noText,
+          onTap: () {
+            unawaited(HapticFeedback.selectionClick());
+            _reopenFocusedFeed(
+              focus: activeFocus,
+              bundle: heroBundle,
+              viewport: viewport,
+            );
+          },
+        ),
+      );
+      return markers;
     }
 
-    if (showCreatorPins && creatorLocations.isNotEmpty) {
-      for (final location in creatorLocations) {
-        final track = location.track;
-        final isPodcast = isPodcastGenre(track.genre);
-        final coverUrl = track.coverArtUrl.trim();
-        final icon = _resolveIcon(
-          cacheKey: 'creator_${track.id}_${coverUrl}_$isPodcast',
-          loader: () => _iconService.buildCreatorPin(
+    final scopeLabel = _scopeLabel(viewport);
+    for (final placement in heroPlacements) {
+      final stack = heroBundle.stackFor(placement.category);
+      final heroItem = stack.hero;
+      if (heroItem == null) continue;
+      final stackCount = stack.totalCount;
+
+      final BitmapDescriptor icon;
+      Offset anchor = const Offset(0.5, 1.0);
+
+      switch (heroItem) {
+        case IncidentFeedItem(:final incident):
+          icon = _resolveIncidentMarkerIcon(incident, stackCount: stackCount);
+        case MemorialFeedItem(:final memorial):
+          icon = _resolveMemorialMarkerIcon(memorial, stackCount: stackCount);
+        case TrackFeedItem(:final track):
+          icon = _resolveCreatorMarkerIcon(track, stackCount: stackCount);
+          final rawBounceY = CreatorPinPlacement.computeBounceAnchorY(
             trackId: track.id,
-            coverImageUrl: coverUrl.isEmpty ? null : coverUrl,
-            isPodcast: isPodcast,
-          ),
-          fallback: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueMagenta,
-          ),
-        );
-        final bounceY = CreatorPinPlacement.computeBounceAnchorY(
-          trackId: track.id,
-          tick: _creatorBounceTick,
-        );
-        markers.add(
-          Marker(
-            markerId: MarkerId('creator_${track.id}'),
-            position: LatLng(location.latitude, location.longitude),
-            anchor: Offset(0.5, bounceY),
-            zIndexInt: 5,
-            icon: icon,
-            infoWindow: InfoWindow(
-              title: '${track.artistName} — ${track.title}',
-              snippet: '${track.genre} • ${location.cityLabel}',
-              onTap: () => _openCreatorPinSheet(location),
-            ),
-            onTap: () => _openCreatorPinSheet(location),
-          ),
-        );
+            tick: _creatorBounceTick,
+          );
+          final effectiveBounceY = stackCount >= 2
+              ? 1.0 +
+                  (rawBounceY - 1.0) *
+                      (74.0 / (74.0 + MapMarkerIconService.stackBandHeight))
+              : rawBounceY;
+          anchor = Offset(0.5, effectiveBounceY);
+        case LivePinFeedItem(:final pin):
+          icon = _resolveLivePinMarkerIcon(pin, stackCount: stackCount);
       }
-    }
 
-    if (showLivePins && livePins.isNotEmpty) {
-      for (final pin in livePins) {
-        if (pin.isRedacted) continue;
-        final icon = _resolveIcon(
-          cacheKey: 'livepin_icon_${pin.commentCount > 99 ? 100 : pin.commentCount}',
-          loader: () => _iconService.buildLivePin(commentCount: pin.commentCount),
-          fallback: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueOrange,
-          ),
-        );
-        markers.add(
-          Marker(
-            markerId: MarkerId('livepin_${pin.id}'),
-            position: LatLng(pin.lat, pin.lng),
-            anchor: const Offset(0.5, 1.0),
-            zIndexInt: 5,
-            icon: icon,
-            infoWindow: InfoWindow(
-              title: 'LIVE: ${pin.title}',
-              snippet: '${pin.commentCount} comments • Tap to join thread',
-              onTap: () => _openLivePinDestination(pin),
-            ),
-            onTap: () => _openLivePinDestination(pin),
-          ),
-        );
-      }
+      markers.add(
+        Marker(
+          markerId: MarkerId(placement.category.heroMarkerId),
+          position: LatLng(placement.displayLat, placement.displayLng),
+          anchor: anchor,
+          zIndexInt: placement.category.markerZIndex,
+          icon: icon,
+          infoWindow: InfoWindow.noText,
+          onTap: () {
+            unawaited(HapticFeedback.selectionClick());
+            _openCategoryFeed(
+              category: placement.category,
+              items: stack.items,
+              initialIndex: 0,
+              scopeLabel: scopeLabel,
+            );
+          },
+        ),
+      );
     }
 
     return markers;
   }
 
-  Set<Marker> _buildZoomClusteredIncidentMarkers(List<Incident> incidents) {
-    // At neighborhood/city zoom, render every incident & mugshot pin cleanly.
-    if (_renderedZoom >= 11.4 || incidents.length <= 1) {
-      return incidents.map(_buildSingleIncidentMarker).toSet();
+  Set<Polyline> _buildHeroLeaderPolylines(
+    List<HeroPinPlacement> heroPlacements,
+  ) {
+    final leaders = <Polyline>{};
+    for (final placement in heroPlacements) {
+      if (!placement.isDisplaced) continue;
+      leaders.add(
+        Polyline(
+          polylineId: PolylineId('hero_leader_${placement.category.wireValue}'),
+          points: <LatLng>[
+            LatLng(placement.displayLat, placement.displayLng),
+            LatLng(placement.exactLat, placement.exactLng),
+          ],
+          width: 1,
+          color: placement.category.accent.withValues(alpha: 0.50),
+          patterns: <PatternItem>[PatternItem.dash(6), PatternItem.gap(4)],
+          zIndex: 1,
+        ),
+      );
     }
-
-    // Always keep up to 60 mugshot photo pins unclustered on top (zIndexInt: 3)
-    // at EVERY zoom level so circular mugshot faces remain unmistakably visible.
-    final result = <Marker>{};
-    final otherIncidents = <Incident>[];
-    int renderedMugshots = 0;
-    for (final incident in incidents) {
-      if (_hasMugshotPhoto(incident) &&
-          renderedMugshots < _maxUnclusteredMugshotPins) {
-        result.add(_buildSingleIncidentMarker(incident));
-        renderedMugshots += 1;
-      } else {
-        otherIncidents.add(incident);
-      }
-    }
-
-    if (otherIncidents.isEmpty) {
-      return result;
-    }
-
-    // Zoom-bucket spatial clustering for non-mugshot incidents at wide zoom.
-    final zoomDelta = (11.4 - _renderedZoom).clamp(0.0, 6.0);
-    final gridDegrees = 0.05 * math.pow(2.0, zoomDelta * 0.85);
-    final buckets = <String, List<Incident>>{};
-
-    for (final incident in otherIncidents) {
-      final latBucket = (incident.geo.latitude / gridDegrees).floor();
-      final lngBucket = (incident.geo.longitude / gridDegrees).floor();
-      final key = '${latBucket}_$lngBucket';
-      buckets.putIfAbsent(key, () => <Incident>[]).add(incident);
-    }
-
-    for (final entry in buckets.entries) {
-      final group = entry.value;
-      if (group.length == 1) {
-        result.add(_buildSingleIncidentMarker(group.first));
-      } else {
-        double sumLat = 0.0;
-        double sumLng = 0.0;
-        bool hasPhoto = false;
-        for (final item in group) {
-          sumLat += item.geo.latitude;
-          sumLng += item.geo.longitude;
-          if (_hasMugshotPhoto(item)) hasPhoto = true;
-        }
-        final avgLat = sumLat / group.length;
-        final avgLng = sumLng / group.length;
-
-        final icon = _resolveIcon(
-          cacheKey: 'cluster_${group.length}_$hasPhoto',
-          loader: () => _iconService.buildClusterPin(
-            count: group.length,
-            hasPhoto: hasPhoto,
-          ),
-          fallback: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueRose,
-          ),
-        );
-
-        result.add(
-          Marker(
-            markerId: MarkerId('cluster_${entry.key}'),
-            position: LatLng(avgLat, avgLng),
-            anchor: const Offset(0.5, 0.5),
-            zIndexInt: 2,
-            icon: icon,
-            infoWindow: InfoWindow(
-              title: '${group.length} Incidents in Sector',
-              snippet: 'Tap to zoom into street level',
-            ),
-            onTap: () {
-              final nextZoom = (_renderedZoom + 2.4).clamp(12.5, 16.0);
-              unawaited(_focusCoordinate(avgLat, avgLng, zoom: nextZoom));
-            },
-          ),
-        );
-      }
-    }
-    return result;
+    return leaders;
   }
 
-  Marker _buildSingleIncidentMarker(Incident incident) {
-    final ringColor = _incidentRingColor(incident);
-    final hasPhoto = _hasMugshotPhoto(incident);
-    final hasBooking =
-        incident.allegedOffender != null && !incident.allegedOffender!.redacted;
-
-    final BitmapDescriptor icon;
-    if (hasPhoto) {
-      final photoUrl = incident.allegedOffender!.bookingPhotoUrl!.trim();
-      icon = _resolveIcon(
-        cacheKey: 'mug_${incident.id}_${ringColor.toARGB32()}_$photoUrl',
-        loader: () => _iconService.buildMugshotPin(
-          incidentId: incident.id,
-          photoUrl: photoUrl,
-          ringColor: ringColor,
-        ),
-        fallback: BitmapDescriptor.defaultMarkerWithHue(
-          _incidentMarkerHue(incident.category),
-        ),
-        isPermanent: () => _iconService.hasCachedMugshotPhoto(
-          photoUrl: photoUrl,
-          ringColor: ringColor,
-        ),
-        retryPhotoUrl: photoUrl,
-      );
-    } else {
-      final glyph = _incidentGlyph(incident.category);
-      icon = _resolveIcon(
-        cacheKey:
-            'badge_${incident.category.name}_${incident.severity.name}_$hasBooking',
-        loader: () => _iconService.buildIncidentBadgePin(
-          ringColor: ringColor,
-          glyph: glyph,
-          hasBooking: hasBooking,
-        ),
-        fallback: BitmapDescriptor.defaultMarkerWithHue(
-          _incidentMarkerHue(incident.category),
-        ),
-      );
-    }
-
-    return Marker(
-      markerId: MarkerId('inc_${incident.id}'),
-      position: LatLng(incident.geo.latitude, incident.geo.longitude),
-      anchor: const Offset(0.5, 1.0),
-      zIndexInt: hasPhoto ? 3 : 2,
-      icon: icon,
-      infoWindow: InfoWindow(
-        title: incident.title,
-        snippet: incident.placeName,
-        onTap: () => _openIncidentSheet(incident),
+  Set<Circle> _buildFocusHaloCircles(ExactLocationFocus focus) {
+    final center = LatLng(focus.lat, focus.lng);
+    final accent = focus.category.accent;
+    return <Circle>{
+      Circle(
+        circleId: const CircleId('focus_halo_inner'),
+        center: center,
+        radius: 18,
+        fillColor: accent.withValues(alpha: 0.20),
+        strokeColor: accent.withValues(alpha: 0.90),
+        strokeWidth: 2,
+        zIndex: 2,
       ),
-      onTap: () => _openIncidentSheet(incident),
-    );
+      Circle(
+        circleId: const CircleId('focus_halo_outer'),
+        center: center,
+        radius: 55,
+        fillColor: Colors.transparent,
+        strokeColor: accent.withValues(alpha: 0.45),
+        strokeWidth: 1,
+        zIndex: 2,
+      ),
+    };
   }
 
   Set<Polygon> _buildTerritoryPolygons(List<Territory> territories) {
@@ -1319,6 +1425,8 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     final memorialsAsync = ref.watch(_allMapMemorialsProvider);
     final creatorTracksAsync = ref.watch(_allCreatorTracksProvider);
     final livePinsAsync = ref.watch(livePinsStreamProvider);
+    final blockedUserIds =
+        ref.watch(blockedUserIdsProvider).valueOrNull ?? const <String>{};
     final territoriesAsync = ref.watch(territoriesForAreaProvider);
     final savedIncidentIds = ref.watch(savedIncidentsControllerProvider);
     final camerasAsync = widget.cameras == null
@@ -1432,13 +1540,24 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     }
     final incidents = filteredIncidents.toList(growable: false);
 
+    final heroScope = HeroScope(
+      scope: viewport.scope,
+      activeCitySlug: viewport.activeCitySlug,
+      activeStateCode: viewport.activeStateCode,
+      centerLat: viewport.centerLat,
+      centerLng: viewport.centerLng,
+    );
+
     final allMemorials = memorialsAsync.when(
       data: (List<HipHopMemorial> data) => data,
       loading: () => const <HipHopMemorial>[],
       error: (Object error, StackTrace stackTrace) => const <HipHopMemorial>[],
     );
-    final searchFilteredMemorials =
-        _filterMemorials(allMemorials, viewport.searchQuery);
+    final scopedMemorials = allMemorials
+        .where(heroScope.includesMemorial)
+        .toList(growable: false);
+    final scopedSearchMemorials =
+        _filterMemorials(scopedMemorials, viewport.searchQuery);
 
     final liveFix = _lastRealUserFix ??
         (() {
@@ -1448,8 +1567,8 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
               : null;
         })();
 
-    final visibleMemorials = MapVisibilityFilter.visibleMemorials(
-      memorials: searchFilteredMemorials,
+    final visibleScopedMemorials = MapVisibilityFilter.visibleMemorials(
+      memorials: scopedSearchMemorials,
       showMemorialsLayer: viewport.showMemorialsLayer,
       introRevealActive: viewport.introRevealActive,
       memorialsAlwaysOn: viewport.memorialsAlwaysOn,
@@ -1487,37 +1606,72 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       loading: () => const <IndieTrack>[],
       error: (Object error, StackTrace stackTrace) => const <IndieTrack>[],
     );
-    final creatorLocations = viewport.showCreatorPinsLayer
-        ? creatorTracks
-            .map(CreatorPinPlacement.placeTrack)
-            .toList(growable: false)
-        : const <CreatorPinLocation>[];
+    final scopedTrackItems = creatorTracks
+        .map((IndieTrack track) {
+          final placed = CreatorPinPlacement.placeTrack(track);
+          return TrackFeedItem(
+            track: placed.track,
+            lat: placed.latitude,
+            lng: placed.longitude,
+            cityLabel: placed.cityLabel,
+          );
+        })
+        .where(heroScope.includesTrack)
+        .toList(growable: false);
 
     final activeLivePins = livePinsAsync.when(
       data: (List<LivePin> data) => data,
       loading: () => const <LivePin>[],
       error: (Object error, StackTrace stackTrace) => const <LivePin>[],
     );
+    final scopedLivePins = activeLivePins
+        .where(heroScope.includesLivePin)
+        .toList(growable: false);
 
+    final enabledHeroCategories = <HeroPinCategory>{
+      if (viewport.showIncidentsLayer) HeroPinCategory.liveCrime,
+      if (viewport.showMemorialsLayer && visibleScopedMemorials.isNotEmpty)
+        HeroPinCategory.hipHopMemorial,
+      if (viewport.showCreatorPinsLayer) HeroPinCategory.indieStream,
+      if (viewport.showLivePinsLayer) HeroPinCategory.livePins,
+    };
+
+    final heroBundle = DeclutteredHeroBundle.build(
+      incidents: incidents,
+      memorials: scopedSearchMemorials,
+      tracks: scopedTrackItems,
+      livePins: scopedLivePins,
+      blockedUserIds: blockedUserIds,
+      enabledCategories: enabledHeroCategories,
+    );
+
+    final activeFocus = viewport.exactLocationFocus;
+    final heroPlacements = activeFocus == null
+        ? layoutHeroPins(
+            heroBundle.visibleStacks
+                .map((HeroPinStack s) => s.hero!)
+                .toList(growable: false),
+            minSeparationDegrees: heroSeparationDegreesForZoom(_renderedZoom),
+          )
+        : const <HeroPinPlacement>[];
+
+    final hasVisibleCreatorHero = activeFocus == null &&
+        !heroBundle.stackFor(HeroPinCategory.indieStream).isEmpty;
     _syncCreatorBounceTimer(
-      showCreatorPins: viewport.showCreatorPinsLayer,
-      hasCreatorPins: creatorLocations.isNotEmpty,
+      showCreatorPins: viewport.showCreatorPinsLayer && activeFocus == null,
+      hasCreatorPins: hasVisibleCreatorHero,
     );
 
     final densityCells =
         widget.densityCells ?? SeedData.buildSeedResidentialDensityCells();
 
     final markers = _buildMarkers(
-      memorials: visibleMemorials,
-      incidents: incidents,
+      heroBundle: heroBundle,
+      heroPlacements: heroPlacements,
       cameras: visibleCameras,
-      creatorLocations: creatorLocations,
-      livePins: activeLivePins,
-      showMemorials: viewport.showMemorialsLayer,
-      showIncidents: viewport.showIncidentsLayer,
       showCameras: viewport.showCamerasLayer,
-      showCreatorPins: viewport.showCreatorPinsLayer,
-      showLivePins: viewport.showLivePinsLayer,
+      activeFocus: activeFocus,
+      viewport: viewport,
     );
 
     final activeRoute = navState.route;
@@ -1541,17 +1695,21 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       );
     }
 
-    final polylines = navState.status != NavigationStatus.idle
-        ? _buildRoutePolylines(activeRoute)
-        : const <Polyline>{};
+    final polylines = <Polyline>{
+      if (navState.status != NavigationStatus.idle)
+        ..._buildRoutePolylines(activeRoute),
+      if (activeFocus == null) ..._buildHeroLeaderPolylines(heroPlacements),
+    };
 
     final polygons = viewport.showTerritoriesLayer
         ? _buildTerritoryPolygons(territories)
         : const <Polygon>{};
 
-    final circles = viewport.showResidentialDensityLayer
-        ? _buildDensityCircles(densityCells)
-        : const <Circle>{};
+    final circles = <Circle>{
+      if (viewport.showResidentialDensityLayer)
+        ..._buildDensityCircles(densityCells),
+      if (activeFocus != null) ..._buildFocusHaloCircles(activeFocus),
+    };
 
     final mapWidget = GoogleMap(
       initialCameraPosition: CameraPosition(
@@ -1582,8 +1740,9 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           });
         }
         _syncCreatorBounceTimer(
-          showCreatorPins: currentViewport.showCreatorPinsLayer,
-          hasCreatorPins: creatorLocations.isNotEmpty,
+          showCreatorPins: currentViewport.showCreatorPinsLayer &&
+              currentViewport.exactLocationFocus == null,
+          hasCreatorPins: hasVisibleCreatorHero,
         );
       },
       onCameraMove: (CameraPosition position) {
@@ -1604,113 +1763,355 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       },
     );
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: AppTheme.bgDark,
-      drawer: const CrimeMapsNavDrawer(),
-      body: Stack(
-        children: <Widget>[
-          // Full-screen dark car-navigation Google Map
-          Positioned.fill(child: mapWidget),
+    return PopScope(
+      canPop: activeFocus == null,
+      onPopInvokedWithResult: (bool didPop, Object? _) {
+        if (!didPop && activeFocus != null) {
+          _exitExactLocationFocus();
+        }
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: AppTheme.bgDark,
+        drawer: const CrimeMapsNavDrawer(),
+        body: Stack(
+          children: <Widget>[
+            // Full-screen dark car-navigation Google Map
+            Positioned.fill(child: mapWidget),
 
-          // Single minimalist floating top search bar (+ optional active nav HUD / radar banner)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            // Single minimalist floating top search bar (+ optional active nav HUD / radar banner)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ScopeToggleBar(
+                        onOpenMenu: () =>
+                            _scaffoldKey.currentState?.openDrawer(),
+                        onNavigateToQuery: (String query) => unawaited(
+                          _startNavigationToSearchQuery(
+                            query,
+                            allMemorials,
+                            allIncidents,
+                          ),
+                        ),
+                      ),
+                      if (navState.status != NavigationStatus.idle) ...<Widget>[
+                        const SizedBox(height: 8),
+                        const NavigationHud(),
+                      ],
+                      if (widget.topBanner != null) ...<Widget>[
+                        const SizedBox(height: 8),
+                        widget.topBanner!,
+                      ],
+                      if (_nearbyMemorialAlert != null) ...<Widget>[
+                        const SizedBox(height: 8),
+                        _MemorialProximityBanner(
+                          memorial: _nearbyMemorialAlert!.memorial,
+                          distanceMeters: _nearbyMemorialAlert!.distanceMeters,
+                          onTap: () => _openNearbyMemorialInFeed(
+                            memorial: _nearbyMemorialAlert!.memorial,
+                            bundle: heroBundle,
+                            viewport: viewport,
+                          ),
+                          onDismiss: () =>
+                              setState(() => _nearbyMemorialAlert = null),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            // Bottom-floating Exact Location Focus banner
+            if (activeFocus != null)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 16,
+                child: SafeArea(
+                  top: false,
+                  child: _ExactLocationFocusBanner(
+                    focus: activeFocus,
+                    heroPinCount: heroBundle.heroPinCount,
+                    onBackToFeed: () => _reopenFocusedFeed(
+                      focus: activeFocus,
+                      bundle: heroBundle,
+                      viewport: viewport,
+                    ),
+                    onShowAllHeroPins: _exitExactLocationFocus,
+                  ),
+                ),
+              ),
+
+            // 1-Tap "My Location" floating car-nav GPS crosshair button
+            Positioned(
+              right: 16,
+              bottom: activeFocus != null ? 148 : 20,
+              child: SafeArea(
+                top: false,
+                child: Tooltip(
+                  message: 'Center on my location',
+                  child: Material(
+                    color: const Color(0xEB0E1624),
+                    elevation: 8,
+                    shape: const CircleBorder(
+                      side: BorderSide(
+                        color: AppTheme.accentCyan,
+                        width: 1.4,
+                      ),
+                    ),
+                    child: InkWell(
+                      key: const Key('map_my_location_button'),
+                      customBorder: const CircleBorder(),
+                      onTap: _isLocatingUser
+                          ? null
+                          : () => unawaited(_centerOnMyLocation()),
+                      child: SizedBox(
+                        width: 50,
+                        height: 50,
+                        child: Center(
+                          child: _isLocatingUser
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: AppTheme.accentCyan,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.my_location_rounded,
+                                  color: AppTheme.accentCyan,
+                                  size: 24,
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExactLocationFocusBanner extends StatelessWidget {
+  const _ExactLocationFocusBanner({
+    required this.focus,
+    required this.heroPinCount,
+    required this.onBackToFeed,
+    required this.onShowAllHeroPins,
+  });
+
+  final ExactLocationFocus focus;
+  final int heroPinCount;
+  final VoidCallback onBackToFeed;
+  final VoidCallback onShowAllHeroPins;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = focus.category.accent;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final resetLabel = heroPinCount > 0
+        ? 'Show All $heroPinCount Hero Pins'
+        : 'Show All Hero Pins';
+
+    return TweenAnimationBuilder<Offset>(
+      key: ValueKey<String>(
+        'focus_banner_${focus.category.wireValue}_${focus.itemId}',
+      ),
+      tween: Tween<Offset>(
+        begin: disableAnimations ? Offset.zero : const Offset(0, 0.4),
+        end: Offset.zero,
+      ),
+      duration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      builder: (BuildContext context, Offset slideOffset, Widget? child) {
+        return FractionalTranslation(
+          translation: slideOffset,
+          child: child,
+        );
+      },
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: Container(
+                key: const Key('focus_location_banner'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xEB0E1624),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: accent.withValues(alpha: 0.55),
+                    width: 1.0,
+                  ),
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.50),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    ScopeToggleBar(
-                      onOpenMenu: () =>
-                          _scaffoldKey.currentState?.openDrawer(),
-                      onNavigateToQuery: (String query) => unawaited(
-                        _startNavigationToSearchQuery(
-                          query,
-                          allMemorials,
-                          allIncidents,
+                    Row(
+                      children: <Widget>[
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: focus.category.ctaGradient,
+                          ),
+                          child: Icon(
+                            focus.category.icon,
+                            color: focus.category.ctaForeground,
+                            size: 18,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(
+                                'EXACT LOCATION • ${focus.category.shortLabel.toUpperCase()}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: accent,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.1,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                focus.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (focus.subtitle.trim().isNotEmpty) ...<Widget>[
+                                const SizedBox(height: 1),
+                                Text(
+                                  focus.subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppTheme.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    if (navState.status != NavigationStatus.idle) ...<Widget>[
-                      const SizedBox(height: 8),
-                      const NavigationHud(),
-                    ],
-                    if (widget.topBanner != null) ...<Widget>[
-                      const SizedBox(height: 8),
-                      widget.topBanner!,
-                    ],
-                    if (_nearbyMemorialAlert != null) ...<Widget>[
-                      const SizedBox(height: 8),
-                      _MemorialProximityBanner(
-                        memorial: _nearbyMemorialAlert!.memorial,
-                        distanceMeters: _nearbyMemorialAlert!.distanceMeters,
-                        onTap: () =>
-                            _openMemorialSheet(_nearbyMemorialAlert!.memorial),
-                        onDismiss: () =>
-                            setState(() => _nearbyMemorialAlert = null),
-                      ),
-                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: <Widget>[
+                        TextButton.icon(
+                          key: const Key('focus_back_to_feed'),
+                          onPressed: onBackToFeed,
+                          style: TextButton.styleFrom(
+                            backgroundColor: accent.withValues(alpha: 0.18),
+                            foregroundColor: accent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            minimumSize: const Size(44, 36),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(
+                                color: accent.withValues(alpha: 0.35),
+                              ),
+                            ),
+                          ),
+                          icon: Icon(
+                            Icons.keyboard_arrow_up_rounded,
+                            size: 18,
+                            color: accent,
+                          ),
+                          label: Text(
+                            'Back to Feed',
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              key: const Key('focus_show_all_hero_pins'),
+                              onPressed: onShowAllHeroPins,
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppTheme.textSecondary,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                minimumSize: const Size(44, 36),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                resetLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppTheme.textSecondary,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
             ),
           ),
-
-          // 1-Tap "My Location" floating car-nav GPS crosshair button
-          Positioned(
-            right: 16,
-            bottom: 20,
-            child: SafeArea(
-              top: false,
-              child: Tooltip(
-                message: 'Center on my location',
-                child: Material(
-                  color: const Color(0xEB0E1624),
-                  elevation: 8,
-                  shape: const CircleBorder(
-                    side: BorderSide(
-                      color: AppTheme.accentCyan,
-                      width: 1.4,
-                    ),
-                  ),
-                  child: InkWell(
-                    key: const Key('map_my_location_button'),
-                    customBorder: const CircleBorder(),
-                    onTap: _isLocatingUser
-                        ? null
-                        : () => unawaited(_centerOnMyLocation()),
-                    child: SizedBox(
-                      width: 50,
-                      height: 50,
-                      child: Center(
-                        child: _isLocatingUser
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  color: AppTheme.accentCyan,
-                                ),
-                              )
-                            : const Icon(
-                                Icons.my_location_rounded,
-                                color: AppTheme.accentCyan,
-                                size: 24,
-                              ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
