@@ -549,6 +549,101 @@ void main() {
     );
 
     testWidgets(
+      'direct inner-content drag swipe-up at bottom edge advances page 0 -> 1 and drag-down at top edge returns 1 -> 0',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1080, 1920);
+        tester.view.devicePixelRatio = 2.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final communityRepo = FirestoreCommunityRepository(
+          liveModeOverride: () => false,
+          enableLocalHiveStorage: false,
+        );
+        addTearDown(communityRepo.dispose);
+
+        final now = DateTime.utc(2026, 12, 12, 12, 0);
+        final incidents = sortIncidentsChronological(<Incident>[
+          _makeIncident(
+            id: 'inc-newest',
+            title: 'Newest Arrest Record',
+            occurredAt: now.subtract(const Duration(minutes: 5)),
+            bookingDate: now.subtract(const Duration(minutes: 5)),
+            offenderName: 'Jordan Newest',
+            lat: 33.7599,
+            lng: -84.3999,
+          ),
+          _makeIncident(
+            id: 'inc-second',
+            title: 'Second Arrest Record',
+            occurredAt: now.subtract(const Duration(hours: 1)),
+            bookingDate: now.subtract(const Duration(hours: 1)),
+            offenderName: 'Casey Second',
+            lat: 33.7522,
+            lng: -84.3922,
+          ),
+        ]);
+        final items = incidents.map(IncidentFeedItem.new).toList();
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: <Override>[
+              communityRepositoryProvider.overrideWithValue(communityRepo),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: VerticalPinFeedSheet(
+                category: HeroPinCategory.liveCrime,
+                items: items,
+                scopeLabel: 'ATLANTA',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('LIVE CRIME MAPS • 1 of 2 • NEWEST'),
+          findsOneWidget,
+        );
+
+        // Scroll page 0 inner SingleChildScrollView to the bottom edge.
+        final page0 = find.byKey(const Key('vertical_pin_feed_page_0'));
+        final innerScrollable = find.descendant(
+          of: page0,
+          matching: find.byType(Scrollable),
+        );
+        final ScrollableState scrollState =
+            tester.state<ScrollableState>(innerScrollable.first);
+        scrollState.position.jumpTo(scrollState.position.maxScrollExtent);
+        await tester.pump();
+
+        // Now drag UP directly on the inner page body (NOT the HUD!) to flip to page 1.
+        await tester.drag(page0, const Offset(0, -320));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Second Arrest Record'), findsOneWidget);
+        expect(
+          find.textContaining('LIVE CRIME MAPS • 2 of 2'),
+          findsOneWidget,
+        );
+
+        // Now drag DOWN directly on the top of page 1 inner body to return to page 0.
+        final page1 = find.byKey(const Key('vertical_pin_feed_page_1'));
+        await tester.drag(page1, const Offset(0, 320));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Newest Arrest Record'), findsOneWidget);
+        expect(
+          find.textContaining('LIVE CRIME MAPS • 1 of 2 • NEWEST'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
       'show() returns null without pushing route for empty list, and Close returns null without firing callback',
       (WidgetTester tester) async {
         _configureTallSurface(tester);

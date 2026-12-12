@@ -1558,6 +1558,15 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         .toList(growable: false);
     final scopedSearchMemorials =
         _filterMemorials(scopedMemorials, viewport.searchQuery);
+    // Guarantee the 1 Hip-Hop Memorial Hero Pin appears in EVERY city & state:
+    // if the active city/state has no local memorial (e.g., Oklahoma City),
+    // fall back to all 69 coast-to-coast memorials sorted newest-to-oldest
+    // while keeping each memorial's exact real coordinates for Exact Location Focus.
+    final fallbackMemorials = scopedSearchMemorials.isNotEmpty
+        ? scopedSearchMemorials
+        : _filterMemorials(allMemorials, viewport.searchQuery);
+    final bool memorialUsingNationwideFallback =
+        scopedSearchMemorials.isEmpty && fallbackMemorials.isNotEmpty;
 
     final liveFix = _lastRealUserFix ??
         (() {
@@ -1566,16 +1575,6 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
               ? streamFix
               : null;
         })();
-
-    final visibleScopedMemorials = MapVisibilityFilter.visibleMemorials(
-      memorials: scopedSearchMemorials,
-      showMemorialsLayer: viewport.showMemorialsLayer,
-      introRevealActive: viewport.introRevealActive,
-      memorialsAlwaysOn: viewport.memorialsAlwaysOn,
-      userLat: liveFix?.latitude,
-      userLng: liveFix?.longitude,
-      proximityMeters: MapVisibilityFilter.defaultMemorialProximityMeters,
-    );
 
     final territories = territoriesAsync.when(
       data: (List<Territory> data) => data,
@@ -1606,18 +1605,22 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       loading: () => const <IndieTrack>[],
       error: (Object error, StackTrace stackTrace) => const <IndieTrack>[],
     );
-    final scopedTrackItems = creatorTracks
-        .map((IndieTrack track) {
-          final placed = CreatorPinPlacement.placeTrack(track);
-          return TrackFeedItem(
-            track: placed.track,
-            lat: placed.latitude,
-            lng: placed.longitude,
-            cityLabel: placed.cityLabel,
-          );
-        })
+    final allPlacedTrackItems = creatorTracks.map((IndieTrack track) {
+      final placed = CreatorPinPlacement.placeTrack(track);
+      return TrackFeedItem(
+        track: placed.track,
+        lat: placed.latitude,
+        lng: placed.longitude,
+        cityLabel: placed.cityLabel,
+      );
+    }).toList(growable: false);
+    final scopedTrackItems = allPlacedTrackItems
         .where(heroScope.includesTrack)
         .toList(growable: false);
+    final effectiveTrackItems =
+        scopedTrackItems.isNotEmpty ? scopedTrackItems : allPlacedTrackItems;
+    final bool tracksUsingNationwideFallback =
+        scopedTrackItems.isEmpty && effectiveTrackItems.isNotEmpty;
 
     final activeLivePins = livePinsAsync.when(
       data: (List<LivePin> data) => data,
@@ -1627,30 +1630,71 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     final scopedLivePins = activeLivePins
         .where(heroScope.includesLivePin)
         .toList(growable: false);
+    final effectiveLivePins =
+        scopedLivePins.isNotEmpty ? scopedLivePins : activeLivePins;
+    final bool livePinsUsingNationwideFallback =
+        scopedLivePins.isEmpty && effectiveLivePins.isNotEmpty;
 
+    // In the decluttered 1-pin-per-category architecture, keep all 4 enabled
+    // Hero Pins visible on open across every city & state (30s auto-fade
+    // continues to declutter the multi-pin Public Cameras layer).
     final enabledHeroCategories = <HeroPinCategory>{
       if (viewport.showIncidentsLayer) HeroPinCategory.liveCrime,
-      if (viewport.showMemorialsLayer && visibleScopedMemorials.isNotEmpty)
-        HeroPinCategory.hipHopMemorial,
+      if (viewport.showMemorialsLayer) HeroPinCategory.hipHopMemorial,
       if (viewport.showCreatorPinsLayer) HeroPinCategory.indieStream,
       if (viewport.showLivePinsLayer) HeroPinCategory.livePins,
     };
 
     final heroBundle = DeclutteredHeroBundle.build(
       incidents: incidents,
-      memorials: scopedSearchMemorials,
-      tracks: scopedTrackItems,
-      livePins: scopedLivePins,
+      memorials: fallbackMemorials,
+      tracks: effectiveTrackItems,
+      livePins: effectiveLivePins,
       blockedUserIds: blockedUserIds,
       enabledCategories: enabledHeroCategories,
     );
 
     final activeFocus = viewport.exactLocationFocus;
+    final List<HeroFeedItem> heroDisplayAnchors = activeFocus == null
+        ? heroBundle.visibleStacks.map((HeroPinStack s) {
+            final HeroFeedItem hero = s.hero!;
+            final bool needsCityAnchor = switch (s.category) {
+              HeroPinCategory.hipHopMemorial => memorialUsingNationwideFallback,
+              HeroPinCategory.indieStream => tracksUsingNationwideFallback,
+              HeroPinCategory.livePins => livePinsUsingNationwideFallback,
+              HeroPinCategory.liveCrime => false,
+            };
+            if (!needsCityAnchor) return hero;
+            // Anchor the fallback Hero Pin visibly in the active city's viewport
+            // (so the user sees all 4 Hero Pins immediately on screen), while
+            // every item inside the TikTok feed retains its exact real lat/lng!
+            return switch (hero) {
+              MemorialFeedItem(:final memorial) => MemorialFeedItem(
+                  memorial.copyWith(
+                    latitude: viewport.centerLat,
+                    longitude: viewport.centerLng,
+                  ),
+                ),
+              TrackFeedItem(:final track, :final cityLabel) => TrackFeedItem(
+                  track: track,
+                  lat: viewport.centerLat,
+                  lng: viewport.centerLng,
+                  cityLabel: cityLabel,
+                ),
+              LivePinFeedItem(:final pin) => LivePinFeedItem(
+                  pin.copyWith(
+                    lat: viewport.centerLat,
+                    lng: viewport.centerLng,
+                  ),
+                ),
+              IncidentFeedItem() => hero,
+            };
+          }).toList(growable: false)
+        : const <HeroFeedItem>[];
+
     final heroPlacements = activeFocus == null
         ? layoutHeroPins(
-            heroBundle.visibleStacks
-                .map((HeroPinStack s) => s.hero!)
-                .toList(growable: false),
+            heroDisplayAnchors,
             minSeparationDegrees: heroSeparationDegreesForZoom(_renderedZoom),
           )
         : const <HeroPinPlacement>[];

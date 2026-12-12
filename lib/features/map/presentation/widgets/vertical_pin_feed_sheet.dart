@@ -191,13 +191,14 @@ class _PullGate {
 
 class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
     with TickerProviderStateMixin {
-  static const double _commitFraction = 0.22;
-  static const double _commitMinPx = 48.0;
-  static const double _commitVelocityPxPerSec = 650.0;
-  static const double _closeFraction = 0.25;
-  static const double _closeVelocityPxPerSec = 900.0;
+  static const double _commitFraction = 0.14;
+  static const double _commitMinPx = 36.0;
+  static const double _commitVelocityPxPerSec = 420.0;
+  static const double _closeFraction = 0.22;
+  static const double _closeVelocityPxPerSec = 780.0;
   static const double _lastPageRubberFactor = 0.35;
   static const double _closeDragFactor = 0.6;
+  DateTime? _lastWheelPageSwitch;
 
   late List<HeroFeedItem> _items;
   late int _currentIndex;
@@ -206,8 +207,6 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
       <int, ScrollController>{};
   final _PullGate _pullGate = _PullGate();
 
-  bool _armedForward = false;
-  bool _armedBackward = false;
   int _pullStartPage = 0;
   int _pullDirection = 0; // +1 forward (next), -1 backward (prev/close)
   double _pullOffset = 0.0; // >0 = dragging up (forward), <0 = dragging down
@@ -936,51 +935,60 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
       return false;
     }
 
-    if (notification is ScrollStartNotification) {
-      if (notification.dragDetails != null &&
-          !_isKeyboardOrEditorActive(context)) {
-        _armedForward = notification.metrics.extentAfter <= 1.0;
-        _armedBackward = notification.metrics.extentBefore <= 1.0;
-      } else {
-        _armedForward = false;
-        _armedBackward = false;
-      }
-    } else if (notification is ScrollUpdateNotification) {
-      final bool atEnd = notification.metrics.extentAfter < 1.0 &&
-          notification.metrics.pixels > 0.0;
+    if (notification is ScrollUpdateNotification) {
+      final bool atEnd = notification.metrics.extentAfter <= 4.0 &&
+          (notification.metrics.pixels > 0.0 ||
+              notification.metrics.maxScrollExtent <= 4.0);
       if (atEnd != _atBottomEdge) {
         setState(() => _atBottomEdge = atEnd);
       }
-      if (!_pullGate.isPulling && notification.dragDetails != null) {
-        if (notification.metrics.extentAfter > 1.0) {
-          _armedForward = false;
-        }
-        if (notification.metrics.extentBefore > 1.0) {
-          _armedBackward = false;
-        }
-      }
     } else if (notification is OverscrollNotification) {
-      // Momentum / mouse wheel overscroll (dragDetails == null) is ALWAYS ignored.
+      // Ignore passive momentum overscroll (dragDetails == null).
       if (notification.dragDetails == null ||
           _isKeyboardOrEditorActive(context)) {
         return false;
       }
       if (!_pullGate.isPulling) {
-        if (notification.overscroll > 0 && _armedForward) {
+        if (notification.overscroll > 0) {
           _startPull(direction: 1, fromZone: false);
           _updatePullDelta(notification.overscroll);
-        } else if (notification.overscroll < 0 && _armedBackward) {
+        } else if (notification.overscroll < 0) {
           _startPull(direction: -1, fromZone: false);
           _updatePullDelta(notification.overscroll);
         }
       }
-    } else if (notification is ScrollEndNotification) {
-      if (!_pullGate.isPulling) {
-        _armedForward = false;
-        _armedBackward = false;
-      }
     }
     return false;
+  }
+
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent ||
+        _isAnimatingPage ||
+        _items.length <= 1 ||
+        _isKeyboardOrEditorActive(context)) {
+      return;
+    }
+    final double dy = event.scrollDelta.dy;
+    if (dy.abs() < 24.0) return;
+
+    final ScrollController? controller = _pageScrollControllers[_currentIndex];
+    if (controller == null || !controller.hasClients) return;
+    final ScrollPosition pos = controller.position;
+
+    final DateTime now = DateTime.now();
+    if (_lastWheelPageSwitch != null &&
+        now.difference(_lastWheelPageSwitch!) <
+            const Duration(milliseconds: 420)) {
+      return;
+    }
+
+    if (dy > 0 && pos.extentAfter <= 2.0) {
+      _lastWheelPageSwitch = now;
+      _handleRailNext();
+    } else if (dy < 0 && pos.extentBefore <= 2.0 && _currentIndex > 0) {
+      _lastWheelPageSwitch = now;
+      _handleRailPrev();
+    }
   }
 
   void _onPointerDown(PointerDownEvent event) {
@@ -1004,8 +1012,6 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
         vDown: velocity.pixelsPerSecond.dy,
       );
     }
-    _armedForward = false;
-    _armedBackward = false;
     _velocityTracker = null;
   }
 
@@ -1173,50 +1179,48 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
                           onPointerMove: _onPointerMove,
                           onPointerUp: (_) => _onPointerUpOrCancel(),
                           onPointerCancel: (_) => _onPointerUpOrCancel(),
-                          child: NotificationListener<ScrollNotification>(
-                            onNotification: _onPageScrollNotification,
-                            child: PageView.builder(
-                              key: const Key('vertical_pin_feed_page_view'),
-                              controller: _pageController,
-                              scrollDirection: Axis.vertical,
-                              physics: const NeverScrollableScrollPhysics(),
-                              allowImplicitScrolling: false,
-                              itemCount: total,
-                              onPageChanged: (int newIndex) {
-                                if (_pullGate.isPulling) return;
-                                if (newIndex != _currentIndex) {
-                                  setState(() {
-                                    _currentIndex = newIndex;
-                                    _atBottomEdge = false;
-                                    _caughtUpVisible = false;
-                                  });
-                                }
-                                _dismissSwipeHint();
-                                _prefetchNextMedia();
-                              },
-                              itemBuilder: (BuildContext pageCtx, int index) {
-                                final HeroFeedItem item = _items[index];
-                                return _FeedItemPage(
-                                  key: ValueKey<String>(
-                                    'vertical_pin_feed_page_state_${item.id}',
-                                  ),
-                                  wrapperKey: Key(
-                                    'vertical_pin_feed_page_$index',
-                                  ),
-                                  item: item,
-                                  pullGate: _pullGate,
-                                  onRegisterController: (ScrollController c) =>
-                                      _registerPageController(index, c),
-                                  onUnregisterController:
-                                      (ScrollController c) =>
-                                          _unregisterPageController(index, c),
-                                  onRequestRemoval: widget.onRequestRemoval,
-                                  onUpgradeToPro: widget.onUpgradeToPro,
-                                  onNavigateIncident: widget.onNavigateIncident,
-                                  onNavigateMemorial: widget.onNavigateMemorial,
-                                );
-                              },
-                            ),
+                          onPointerSignal: _onPointerSignal,
+                          child: PageView.builder(
+                            key: const Key('vertical_pin_feed_page_view'),
+                            controller: _pageController,
+                            scrollDirection: Axis.vertical,
+                            physics: const NeverScrollableScrollPhysics(),
+                            allowImplicitScrolling: false,
+                            itemCount: total,
+                            onPageChanged: (int newIndex) {
+                              if (_pullGate.isPulling) return;
+                              if (newIndex != _currentIndex) {
+                                setState(() {
+                                  _currentIndex = newIndex;
+                                  _atBottomEdge = false;
+                                  _caughtUpVisible = false;
+                                });
+                              }
+                              _dismissSwipeHint();
+                              _prefetchNextMedia();
+                            },
+                            itemBuilder: (BuildContext pageCtx, int index) {
+                              final HeroFeedItem item = _items[index];
+                              return _FeedItemPage(
+                                key: ValueKey<String>(
+                                  'vertical_pin_feed_page_state_${item.id}',
+                                ),
+                                wrapperKey: Key(
+                                  'vertical_pin_feed_page_$index',
+                                ),
+                                item: item,
+                                pullGate: _pullGate,
+                                onScrollNotification: _onPageScrollNotification,
+                                onRegisterController: (ScrollController c) =>
+                                    _registerPageController(index, c),
+                                onUnregisterController: (ScrollController c) =>
+                                    _unregisterPageController(index, c),
+                                onRequestRemoval: widget.onRequestRemoval,
+                                onUpgradeToPro: widget.onUpgradeToPro,
+                                onNavigateIncident: widget.onNavigateIncident,
+                                onNavigateMemorial: widget.onNavigateMemorial,
+                              );
+                            },
                           ),
                         ),
 
@@ -1246,12 +1250,19 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
                             right: 64,
                             bottom: 14,
                             child: Center(
-                              child: _SwipeHintPill(
-                                category: widget.category,
-                                total: total,
-                                bounceAnimation: _hintBounceController,
-                                disableAnimations: _disableAnimations,
-                                onTap: _handleRailNext,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onVerticalDragStart: _onZoneDragStart,
+                                onVerticalDragUpdate: _onZoneDragUpdate,
+                                onVerticalDragEnd: _onZoneDragEnd,
+                                onVerticalDragCancel: _onZoneDragCancel,
+                                child: _SwipeHintPill(
+                                  category: widget.category,
+                                  total: total,
+                                  bounceAnimation: _hintBounceController,
+                                  disableAnimations: _disableAnimations,
+                                  onTap: _handleRailNext,
+                                ),
                               ),
                             ),
                           ),
@@ -1266,10 +1277,17 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
                             right: 64,
                             bottom: 14,
                             child: Center(
-                              child: _EdgeCuePill(
-                                category: widget.category,
-                                isLast: _currentIndex >= total - 1,
-                                onTap: _handleRailNext,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onVerticalDragStart: _onZoneDragStart,
+                                onVerticalDragUpdate: _onZoneDragUpdate,
+                                onVerticalDragEnd: _onZoneDragEnd,
+                                onVerticalDragCancel: _onZoneDragCancel,
+                                child: _EdgeCuePill(
+                                  category: widget.category,
+                                  isLast: _currentIndex >= total - 1,
+                                  onTap: _handleRailNext,
+                                ),
                               ),
                             ),
                           ),
@@ -1389,6 +1407,16 @@ class _FeedPageScrollBehavior extends ScrollBehavior {
   final _PullGate gate;
 
   @override
+  Set<PointerDeviceKind> get dragDevices => const <PointerDeviceKind>{
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.invertedStylus,
+        PointerDeviceKind.unknown,
+      };
+
+  @override
   ScrollPhysics getScrollPhysics(BuildContext context) {
     return _FeedHandoffScrollPhysics(
       gate: gate,
@@ -1405,6 +1433,7 @@ class _FeedItemPage extends StatefulWidget {
     required this.wrapperKey,
     required this.item,
     required this.pullGate,
+    required this.onScrollNotification,
     required this.onRegisterController,
     required this.onUnregisterController,
     this.onRequestRemoval,
@@ -1416,6 +1445,7 @@ class _FeedItemPage extends StatefulWidget {
   final Key wrapperKey;
   final HeroFeedItem item;
   final _PullGate pullGate;
+  final bool Function(ScrollNotification notification) onScrollNotification;
   final void Function(ScrollController controller) onRegisterController;
   final void Function(ScrollController controller) onUnregisterController;
   final void Function(Incident incident)? onRequestRemoval;
@@ -1484,9 +1514,12 @@ class _FeedItemPageState extends State<_FeedItemPage> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         child: ColoredBox(
           color: AppTheme.surfaceDark,
-          child: ScrollConfiguration(
-            behavior: _FeedPageScrollBehavior(widget.pullGate),
-            child: embedded,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: widget.onScrollNotification,
+            child: ScrollConfiguration(
+              behavior: _FeedPageScrollBehavior(widget.pullGate),
+              child: embedded,
+            ),
           ),
         ),
       ),

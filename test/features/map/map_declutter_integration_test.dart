@@ -461,34 +461,64 @@ void main() {
         isTrue,
       );
 
-      // 4. Advance past 30s auto-fade (with memorialsAlwaysOn == false & simulated GPS):
-      // Memorial Hero Pin and Camera fade off cleanly, leaving 3 Hero Pins; enabling memorialsAlwaysOn brings Memorial Hero Pin back!
+      // 4. Advance past 30s auto-fade: multi-pin public camera fades off cleanly,
+      // while the single decluttered Hip-Hop Memorial Hero Pin stays visible
+      // whenever showMemorialsLayer is enabled (and hides when layer toggled off).
       container.read(mapControllerProvider.notifier).setScope(MapScope.city);
       await tester.pump();
       await tester.pump(const Duration(seconds: 31));
       await tester.pump();
 
       googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      expect(
+        googleMap.markers.any((Marker m) => m.markerId.value == 'cam_cam-atl-1'),
+        isFalse,
+      );
       contentMarkers = _extractContentMarkers(googleMap);
       expect(
         contentMarkers.map((Marker m) => m.markerId.value).toSet(),
         equals(<String>{
           'hero_live_crime',
+          'hero_hip_hop_memorial',
           'hero_indie_stream',
           'hero_live_pins',
         }),
       );
 
-      container.read(mapControllerProvider.notifier).setMemorialsAlwaysOn(true);
+      // 5. Switch to Oklahoma City (a metro with 0 local OKC memorials):
+      // Hip-Hop Memorial Hero Pin MUST still render via coast-to-coast fallback
+      // anchored inside the active OKC viewport!
+      final okcPreset = MapController.cityPresets.firstWhere(
+        (CityPreset c) => c.citySlug == 'oklahoma_city',
+      );
+      container.read(mapControllerProvider.notifier).selectCityPreset(okcPreset);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      contentMarkers = _extractContentMarkers(googleMap);
+      final okcMemorialMarker = contentMarkers.firstWhere(
+        (Marker m) => m.markerId.value == 'hero_hip_hop_memorial',
+      );
+      expect(
+        (okcMemorialMarker.position.latitude - okcPreset.latitude).abs(),
+        lessThan(0.1),
+      );
+      expect(
+        (okcMemorialMarker.position.longitude - okcPreset.longitude).abs(),
+        lessThan(0.1),
+      );
+
+      // Turning off showMemorialsLayer hides the Memorial Hero Pin cleanly.
+      container.read(mapControllerProvider.notifier).toggleMemorialsLayer();
       await tester.pump();
       googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       contentMarkers = _extractContentMarkers(googleMap);
-      expect(contentMarkers.length, equals(4));
       expect(
         contentMarkers.any(
           (Marker m) => m.markerId.value == 'hero_hip_hop_memorial',
         ),
-        isTrue,
+        isFalse,
       );
     });
 
