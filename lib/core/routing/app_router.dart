@@ -18,10 +18,14 @@ import '../../features/geo_radio/presentation/geo_radio_screen.dart';
 import '../../features/geo_radio/presentation/widgets/persistent_mini_player.dart';
 import '../../features/incidents/domain/incident_model.dart';
 import '../../features/incidents/presentation/incident_providers.dart';
+import '../../features/map/domain/navigation_route_model.dart';
 import '../../features/map/presentation/crime_map_screen.dart';
 import '../../features/map/presentation/map_controller.dart';
+import '../../features/map/presentation/navigation_controller.dart';
 import '../../features/memorials/domain/memorial_model.dart';
 import '../../features/memorials/presentation/memorials_screen.dart';
+import '../../features/monetization/presentation/ad_service.dart';
+import '../../features/monetization/presentation/monetization_controller.dart';
 import '../../features/monetization/presentation/paywall_screen.dart';
 import '../theme/app_theme.dart';
 
@@ -32,33 +36,39 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
 );
 
 /// Opens the 100% free Record Removal / Expungement sheet for an incident.
+/// Strictly suppresses all full-screen ads while the sheet is open.
 Future<void> openFreeOffenderRemovalSheet(
   BuildContext context,
   WidgetRef ref,
   Incident incident,
 ) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppTheme.surfaceDark,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (BuildContext sheetContext) {
-      return MugshotRemovalSheet(
-        incidentId: incident.id,
-        offenderName: incident.allegedOffender?.name,
-        onRedacted: () {
-          unawaited(
-            ref
-                .read(incidentRepositoryProvider)
-                .markOffenderRedacted(incident.id)
-                .then((_) => ref.invalidate(scopedIncidentsProvider)),
-          );
-        },
-      );
-    },
-  );
+  AdService.setFreeRemovalSheetOpen(true);
+  try {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.surfaceDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return MugshotRemovalSheet(
+          incidentId: incident.id,
+          offenderName: incident.allegedOffender?.name,
+          onRedacted: () {
+            unawaited(
+              ref
+                  .read(incidentRepositoryProvider)
+                  .markOffenderRedacted(incident.id)
+                  .then((_) => ref.invalidate(scopedIncidentsProvider)),
+            );
+          },
+        );
+      },
+    );
+  } finally {
+    AdService.setFreeRemovalSheetOpen(false);
+  }
 }
 
 /// Opens the one-click DMCA Safe Harbor copyright infringement dialog and
@@ -179,13 +189,83 @@ GoRouter appRouter(Ref ref) {
   );
 }
 
-class _CrimeMapsShellScaffold extends ConsumerWidget {
+class _CrimeMapsShellScaffold extends ConsumerStatefulWidget {
   const _CrimeMapsShellScaffold({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CrimeMapsShellScaffold> createState() =>
+      _CrimeMapsShellScaffoldState();
+}
+
+class _CrimeMapsShellScaffoldState
+    extends ConsumerState<_CrimeMapsShellScaffold>
+    with WidgetsBindingObserver {
+  // Branch 5 is `/pro` (PaywallScreen) — never interrupt Pro checkout with ads.
+  static const int _proBranchIndex = 5;
+  int _lastBranchIndex = 2; // Initial location is `/map` (branch index 2).
+
+  @override
+  void initState() {
+    super.initState();
+    _lastBranchIndex = widget.navigationShell.currentIndex;
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_preloadFreeTierAds());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  bool get _isPro =>
+      ref.read(monetizationControllerProvider).valueOrNull?.isPro ?? false;
+
+  bool get _isNavigating {
+    final NavigationStatus navStatus =
+        ref.read(navigationControllerProvider).status;
+    return navStatus == NavigationStatus.navigating ||
+        navStatus == NavigationStatus.preview;
+  }
+
+  Future<void> _preloadFreeTierAds() async {
+    if (_isPro) return;
+    await AdService.preloadAppOpenAd(isPro: false);
+    await AdService.preloadInterstitialAd(isPro: false);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(
+        AdService.maybeShowAppOpenAd(
+          isPro: _isPro,
+          isNavigating: _isNavigating,
+        ),
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _CrimeMapsShellScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final int nextIndex = widget.navigationShell.currentIndex;
+    if (nextIndex != _lastBranchIndex) {
+      _lastBranchIndex = nextIndex;
+      unawaited(
+        AdService.maybeShowTransitionInterstitial(
+          isPro: _isPro,
+          isNavigating: _isNavigating,
+          isPaywallRoute: nextIndex == _proBranchIndex,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // Sync active map city/ZIP into the Indie Stream/Podcast queue whenever the user
     // jumps to another city on the map (using ref.listen, never side effects in build).
     ref.listen<({String slug, String name, String zip})>(
@@ -212,7 +292,7 @@ class _CrimeMapsShellScaffold extends ConsumerWidget {
     );
 
     return Scaffold(
-      body: navigationShell,
+      body: widget.navigationShell,
       bottomNavigationBar: PersistentMiniPlayer(
         hideWhenIdle: true,
         onReportDmca: (IndieTrack track) {

@@ -28,6 +28,32 @@ class AdService {
   static bool _initialized = false;
   static final Set<String> _session3dUnlockedIds = <String>{};
 
+  // High-RPM full-screen ad caches & strict policy/UX guards.
+  static AppOpenAd? _cachedAppOpenAd;
+  static DateTime? _appOpenLoadedAt;
+  static bool _isLoadingAppOpen = false;
+  static DateTime? _lastAppOpenShownAt;
+
+  static InterstitialAd? _cachedInterstitialAd;
+  static bool _isLoadingInterstitial = false;
+  static DateTime? _lastInterstitialShownAt;
+  static int _transitionCount = 0;
+
+  static bool _isShowingFullScreenAd = false;
+  static bool _isFreeRemovalSheetOpen = false;
+
+  /// Google AdMob policy caps App Open ad cache lifetime at 4 hours.
+  static const Duration maxAppOpenCacheAge = Duration(hours: 4);
+
+  /// Minimum cooldown between App Open impressions on foreground resume.
+  static const Duration minAppOpenInterval = Duration(minutes: 4);
+
+  /// Matches AdMob Console frequency cap (1 impression per 3 minutes).
+  static const Duration minInterstitialInterval = Duration(minutes: 3);
+
+  /// Minimum non-Pro, non-removal tab transitions before the first interstitial.
+  static const int minTransitionsBeforeInterstitial = 2;
+
   /// Optional test/preview override for rewarded 3D peek availability.
   @visibleForTesting
   static bool? debugRewardedPreviewOverride;
@@ -42,7 +68,29 @@ class AdService {
     VoidCallback? onUnavailable,
   })? debugRewardedLoaderOverride;
 
+  /// Optional test seam for verifying App Open ad gating & ATT-safe requests.
+  @visibleForTesting
+  static Future<bool> Function({
+    required String adUnitId,
+    required AdRequest request,
+  })? debugAppOpenShowOverride;
+
+  /// Optional test seam for verifying Transition Interstitial gating & caps.
+  @visibleForTesting
+  static Future<bool> Function({
+    required String adUnitId,
+    required AdRequest request,
+  })? debugInterstitialShowOverride;
+
   static bool get isInitialized => _initialized;
+
+  static bool get isFreeRemovalSheetOpen => _isFreeRemovalSheetOpen;
+
+  /// Tracks whether the 100% Free Record Removal sheet is currently open so
+  /// full-screen ads are strictly suppressed during record removal flows.
+  static void setFreeRemovalSheetOpen(bool isOpen) {
+    _isFreeRemovalSheetOpen = isOpen;
+  }
 
   /// Builds an AdMob [AdRequest] that enforces `nonPersonalizedAds: true` on
   /// iOS for clean Apple ATT compliance without an upfront tracking prompt.
@@ -73,6 +121,26 @@ class AdService {
     return AppEnv.hasRewardedAdUnit;
   }
 
+  /// Whether live AdMob Transition Interstitial ads may be requested.
+  static bool get isInterstitialSupported {
+    if (kIsWeb || AppEnv.useMockData) return false;
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return false;
+    }
+    return AppEnv.hasInterstitialAdUnit;
+  }
+
+  /// Whether live AdMob App Open ads may be requested.
+  static bool get isAppOpenSupported {
+    if (kIsWeb || AppEnv.useMockData) return false;
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return false;
+    }
+    return AppEnv.hasAppOpenAdUnit;
+  }
+
   /// Whether Pro-gated 3D Flyover surfaces should present the Rewarded 3D Peek
   /// choice sheet ("Unlock Pro" OR "Watch 1 Short Ad for a Free 3D Peek").
   ///
@@ -98,12 +166,24 @@ class AdService {
     }
   }
 
-  /// Clears test overrides and session unlocks between unit tests.
+  /// Clears test overrides, timers, and session unlocks between unit tests.
   @visibleForTesting
   static void resetForTest() {
     _session3dUnlockedIds.clear();
+    _cachedAppOpenAd = null;
+    _appOpenLoadedAt = null;
+    _isLoadingAppOpen = false;
+    _lastAppOpenShownAt = null;
+    _cachedInterstitialAd = null;
+    _isLoadingInterstitial = false;
+    _lastInterstitialShownAt = null;
+    _transitionCount = 0;
+    _isShowingFullScreenAd = false;
+    _isFreeRemovalSheetOpen = false;
     debugRewardedPreviewOverride = null;
     debugRewardedLoaderOverride = null;
+    debugAppOpenShowOverride = null;
+    debugInterstitialShowOverride = null;
   }
 
   /// Starts the SDK exactly once. Safe to call repeatedly (and unawaited);
@@ -113,7 +193,12 @@ class AdService {
   }
 
   static Future<bool> _initializeOnce() async {
-    if (!isSupported && !isRewardedSupported) return false;
+    if (!isSupported &&
+        !isRewardedSupported &&
+        !isInterstitialSupported &&
+        !isAppOpenSupported) {
+      return false;
+    }
     try {
       await MobileAds.instance.initialize();
       _initialized = true;
@@ -121,6 +206,244 @@ class AdService {
       _initialized = false;
     }
     return _initialized;
+  }
+
+  /// Preloads an App Open ad in the background for Free-tier users.
+  /// Never loads on Pro accounts, Web, desktop, or mock builds.
+  static Future<void> preloadAppOpenAd({bool isPro = false}) async {
+    if (isPro || !isAppOpenSupported || _isLoadingAppOpen) return;
+    if (_cachedAppOpenAd != null && _appOpenLoadedAt != null) {
+      if (DateTime.now().difference(_appOpenLoadedAt!) < maxAppOpenCacheAge) {
+        return;
+      }
+      unawaited(_cachedAppOpenAd?.dispose());
+      _cachedAppOpenAd = null;
+      _appOpenLoadedAt = null;
+    }
+
+    final bool ready = await initialize();
+    if (!ready) return;
+
+    _isLoadingAppOpen = true;
+    try {
+      await AppOpenAd.load(
+        adUnitId: AppEnv.admobAppOpenUnitId,
+        request: buildAdRequest(),
+        adLoadCallback: AppOpenAdLoadCallback(
+          onAdLoaded: (AppOpenAd ad) {
+            _isLoadingAppOpen = false;
+            _cachedAppOpenAd = ad;
+            _appOpenLoadedAt = DateTime.now();
+          },
+          onAdFailedToLoad: (LoadAdError error) {
+            _isLoadingAppOpen = false;
+            _cachedAppOpenAd = null;
+            _appOpenLoadedAt = null;
+          },
+        ),
+      );
+    } catch (_) {
+      _isLoadingAppOpen = false;
+    }
+  }
+
+  /// Displays a preloaded App Open ad when returning to the foreground.
+  ///
+  /// Strictly skipped for Pro users, during active turn-by-turn navigation,
+  /// during 100% Free Record Removal, when another full-screen ad is active,
+  /// or within [minAppOpenInterval] of the previous App Open impression.
+  static Future<bool> maybeShowAppOpenAd({
+    required bool isPro,
+    bool isNavigating = false,
+    DateTime? nowOverride,
+    String? adUnitIdOverride,
+    TargetPlatform? platformOverride,
+  }) async {
+    if (isPro ||
+        isNavigating ||
+        _isFreeRemovalSheetOpen ||
+        _isShowingFullScreenAd) {
+      return false;
+    }
+
+    final DateTime now = nowOverride ?? DateTime.now();
+    if (_lastAppOpenShownAt != null &&
+        now.difference(_lastAppOpenShownAt!) < minAppOpenInterval) {
+      return false;
+    }
+
+    final String unitId = (adUnitIdOverride ?? AppEnv.admobAppOpenUnitId).trim();
+    final AdRequest request = buildAdRequest(platformOverride: platformOverride);
+
+    if (debugAppOpenShowOverride != null) {
+      if (unitId.isEmpty) return false;
+      final bool shown = await debugAppOpenShowOverride!(
+        adUnitId: unitId,
+        request: request,
+      );
+      if (shown) {
+        _lastAppOpenShownAt = now;
+      }
+      return shown;
+    }
+
+    if (!isAppOpenSupported) return false;
+
+    final AppOpenAd? ad = _cachedAppOpenAd;
+    final DateTime? loadedAt = _appOpenLoadedAt;
+    if (ad == null ||
+        loadedAt == null ||
+        now.difference(loadedAt) >= maxAppOpenCacheAge) {
+      if (ad != null) {
+        unawaited(ad.dispose());
+        _cachedAppOpenAd = null;
+        _appOpenLoadedAt = null;
+      }
+      unawaited(preloadAppOpenAd(isPro: false));
+      return false;
+    }
+
+    _cachedAppOpenAd = null;
+    _appOpenLoadedAt = null;
+    _isShowingFullScreenAd = true;
+    _lastAppOpenShownAt = now;
+
+    ad.fullScreenContentCallback = FullScreenContentCallback<AppOpenAd>(
+      onAdDismissedFullScreenContent: (AppOpenAd dismissed) {
+        _isShowingFullScreenAd = false;
+        unawaited(dismissed.dispose());
+        unawaited(preloadAppOpenAd(isPro: false));
+      },
+      onAdFailedToShowFullScreenContent: (AppOpenAd failed, AdError error) {
+        _isShowingFullScreenAd = false;
+        unawaited(failed.dispose());
+        unawaited(preloadAppOpenAd(isPro: false));
+      },
+    );
+
+    try {
+      await ad.show();
+      return true;
+    } catch (_) {
+      _isShowingFullScreenAd = false;
+      unawaited(ad.dispose());
+      return false;
+    }
+  }
+
+  /// Preloads a Transition Interstitial ad in the background for Free-tier users.
+  static Future<void> preloadInterstitialAd({bool isPro = false}) async {
+    if (isPro ||
+        !isInterstitialSupported ||
+        _isLoadingInterstitial ||
+        _cachedInterstitialAd != null) {
+      return;
+    }
+
+    final bool ready = await initialize();
+    if (!ready) return;
+
+    _isLoadingInterstitial = true;
+    try {
+      await InterstitialAd.load(
+        adUnitId: AppEnv.admobInterstitialUnitId,
+        request: buildAdRequest(),
+        adLoadCallback: InterstitialAdLoadCallback(
+          onAdLoaded: (InterstitialAd ad) {
+            _isLoadingInterstitial = false;
+            _cachedInterstitialAd = ad;
+          },
+          onAdFailedToLoad: (LoadAdError error) {
+            _isLoadingInterstitial = false;
+            _cachedInterstitialAd = null;
+          },
+        ),
+      );
+    } catch (_) {
+      _isLoadingInterstitial = false;
+    }
+  }
+
+  /// Displays a frequency-capped Transition Interstitial on non-HUD, non-Paywall
+  /// navigation transitions for Free-tier users (max 1 per 3 minutes).
+  static Future<bool> maybeShowTransitionInterstitial({
+    required bool isPro,
+    bool isNavigating = false,
+    bool isPaywallRoute = false,
+    DateTime? nowOverride,
+    String? adUnitIdOverride,
+    TargetPlatform? platformOverride,
+  }) async {
+    if (isPro ||
+        isNavigating ||
+        isPaywallRoute ||
+        _isFreeRemovalSheetOpen ||
+        _isShowingFullScreenAd) {
+      return false;
+    }
+
+    _transitionCount += 1;
+    if (_transitionCount < minTransitionsBeforeInterstitial) {
+      unawaited(preloadInterstitialAd(isPro: false));
+      return false;
+    }
+
+    final DateTime now = nowOverride ?? DateTime.now();
+    if (_lastInterstitialShownAt != null &&
+        now.difference(_lastInterstitialShownAt!) < minInterstitialInterval) {
+      return false;
+    }
+
+    final String unitId =
+        (adUnitIdOverride ?? AppEnv.admobInterstitialUnitId).trim();
+    final AdRequest request = buildAdRequest(platformOverride: platformOverride);
+
+    if (debugInterstitialShowOverride != null) {
+      if (unitId.isEmpty) return false;
+      final bool shown = await debugInterstitialShowOverride!(
+        adUnitId: unitId,
+        request: request,
+      );
+      if (shown) {
+        _lastInterstitialShownAt = now;
+      }
+      return shown;
+    }
+
+    if (!isInterstitialSupported) return false;
+
+    final InterstitialAd? ad = _cachedInterstitialAd;
+    if (ad == null) {
+      unawaited(preloadInterstitialAd(isPro: false));
+      return false;
+    }
+
+    _cachedInterstitialAd = null;
+    _isShowingFullScreenAd = true;
+    _lastInterstitialShownAt = now;
+
+    ad.fullScreenContentCallback = FullScreenContentCallback<InterstitialAd>(
+      onAdDismissedFullScreenContent: (InterstitialAd dismissed) {
+        _isShowingFullScreenAd = false;
+        unawaited(dismissed.dispose());
+        unawaited(preloadInterstitialAd(isPro: false));
+      },
+      onAdFailedToShowFullScreenContent:
+          (InterstitialAd failed, AdError error) {
+        _isShowingFullScreenAd = false;
+        unawaited(failed.dispose());
+        unawaited(preloadInterstitialAd(isPro: false));
+      },
+    );
+
+    try {
+      await ad.show();
+      return true;
+    } catch (_) {
+      _isShowingFullScreenAd = false;
+      unawaited(ad.dispose());
+      return false;
+    }
   }
 
   /// Loads and presents a rewarded video ad to unlock a single-session 3D

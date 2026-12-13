@@ -103,6 +103,90 @@ class AppEnv {
 
   static bool get hasRewardedAdUnit => admobRewardedUnitId.isNotEmpty;
 
+  static const String admobAndroidInterstitialUnitId = String.fromEnvironment(
+    'ADMOB_ANDROID_INTERSTITIAL_UNIT_ID',
+  );
+
+  static const String admobIosInterstitialUnitId = String.fromEnvironment(
+    'ADMOB_IOS_INTERSTITIAL_UNIT_ID',
+  );
+
+  /// Resolves the AdMob interstitial ad unit id for the current mobile platform.
+  static String get admobInterstitialUnitId {
+    if (kIsWeb) return '';
+    final String platformId;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        platformId = admobAndroidInterstitialUnitId;
+      case TargetPlatform.iOS:
+        platformId = admobIosInterstitialUnitId;
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+        return '';
+    }
+    return _isUsableId(platformId) ? platformId : '';
+  }
+
+  static bool get hasInterstitialAdUnit => admobInterstitialUnitId.isNotEmpty;
+
+  static const String admobAndroidAppOpenUnitId = String.fromEnvironment(
+    'ADMOB_ANDROID_APP_OPEN_UNIT_ID',
+  );
+
+  static const String admobIosAppOpenUnitId = String.fromEnvironment(
+    'ADMOB_IOS_APP_OPEN_UNIT_ID',
+  );
+
+  /// Resolves the AdMob App Open ad unit id for the current mobile platform.
+  static String get admobAppOpenUnitId {
+    if (kIsWeb) return '';
+    final String platformId;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        platformId = admobAndroidAppOpenUnitId;
+      case TargetPlatform.iOS:
+        platformId = admobIosAppOpenUnitId;
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+        return '';
+    }
+    return _isUsableId(platformId) ? platformId : '';
+  }
+
+  static bool get hasAppOpenAdUnit => admobAppOpenUnitId.isNotEmpty;
+
+  static const String admobAndroidNativeUnitId = String.fromEnvironment(
+    'ADMOB_ANDROID_NATIVE_UNIT_ID',
+  );
+
+  static const String admobIosNativeUnitId = String.fromEnvironment(
+    'ADMOB_IOS_NATIVE_UNIT_ID',
+  );
+
+  /// Resolves the AdMob Native Advanced ad unit id for the current mobile platform.
+  static String get admobNativeUnitId {
+    if (kIsWeb) return '';
+    final String platformId;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        platformId = admobAndroidNativeUnitId;
+      case TargetPlatform.iOS:
+        platformId = admobIosNativeUnitId;
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+        return '';
+    }
+    return _isUsableId(platformId) ? platformId : '';
+  }
+
+  static bool get hasNativeAdUnit => admobNativeUnitId.isNotEmpty;
+
   static bool _isUsableId(String value) =>
       value.isNotEmpty && !value.startsWith('your_');
 
