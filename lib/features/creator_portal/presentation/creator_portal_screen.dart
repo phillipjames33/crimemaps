@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -32,12 +33,14 @@ class CreatorPortalScreen extends ConsumerStatefulWidget {
   final void Function(String trackId, String targetZip, DateTime boostedUntil)?
       onTrackBoosted;
   final Future<PlatformFile?> Function()? pickAudioOverride;
+  final Future<PlatformFile?> Function()? pickCoverOverride;
 
   const CreatorPortalScreen({
     super.key,
     this.onTrackPublished,
     this.onTrackBoosted,
     this.pickAudioOverride,
+    this.pickCoverOverride,
   });
 
   @override
@@ -87,8 +90,12 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   Uint8List? _selectedCoverBytes;
 
   bool _owns100Percent = false;
+  bool _useGenericCoverArt = false;
+  bool _certifiesCleanArtwork = false;
   bool _isPickingAudio = false;
   bool _isPickingCover = false;
+  bool _isScreeningCover = false;
+  String? _coverRejectionNotice;
 
   @override
   void initState() {
@@ -119,8 +126,15 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   bool get _isWarrantyValid =>
       _owns100Percent && _signatureController.text.trim().length >= 2;
 
+  bool get _hasCustomCover =>
+      !_useGenericCoverArt && _selectedCoverFileName != null;
+
+  bool get _isCoverSafetyValid => !_hasCustomCover || _certifiesCleanArtwork;
+
   bool get _canUpload =>
       _isWarrantyValid &&
+      _isCoverSafetyValid &&
+      !_isScreeningCover &&
       _selectedAudioFileName != null &&
       _titleController.text.trim().isNotEmpty &&
       _artistController.text.trim().isNotEmpty;
@@ -208,42 +222,124 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     }
   }
 
-  Future<void> _pickCoverArt() async {
-    setState(() => _isPickingCover = true);
-    try {
-      final FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const <String>['jpg', 'jpeg', 'png', 'webp'],
-        withData: true,
-      );
+  Future<PlatformFile?> _invokePlatformCoverPicker() async {
+    if (widget.pickCoverOverride != null) {
+      return widget.pickCoverOverride!();
+    }
+    final FilePickerResult? result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const <String>['jpg', 'jpeg', 'png', 'webp'],
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) {
+      return null;
+    }
+    return result.files.first;
+  }
 
-      if (result != null && result.files.isNotEmpty) {
-        final PlatformFile file = result.files.first;
-        final coverFmt =
-            CreatorUploadRepositoryImpl.normalizeCoverFormat(null, file.name);
-        if (coverFmt == null) {
+  Future<void> _pickCoverArt() async {
+    setState(() {
+      _isPickingCover = true;
+      _coverRejectionNotice = null;
+    });
+    try {
+      final PlatformFile? file = await _invokePlatformCoverPicker();
+      if (file == null) return;
+
+      final coverFmt =
+          CreatorUploadRepositoryImpl.normalizeCoverFormat(null, file.name);
+      if (coverFmt == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              backgroundColor: AppTheme.accentCrimson,
+              content: Text('Cover art must be JPG, PNG, or WEBP.'),
+            ),
+          );
+        }
+        return;
+      }
+
+      final String? safePath = kIsWeb ? null : file.path;
+      Uint8List? bytes = file.bytes;
+      if (bytes == null && safePath != null && safePath.isNotEmpty) {
+        final File diskFile = File(safePath);
+        if (diskFile.existsSync()) {
+          bytes = await diskFile.readAsBytes();
+        }
+      }
+
+      final int effectiveCoverSize = bytes?.length ?? file.size;
+      if (effectiveCoverSize <= 0 ||
+          effectiveCoverSize > ComplianceConstants.maxCoverImageUploadBytes) {
+        if (mounted) {
+          const String sizeMsg =
+              'Cover photo must be under 5 MB. Please select a smaller image or use Generic Crime Maps Artwork.';
+          setState(() {
+            _coverRejectionNotice = sizeMsg;
+            _useGenericCoverArt = true;
+            _selectedCoverFileName = null;
+            _selectedCoverMimeType = null;
+            _localCoverPath = null;
+            _selectedCoverBytes = null;
+            _certifiesCleanArtwork = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              backgroundColor: AppTheme.accentCrimson,
+              content: Text(sizeMsg),
+            ),
+          );
+        }
+        return;
+      }
+
+      if (bytes != null) {
+        if (mounted) {
+          setState(() => _isScreeningCover = true);
+        }
+        final CoverPhotoSafetyResult safety = await ref
+            .read(creatorUploadRepositoryProvider)
+            .screenCoverPhoto(
+              imageBytes: bytes,
+              mimeType: coverFmt.mime,
+            );
+        if (!safety.allowed) {
+          final String blockedMsg = safety.reason ??
+              'Photo blocked by Crime Maps No-Nudity Policy. Clean generic artwork will be used instead.';
           if (mounted) {
+            setState(() {
+              _isScreeningCover = false;
+              _coverRejectionNotice = blockedMsg;
+              _useGenericCoverArt = true;
+              _selectedCoverFileName = null;
+              _selectedCoverMimeType = null;
+              _localCoverPath = null;
+              _selectedCoverBytes = null;
+              _certifiesCleanArtwork = false;
+            });
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
+              SnackBar(
                 backgroundColor: AppTheme.accentCrimson,
-                content: Text('Cover art must be JPG, PNG, or WEBP.'),
+                content: Text(blockedMsg),
               ),
             );
           }
           return;
         }
+      }
 
-        final String? safePath = kIsWeb ? null : file.path;
-        final Uint8List? bytes = file.bytes;
-
-        if (mounted) {
-          setState(() {
-            _selectedCoverFileName = file.name;
-            _selectedCoverMimeType = coverFmt.mime;
-            _localCoverPath = safePath;
-            _selectedCoverBytes = bytes;
-          });
-        }
+      if (mounted) {
+        setState(() {
+          _isScreeningCover = false;
+          _useGenericCoverArt = false;
+          _coverRejectionNotice = null;
+          _certifiesCleanArtwork = false;
+          _selectedCoverFileName = file.name;
+          _selectedCoverMimeType = coverFmt.mime;
+          _localCoverPath = safePath;
+          _selectedCoverBytes = bytes;
+        });
       }
     } catch (e) {
       if (mounted) {
@@ -253,7 +349,10 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() => _isPickingCover = false);
+        setState(() {
+          _isPickingCover = false;
+          _isScreeningCover = false;
+        });
       }
     }
   }
@@ -348,7 +447,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
       audioMimeType: _selectedAudioMimeType ?? 'audio/mpeg',
       audioSizeBytes: _selectedAudioSizeBytes,
       localAudioPath: _localAudioPath,
-      localCoverPath: _localCoverPath,
+      localCoverPath: _useGenericCoverArt ? null : _localCoverPath,
       owns100Percent: _owns100Percent,
       signedName: _signatureController.text.trim(),
       signedAt: DateTime.now().toUtc(),
@@ -357,9 +456,9 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
 
     final UploadBinaryPayload binaryPayload = UploadBinaryPayload(
       audioBytes: _selectedAudioBytes,
-      coverBytes: _selectedCoverBytes,
-      coverFileName: _selectedCoverFileName,
-      coverMimeType: _selectedCoverMimeType,
+      coverBytes: _useGenericCoverArt ? null : _selectedCoverBytes,
+      coverFileName: _useGenericCoverArt ? null : _selectedCoverFileName,
+      coverMimeType: _useGenericCoverArt ? null : _selectedCoverMimeType,
     );
 
     try {
@@ -394,6 +493,9 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
           _selectedCoverMimeType = null;
           _localCoverPath = null;
           _selectedCoverBytes = null;
+          _useGenericCoverArt = false;
+          _certifiesCleanArtwork = false;
+          _coverRejectionNotice = null;
           _owns100Percent = false;
         });
       }
@@ -807,99 +909,284 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Optional Cover Art Picker
+            // Cover Art Picker & Photo Safety / No-Nudity Settings
             Container(
+              key: const Key('creator_photo_safety_card'),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppTheme.surfaceElevated,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.borderSubtle),
+                border: Border.all(
+                  color: _coverRejectionNotice != null
+                      ? AppTheme.accentCrimson.withValues(alpha: 0.7)
+                      : AppTheme.borderSubtle,
+                ),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  if (_selectedCoverBytes != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.memory(
-                        _selectedCoverBytes!,
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.cover,
+                  Row(
+                    children: <Widget>[
+                      const Icon(
+                        Icons.verified_user_outlined,
+                        color: AppTheme.accentEmerald,
+                        size: 18,
                       ),
-                    )
-                  else
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceDark,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTheme.borderSubtle),
-                      ),
-                      child: const Icon(
-                        Icons.image_outlined,
-                        color: AppTheme.textSecondary,
-                        size: 20,
-                      ),
-                    ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          _selectedCoverFileName ??
-                              'Cover Art (Optional — JPG, PNG, WEBP)',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      const SizedBox(width: 6),
+                      const Expanded(
+                        child: Text(
+                          'Photo Safety & No-Nudity Settings',
                           style: TextStyle(
                             fontSize: 12.5,
-                            fontWeight: _selectedCoverFileName != null
-                                ? FontWeight.bold
-                                : FontWeight.w500,
-                            color: _selectedCoverFileName != null
-                                ? AppTheme.textPrimary
-                                : AppTheme.textSecondary,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Shown in Indie Stream/Podcast & Mini-Player',
+                      ),
+                      Container(
+                        key: const Key('creator_no_nudity_badge'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentEmerald.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color:
+                                AppTheme.accentEmerald.withValues(alpha: 0.55),
+                          ),
+                        ),
+                        child: const Text(
+                          'NO-NUDITY FILTER ON',
                           style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.textSecondary,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                            color: AppTheme.accentEmerald,
                           ),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Nudity, adult, and sexually explicit photos are strictly prohibited '
+                    '(max 5 MB). Every custom cover photo is screened automatically by '
+                    'SafeSearch — flagged images are blocked and replaced with generic '
+                    'Crime Maps artwork.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.textSecondary,
+                      height: 1.35,
                     ),
                   ),
-                  if (_selectedCoverFileName != null)
-                    IconButton(
-                      tooltip: 'Remove cover art',
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: () {
-                        setState(() {
+                  const SizedBox(height: 6),
+                  SwitchListTile(
+                    key: const Key('creator_generic_cover_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    activeThumbColor: AppTheme.accentCyan,
+                    title: const Text(
+                      'Use Generic Crime Maps Artwork (Safe Mode)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'Skip custom photo upload and publish with clean official Crime Maps cover art',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                    value: _useGenericCoverArt,
+                    onChanged: (bool value) {
+                      setState(() {
+                        _useGenericCoverArt = value;
+                        if (value) {
                           _selectedCoverFileName = null;
                           _selectedCoverMimeType = null;
                           _localCoverPath = null;
                           _selectedCoverBytes = null;
-                        });
-                      },
-                    )
-                  else
-                    OutlinedButton.icon(
-                      key: const Key('creator_pick_cover_button'),
-                      icon: _isPickingCover
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.add_photo_alternate_outlined,
-                              size: 16),
-                      label: const Text('Add Cover'),
-                      onPressed: _isPickingCover ? null : _pickCoverArt,
+                          _certifiesCleanArtwork = false;
+                        }
+                      });
+                    },
+                  ),
+                  if (_coverRejectionNotice != null) ...<Widget>[
+                    const SizedBox(height: 6),
+                    Container(
+                      key: const Key('creator_cover_blocked_banner'),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentCrimson.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppTheme.accentCrimson.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const Icon(
+                            Icons.block_rounded,
+                            color: AppTheme.accentCrimson,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _coverRejectionNotice!,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.accentCrimson,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                  ],
+                  const Divider(height: 16, color: AppTheme.borderSubtle),
+                  Row(
+                    children: <Widget>[
+                      if (_selectedCoverBytes != null && !_useGenericCoverArt)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(
+                            _selectedCoverBytes!,
+                            width: 44,
+                            height: 44,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      else
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppTheme.surfaceDark,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: _useGenericCoverArt
+                                  ? AppTheme.accentCyan.withValues(alpha: 0.6)
+                                  : AppTheme.borderSubtle,
+                            ),
+                          ),
+                          child: Icon(
+                            _useGenericCoverArt
+                                ? Icons.graphic_eq_rounded
+                                : Icons.image_outlined,
+                            color: _useGenericCoverArt
+                                ? AppTheme.accentCyan
+                                : AppTheme.textSecondary,
+                            size: 20,
+                          ),
+                        ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              _useGenericCoverArt
+                                  ? 'Official Generic Crime Maps Cover Art'
+                                  : (_selectedCoverFileName ??
+                                      'Cover Art (Optional — Clean JPG, PNG, WEBP)'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: (_selectedCoverFileName != null ||
+                                        _useGenericCoverArt)
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: (_selectedCoverFileName != null ||
+                                        _useGenericCoverArt)
+                                    ? AppTheme.textPrimary
+                                    : AppTheme.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _isScreeningCover
+                                  ? 'Running automated no-nudity safety scan...'
+                                  : _useGenericCoverArt
+                                      ? 'Clean branded artwork will be used automatically'
+                                      : 'No nudity allowed • Max 5 MB • Shown in Stream & Map Pin',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: _isScreeningCover
+                                    ? AppTheme.accentCyan
+                                    : AppTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!_useGenericCoverArt && _selectedCoverFileName != null)
+                        IconButton(
+                          tooltip: 'Remove cover art',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            setState(() {
+                              _selectedCoverFileName = null;
+                              _selectedCoverMimeType = null;
+                              _localCoverPath = null;
+                              _selectedCoverBytes = null;
+                              _certifiesCleanArtwork = false;
+                            });
+                          },
+                        )
+                      else if (!_useGenericCoverArt)
+                        OutlinedButton.icon(
+                          key: const Key('creator_pick_cover_button'),
+                          icon: (_isPickingCover || _isScreeningCover)
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.add_photo_alternate_outlined,
+                                  size: 16),
+                          label: Text(
+                            _isScreeningCover ? 'Scanning...' : 'Add Cover',
+                          ),
+                          onPressed: (_isPickingCover || _isScreeningCover)
+                              ? null
+                              : _pickCoverArt,
+                        ),
+                    ],
+                  ),
+                  if (_hasCustomCover) ...<Widget>[
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      key: const Key('creator_clean_artwork_checkbox'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      activeColor: AppTheme.accentEmerald,
+                      title: const Text(
+                        'I certify this cover photo contains NO nudity, adult, or '
+                        'sexually explicit content.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                          height: 1.3,
+                        ),
+                      ),
+                      value: _certifiesCleanArtwork,
+                      onChanged: (bool? val) {
+                        setState(() => _certifiesCleanArtwork = val ?? false);
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1204,11 +1491,13 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                   child: Text(
                     !_owns100Percent
                         ? 'Check 100% rights warranty box to enable upload'
-                        : _signatureController.text.trim().length < 2
-                            ? 'Type legal electronic signature to enable upload'
-                            : _selectedAudioFileName == null
-                                ? 'Select MP3/WAV/M4A audio file to enable upload'
-                                : 'Enter track/episode title and artist/host name to enable upload',
+                        : !_isCoverSafetyValid
+                            ? 'Check the No-Nudity photo certification box (or enable Generic Artwork) to enable upload'
+                            : _signatureController.text.trim().length < 2
+                                ? 'Type legal electronic signature to enable upload'
+                                : _selectedAudioFileName == null
+                                    ? 'Select MP3/WAV/M4A audio file to enable upload'
+                                    : 'Enter track/episode title and artist/host name to enable upload',
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppTheme.textSecondary,

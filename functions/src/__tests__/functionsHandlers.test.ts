@@ -371,7 +371,9 @@ describe('onTrackUploaded handler', () => {
         name: 'tracks/artist_1/track_2/cover.png',
         contentType: 'image/png',
         size: 512_000,
-        metadata: undefined,
+        metadata: {
+          cleanArtworkCertified: 'true',
+        },
       },
       db: db.asFirestore(),
       storageOps,
@@ -379,6 +381,7 @@ describe('onTrackUploaded handler', () => {
     });
     expect(coverRes.action).toBe('cover_updated');
     expect(String(db.getDoc('tracks/track_2')?.['coverArtUrl'])).toContain('cover.png');
+    expect(db.getDoc('tracks/track_2')?.['coverModerationStatus']).toBe('approved');
 
     const ignored = await runOnTrackUploaded({
       object: {

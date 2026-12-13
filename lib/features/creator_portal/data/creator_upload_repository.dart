@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -114,10 +116,30 @@ Uint8List generateDemoWavBytes({
   return buffer.buffer.asUint8List();
 }
 
+/// Result of automated no-nudity / SafeSearch screening for a Creator Portal cover photo.
+class CoverPhotoSafetyResult {
+  final bool allowed;
+  final String? reason;
+  final String fallbackCoverUrl;
+
+  const CoverPhotoSafetyResult({
+    required this.allowed,
+    this.reason,
+    this.fallbackCoverUrl = ComplianceConstants.genericTrackCoverUrl,
+  });
+}
+
 /// Contract for indie creator audio uploads, rights validation, and published tracks.
 abstract class CreatorUploadRepository {
   /// Whether live Firebase Auth + Storage + Firestore uploads are active.
   bool get isLiveFirebaseMode;
+
+  /// Screens a candidate cover photo against Crime Maps' No-Nudity Policy
+  /// before upload (Cloud Vision SafeSearch in live mode + format/size checks).
+  Future<CoverPhotoSafetyResult> screenCoverPhoto({
+    required Uint8List imageBytes,
+    required String mimeType,
+  });
 
   Future<IndieTrack> uploadTrack(
     TrackUploadRequest request, {
@@ -224,6 +246,98 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
         'attestationVersion': attestationVersion,
       },
     );
+  }
+
+  /// Builds Firebase Storage [SettableMetadata] for a cover photo upload with
+  /// mandatory `cleanArtworkCertified` metadata matching `storage.rules`.
+  static SettableMetadata buildCoverUploadMetadata({
+    required String normalizedCoverMime,
+  }) {
+    return SettableMetadata(
+      contentType: normalizedCoverMime,
+      customMetadata: const <String, String>{
+        'cleanArtworkCertified': 'true',
+        'noNudityPolicyVersion': ComplianceConstants.noNudityPolicyVersion,
+      },
+    );
+  }
+
+  @override
+  Future<CoverPhotoSafetyResult> screenCoverPhoto({
+    required Uint8List imageBytes,
+    required String mimeType,
+  }) async {
+    final ({String ext, String mime})? fmt =
+        normalizeCoverFormat(mimeType, null);
+    if (fmt == null) {
+      return const CoverPhotoSafetyResult(
+        allowed: false,
+        reason: 'Cover art must be JPG, PNG, or WEBP.',
+      );
+    }
+    if (imageBytes.isEmpty ||
+        imageBytes.length > ComplianceConstants.maxCoverImageUploadBytes) {
+      return const CoverPhotoSafetyResult(
+        allowed: false,
+        reason: 'Cover photo must be under 5 MB.',
+      );
+    }
+
+    if (!isLiveFirebaseMode || _currentLiveUid == null) {
+      // Offline / mock / pre-sign-in mode: local checks pass now; live Storage
+      // upload still enforces server-side SafeSearch inside `onTrackUploaded`.
+      return const CoverPhotoSafetyResult(allowed: true);
+    }
+
+    try {
+      final HttpsCallable callable =
+          FirebaseFunctions.instanceFor(region: 'us-central1')
+              .httpsCallable('screenCoverImage');
+      final HttpsCallableResult<dynamic> response =
+          await callable.call<dynamic>(<String, dynamic>{
+        'imageBase64': base64Encode(imageBytes),
+        'mimeType': fmt.mime,
+      });
+      final Object? raw = response.data;
+      if (raw is Map) {
+        final bool allowed = raw['allowed'] == true;
+        final String? reason = raw['reason'] is String
+            ? (raw['reason'] as String).trim()
+            : null;
+        final String fallback = raw['fallbackCoverUrl'] is String &&
+                (raw['fallbackCoverUrl'] as String).trim().isNotEmpty
+            ? (raw['fallbackCoverUrl'] as String).trim()
+            : ComplianceConstants.genericTrackCoverUrl;
+        return CoverPhotoSafetyResult(
+          allowed: allowed,
+          reason: allowed
+              ? null
+              : (reason?.isNotEmpty == true
+                  ? reason
+                  : 'Photo blocked by Crime Maps No-Nudity Policy. Clean generic artwork will be used instead.'),
+          fallbackCoverUrl: fallback,
+        );
+      }
+      return const CoverPhotoSafetyResult(
+        allowed: false,
+        reason:
+            'Automated photo safety screening returned an unexpected response. Please retry or use Generic Crime Maps Artwork.',
+      );
+    } on FirebaseFunctionsException catch (e) {
+      final String msg = (e.message ?? '').trim();
+      return CoverPhotoSafetyResult(
+        allowed: false,
+        reason: msg.isNotEmpty
+            ? msg
+            : 'Automated photo safety screening failed (${e.code}). Please retry or use Generic Crime Maps Artwork.',
+      );
+    } catch (_) {
+      return const CoverPhotoSafetyResult(
+        allowed: false,
+        reason:
+            'Could not verify photo safety right now. Please retry or use Generic Crime Maps Artwork.',
+      );
+    }
   }
 
   /// Maps Firebase Storage and file I/O upload failures into clear,
@@ -359,9 +473,9 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
 
     if (binaryPayload?.hasCoverBytes == true) {
       if (binaryPayload!.coverBytes!.length >
-          ComplianceConstants.maxAudioUploadBytes) {
+          ComplianceConstants.maxCoverImageUploadBytes) {
         throw const RightsWarrantyViolationException(
-          'Upload blocked: Cover art image exceeds the maximum allowed 25 MB limit.',
+          'Upload blocked: Cover art image exceeds the maximum allowed 5 MB limit.',
         );
       }
       final coverFmt = normalizeCoverFormat(
@@ -433,7 +547,7 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
         title: request.title.trim(),
         genre: request.genre,
         audioUrl: '',
-        coverArtUrl: '',
+        coverArtUrl: ComplianceConstants.genericTrackCoverUrl,
         durationSec: 180,
         citySlug: request.citySlug,
         cityName: request.cityName.trim(),
@@ -460,7 +574,7 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
         'title': initialTrack.title,
         'genre': initialTrack.genre,
         'audioUrl': '',
-        'coverArtUrl': '',
+        'coverArtUrl': ComplianceConstants.genericTrackCoverUrl,
         'durationSec': initialTrack.durationSec,
         'citySlug': initialTrack.citySlug,
         'cityName': initialTrack.cityName,
@@ -552,8 +666,8 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
       }
 
       // 3. Optional cover art upload to `tracks/$uid/$trackId/cover.$ext`
-      //    (matches `storage.rules` and `onTrackUploaded` image handler).
-      String coverUrl = '';
+      //    (matches `storage.rules` and `onTrackUploaded` SafeSearch handler).
+      String coverUrl = ComplianceConstants.genericTrackCoverUrl;
       if (hasCover) {
         final coverFmt = normalizeCoverFormat(
               binaryPayload?.coverMimeType,
@@ -561,11 +675,27 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
             ) ??
             (mime: 'image/jpeg', ext: 'jpg');
 
+        if (!hasCoverBytes) {
+          final File localCoverFile = File(request.localCoverPath!);
+          if (!localCoverFile.existsSync()) {
+            throw const TrackUploadException(
+              'Could not access the selected cover photo. Please re-select it or use Generic Crime Maps Artwork.',
+            );
+          }
+          final int coverDiskLen = localCoverFile.lengthSync();
+          if (coverDiskLen <= 0 ||
+              coverDiskLen > ComplianceConstants.maxCoverImageUploadBytes) {
+            throw const RightsWarrantyViolationException(
+              'Upload blocked: Cover art image must be between 1 byte and 5 MB.',
+            );
+          }
+        }
+
         final Reference coverRef = FirebaseStorage.instance
             .ref()
             .child('tracks/$uid/$trackId/cover.${coverFmt.ext}');
-        final SettableMetadata coverMetadata = SettableMetadata(
-          contentType: coverFmt.mime,
+        final SettableMetadata coverMetadata = buildCoverUploadMetadata(
+          normalizedCoverMime: coverFmt.mime,
         );
 
         final UploadTask coverTask = hasCoverBytes
@@ -632,7 +762,8 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
       genre: request.genre,
       audioUrl: request.localAudioPath ??
           'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-      coverArtUrl: request.localCoverPath ?? '',
+      coverArtUrl: request.localCoverPath ??
+          ComplianceConstants.genericTrackCoverUrl,
       durationSec: 195,
       citySlug: request.citySlug,
       cityName: request.cityName.trim(),
@@ -672,13 +803,20 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
         if (status == 'active') {
           final IndieTrack? parsed = _trackFromFirestore(snap.id, data);
           if (parsed != null) {
+            final String coverModerationStatus =
+                (data['coverModerationStatus'] as String?) ?? '';
+            final bool coverRejected =
+                coverModerationStatus.startsWith('rejected_');
+            final String resolvedCoverUrl = coverRejected
+                ? ComplianceConstants.genericTrackCoverUrl
+                : (parsed.coverArtUrl.isNotEmpty
+                    ? parsed.coverArtUrl
+                    : fallbackTrack.coverArtUrl);
             return parsed.copyWith(
               audioUrl: parsed.audioUrl.isNotEmpty
                   ? parsed.audioUrl
                   : fallbackTrack.audioUrl,
-              coverArtUrl: parsed.coverArtUrl.isNotEmpty
-                  ? parsed.coverArtUrl
-                  : fallbackTrack.coverArtUrl,
+              coverArtUrl: resolvedCoverUrl,
             );
           }
           return fallbackTrack;

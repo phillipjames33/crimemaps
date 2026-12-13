@@ -33,6 +33,12 @@ export const PUBLIC_CAMERA_TYPES: readonly PublicCameraType[] = ['alpr_flock', '
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
+/** Maximum allowed cover artwork size (5 MB). */
+export const MAX_COVER_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** Default clean Crime Maps cover art used when no photo is provided or an explicit photo is blocked. */
+export const GENERIC_TRACK_COVER_URL = 'https://crimemaps-515702.web.app/generic-cover.png';
+
 export const ALLOWED_AUDIO_MIME_TYPES: readonly string[] = [
   'audio/mpeg',
   'audio/wav',
@@ -245,4 +251,21 @@ export function isAllowedAudioMime(contentType: string | undefined): boolean {
 
 export function isAllowedImageMime(contentType: string | undefined): boolean {
   return contentType !== undefined && ALLOWED_IMAGE_MIME_TYPES.includes(contentType.toLowerCase());
+}
+
+/** Validates Storage customMetadata on cover image uploads (mirrors storage.rules). */
+export function validateCleanArtworkMetadata(
+  metadata: Readonly<Record<string, string>> | undefined,
+): ValidationResult {
+  const reasons: string[] = [];
+  if (metadata === undefined) {
+    return {
+      valid: false,
+      reasons: ['Cover photo upload is missing mandatory no-nudity cleanArtworkCertified metadata.'],
+    };
+  }
+  if (metadata['cleanArtworkCertified'] !== 'true') {
+    reasons.push('customMetadata.cleanArtworkCertified must be "true".');
+  }
+  return { valid: reasons.length === 0, reasons };
 }

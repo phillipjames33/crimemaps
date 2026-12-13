@@ -155,6 +155,17 @@ class ComplianceConstants {
   /// Maximum allowed audio file size (25 MB) for creator uploads.
   static const int maxAudioUploadBytes = 25 * 1024 * 1024;
 
+  /// Maximum allowed cover art image size (5 MB) for creator uploads.
+  static const int maxCoverImageUploadBytes = 5 * 1024 * 1024;
+
+  /// Official generic Crime Maps cover artwork used when no custom photo is
+  /// provided or when automated no-nudity screening blocks an explicit image.
+  static const String genericTrackCoverUrl =
+      'https://crimemaps-515702.web.app/generic-cover.png';
+
+  /// Policy version identifier for Creator Portal no-nudity artwork enforcement.
+  static const String noNudityPolicyVersion = '2026-v1.0';
+
   /// Computes the mandatory 45-day expiration timestamp from a booking date.
   static DateTime computeBookingExpiry(DateTime bookingDate) {
     return bookingDate.toUtc().add(const Duration(days: bookingTtlDays));

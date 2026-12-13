@@ -10,6 +10,7 @@
  *  - mugshotPhotoProxy      (onRequest — SSRF-safe allowlisted image proxy)
  *  - activateTrackBoost     (onCall — server-side artist boost persistence)
  *  - revenueCatWebhook      (onRequest — RevenueCat IAP & Pro entitlement webhook)
+ *  - screenCoverImage       (onCall — pre-upload Cloud Vision SafeSearch no-nudity check)
  */
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -31,6 +32,10 @@ import { runOnTrackUploaded, StorageQuarantineOps } from './handlers/onTrackUplo
 import { runSubmitMugshotRemoval } from './handlers/submitMugshotRemoval';
 import { runSyncPublicCameras } from './handlers/syncPublicCameras';
 import { runActivateTrackBoost, runRevenueCatWebhook } from './services/boostService';
+import {
+  runScreenCoverImage,
+  screenImageBytesWithVision,
+} from './services/imageSafetyService';
 
 function ensureAdminApp() {
   return getApps().length === 0 ? initializeApp() : getApp();
@@ -87,6 +92,11 @@ const gcsQuarantineOps: StorageQuarantineOps = {
     const sourceFile = bucket.file(sourceName);
     await sourceFile.copy(bucket.file(destName));
     await sourceFile.delete();
+  },
+  async downloadBytes(bucketName: string, sourceName: string): Promise<Buffer> {
+    const bucket = getStorage(ensureAdminApp()).bucket(bucketName);
+    const [buffer] = await bucket.file(sourceName).download();
+    return buffer;
   },
 };
 
@@ -212,6 +222,12 @@ export const onTrackUploaded = onObjectFinalized(
       },
       db,
       storageOps: gcsQuarantineOps,
+      imageSafetyScreener: (input) =>
+        screenImageBytesWithVision({
+          imageBytes: input.imageBytes,
+          mimeType: input.mimeType,
+          logger,
+        }),
       now: new Date(),
       logger,
     });
@@ -300,6 +316,24 @@ export const revenueCatWebhook = onRequest(
         'REVENUECAT_WEBHOOK_AUTH',
       ),
       now: new Date(),
+      logger,
+    });
+  },
+);
+
+// ───────────── 9. Pre-Upload Cover Photo No-Nudity Screening ─────────────
+export const screenCoverImage = onCall(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    cors: true,
+  },
+  async (request) => {
+    ensureAdminApp();
+    return runScreenCoverImage({
+      data: request.data,
+      uid: request.auth?.uid ?? null,
       logger,
     });
   },

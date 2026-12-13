@@ -12,6 +12,7 @@ import 'package:crime_maps/features/creator_portal/domain/track_upload_request.d
 import 'package:crime_maps/features/creator_portal/presentation/audio_file_picker_helper.dart';
 import 'package:crime_maps/features/creator_portal/presentation/creator_portal_screen.dart';
 import 'package:crime_maps/features/geo_radio/domain/track_model.dart';
+import 'package:crime_maps/features/map/presentation/creator_pin_placement.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -862,5 +863,232 @@ void main() {
       expect(publishedTrack!.status, equals(TrackStatus.active));
       expect(publishedTrack!.rightsWarranty.owns100Percent, isTrue);
     });
+
+    test('buildCoverUploadMetadata sets cleanArtworkCertified and rejects >5 MB cover images', () async {
+      final metadata = CreatorUploadRepositoryImpl.buildCoverUploadMetadata(
+        normalizedCoverMime: 'image/jpeg',
+      );
+      expect(metadata.contentType, equals('image/jpeg'));
+      expect(metadata.customMetadata?['cleanArtworkCertified'], equals('true'));
+      expect(
+        metadata.customMetadata?['noNudityPolicyVersion'],
+        equals(ComplianceConstants.noNudityPolicyVersion),
+      );
+
+      final CreatorUploadRepositoryImpl repo = CreatorUploadRepositoryImpl();
+      final CoverPhotoSafetyResult oversizedRes = await repo.screenCoverPhoto(
+        imageBytes: Uint8List(ComplianceConstants.maxCoverImageUploadBytes + 1),
+        mimeType: 'image/jpeg',
+      );
+      expect(oversizedRes.allowed, isFalse);
+      expect(oversizedRes.reason, contains('5 MB'));
+
+      final TrackUploadRequest req = TrackUploadRequest(
+        artistId: 'artist-cover',
+        artistName: 'Clean Artist',
+        title: 'Clean Cover Track',
+        genre: 'Southern Hip-Hop',
+        citySlug: 'atlanta',
+        cityName: 'Atlanta',
+        stateCode: 'GA',
+        zipCode: '30308',
+        audioFileName: 'track.mp3',
+        audioMimeType: 'audio/mpeg',
+        audioSizeBytes: 1024,
+        owns100Percent: true,
+        signedName: 'Jordan Blake',
+        signedAt: DateTime.now().toUtc(),
+        attestationVersion: ComplianceConstants.rightsAttestationVersion,
+      );
+      expect(
+        () => repo.uploadTrack(
+          req,
+          binaryPayload: UploadBinaryPayload(
+            audioBytes: generateDemoWavBytes(),
+            coverBytes:
+                Uint8List(ComplianceConstants.maxCoverImageUploadBytes + 1),
+            coverFileName: 'huge.jpg',
+            coverMimeType: 'image/jpeg',
+          ),
+        ),
+        throwsA(isA<RightsWarrantyViolationException>()),
+      );
+    });
+
+    testWidgets(
+      'displays Photo Safety & No-Nudity Settings, blocks flagged photos with generic fallback, and requires clean-artwork certification for custom photos',
+      (WidgetTester tester) async {
+        // 1x1 transparent PNG bytes so Image.memory renders cleanly in test.
+        final Uint8List validTinyPng = Uint8List.fromList(<int>[
+          0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+          0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+          0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+          0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+          0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+          0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+          0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+          0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+          0x42, 0x60, 0x82,
+        ]);
+
+        bool shouldBlockCover = true;
+        final _ScreeningStubRepository screeningRepo = _ScreeningStubRepository(
+          onScreen: () => shouldBlockCover
+              ? const CoverPhotoSafetyResult(
+                  allowed: false,
+                  reason:
+                      'Photo blocked by Crime Maps No-Nudity Policy: nude or explicit images are not allowed.',
+                )
+              : const CoverPhotoSafetyResult(allowed: true),
+        );
+
+        IndieTrack? publishedTrack;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: <Override>[
+              creatorUploadRepositoryProvider.overrideWithValue(screeningRepo),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: CreatorPortalScreen(
+                pickCoverOverride: () async => PlatformFile(
+                  name: 'candidate_cover.png',
+                  size: validTinyPng.length,
+                  bytes: validTinyPng,
+                ),
+                onTrackPublished: (IndieTrack track) {
+                  publishedTrack = track;
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('creator_photo_safety_card')), findsOneWidget);
+        expect(find.byKey(const Key('creator_no_nudity_badge')), findsOneWidget);
+        expect(find.byKey(const Key('creator_generic_cover_switch')), findsOneWidget);
+
+        // 1. Flagged photo is blocked immediately -> red banner + switches to Generic Artwork.
+        await tester.ensureVisible(find.byKey(const Key('creator_pick_cover_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('creator_pick_cover_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('creator_cover_blocked_banner')), findsOneWidget);
+        expect(find.textContaining('No-Nudity Policy'), findsWidgets);
+        expect(
+          find.text('Official Generic Crime Maps Cover Art'),
+          findsOneWidget,
+        );
+
+        // 2. Turn off Generic Artwork switch and pick a clean photo -> requires clean artwork checkbox.
+        shouldBlockCover = false;
+        final Finder genericSwitch =
+            find.byKey(const Key('creator_generic_cover_switch'));
+        await tester.ensureVisible(genericSwitch);
+        await tester.pumpAndSettle();
+        await tester.tap(genericSwitch);
+        await tester.pumpAndSettle();
+
+        final Finder pickCoverBtn =
+            find.byKey(const Key('creator_pick_cover_button'));
+        await tester.ensureVisible(pickCoverBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(pickCoverBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('creator_cover_blocked_banner')), findsNothing);
+        expect(
+          find.byKey(const Key('creator_clean_artwork_checkbox')),
+          findsOneWidget,
+        );
+
+        // Fill audio, rights warranty, and signature -> button MUST remain disabled until clean-artwork box is checked!
+        final Finder demoAudioBtn =
+            find.byKey(const Key('creator_demo_audio_button'));
+        await tester.ensureVisible(demoAudioBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(demoAudioBtn);
+        await tester.pumpAndSettle();
+
+        final Finder warrantyBox = find.byKey(const Key('creator_warranty_checkbox'));
+        await tester.ensureVisible(warrantyBox);
+        await tester.pumpAndSettle();
+        await tester.tap(warrantyBox);
+        await tester.pumpAndSettle();
+
+        final Finder sigField = find.byKey(const Key('creator_signature_field'));
+        await tester.ensureVisible(sigField);
+        await tester.pumpAndSettle();
+        await tester.enterText(sigField, 'Jordan Blake');
+        await tester.pumpAndSettle();
+
+        final Finder uploadBtn = find.byKey(const Key('creator_upload_submit_button'));
+        expect(tester.widget<ElevatedButton>(uploadBtn).onPressed, isNull);
+
+        // Check clean-artwork no-nudity box -> upload unlocks and publishes!
+        final Finder cleanBox = find.byKey(const Key('creator_clean_artwork_checkbox'));
+        await tester.ensureVisible(cleanBox);
+        await tester.pumpAndSettle();
+        await tester.tap(cleanBox);
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<ElevatedButton>(uploadBtn).onPressed, isNotNull);
+
+        await tester.ensureVisible(uploadBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(uploadBtn);
+        await tester.pumpAndSettle();
+
+        expect(publishedTrack, isNotNull);
+        expect(publishedTrack!.status, equals(TrackStatus.active));
+      },
+    );
+
+    test('CreatorPinPlacement maps Brooklyn & NYC boroughs to New York instead of Oklahoma City', () {
+      final IndieTrack brooklynTrack = IndieTrack(
+        id: 'trk-brooklyn-test',
+        artistId: 'artist-ny',
+        artistName: 'Big Fame',
+        title: 'Brooklyn Nights',
+        genre: 'Southern Hip-Hop',
+        audioUrl: 'https://example.com/audio.mp3',
+        coverArtUrl: ComplianceConstants.genericTrackCoverUrl,
+        durationSec: 180,
+        citySlug: 'brooklyn',
+        cityName: 'Brooklyn',
+        stateCode: 'NY',
+        zipCode: '11226',
+        rightsWarranty: RightsWarranty(
+          owns100Percent: true,
+          signedName: 'Test Artist',
+          signedAt: DateTime.utc(2026, 12, 1),
+          version: ComplianceConstants.rightsAttestationVersion,
+        ),
+        status: TrackStatus.active,
+        playCount: 0,
+        likeCount: 0,
+      );
+
+      final preset = CreatorPinPlacement.resolveCityPreset(brooklynTrack);
+      expect(preset.citySlug, equals('new_york'));
+      expect(preset.stateCode, equals('NY'));
+    });
   });
+}
+
+class _ScreeningStubRepository extends CreatorUploadRepositoryImpl {
+  final CoverPhotoSafetyResult Function() onScreen;
+
+  _ScreeningStubRepository({required this.onScreen});
+
+  @override
+  Future<CoverPhotoSafetyResult> screenCoverPhoto({
+    required Uint8List imageBytes,
+    required String mimeType,
+  }) async {
+    return onScreen();
+  }
 }

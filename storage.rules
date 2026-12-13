@@ -14,6 +14,10 @@ service firebase.storage {
       return request.resource.contentType.matches('^audio/.*$');
     }
 
+    function isImageUpload() {
+      return request.resource.contentType.matches('^image/(jpeg|png|webp)$');
+    }
+
     // 100% Indie Music Rights: audio requires a signed ownership warranty.
     function hasRightsWarrantyMetadata() {
       return request.resource.metadata != null
@@ -24,13 +28,27 @@ service firebase.storage {
         && request.resource.metadata.signedName.trim().size() > 0;
     }
 
+    // No-Nudity / Safe Artwork Policy: cover images require explicit clean-artwork certification
+    // and are capped at 5 MB before server-side Cloud Vision SafeSearch verification.
+    function hasCleanArtworkMetadata() {
+      return request.resource.metadata != null
+        && 'cleanArtworkCertified' in request.resource.metadata
+        && request.resource.metadata.cleanArtworkCertified == 'true';
+    }
+
     match /tracks/{artistId}/{trackId}/{fileName} {
       allow read: if true;
       allow create, update: if request.auth != null
         && request.auth.uid == artistId
-        && request.resource.size <= 25 * 1024 * 1024
         && isAllowedContentType()
-        && (!isAudioUpload() || hasRightsWarrantyMetadata());
+        && (
+          (isAudioUpload()
+            && request.resource.size <= 25 * 1024 * 1024
+            && hasRightsWarrantyMetadata())
+          || (isImageUpload()
+            && request.resource.size <= 5 * 1024 * 1024
+            && hasCleanArtworkMetadata())
+        );
       // Deletion is backend-only (preserves DMCA / moderation evidence).
       allow delete: if false;
     }

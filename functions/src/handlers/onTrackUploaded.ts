@@ -6,11 +6,15 @@
  * and quarantining + rejecting non-compliant uploads.
  */
 import { UploadedObjectInfo } from '../types';
+import { ImageSafetyScreener } from '../services/imageSafetyService';
 import {
+  GENERIC_TRACK_COVER_URL,
   isAllowedAudioMime,
   isAllowedImageMime,
+  MAX_COVER_IMAGE_BYTES,
   MAX_UPLOAD_BYTES,
   RIGHTS_ATTESTATION_VERSION,
+  validateCleanArtworkMetadata,
   validateRightsMetadata,
   validateRightsWarranty,
 } from '../utils/compliance';
@@ -110,12 +114,14 @@ export function buildPublicMediaUrl(
 
 export interface StorageQuarantineOps {
   moveToQuarantine(bucket: string, sourceName: string, destName: string): Promise<void>;
+  downloadBytes?(bucket: string, sourceName: string): Promise<Buffer>;
 }
 
 export interface OnTrackUploadedDeps {
   object: UploadedObjectInfo;
   db: FirebaseFirestore.Firestore;
   storageOps: StorageQuarantineOps;
+  imageSafetyScreener?: ImageSafetyScreener;
   now?: Date;
   logger?: LoggerLike;
 }
@@ -163,20 +169,129 @@ export async function runOnTrackUploaded(
 
   const baseContentType = stripMimeParameters(object.contentType);
 
-  // Cover art uploads only update coverArtUrl when valid.
+  // Cover art uploads enforce 5 MB cap, mandatory no-nudity cleanArtworkCertified
+  // metadata, and automated Cloud Vision SafeSearch screening before publishing.
   if (isAllowedImageMime(baseContentType)) {
-    if (object.size <= 0 || object.size > MAX_UPLOAD_BYTES) {
-      const quarantinedPath = await quarantineFile(storageOps, object.bucket, object.name, parsed, log);
+    const rejectCover = async (
+      reasons: string[],
+      moderationStatus: 'rejected_size' | 'rejected_uncertified' | 'rejected_nsfw',
+    ): Promise<OnTrackUploadedResult> => {
+      const quarantinedPath = await quarantineFile(
+        storageOps,
+        object.bucket,
+        object.name,
+        parsed,
+        log,
+      );
+      const rejectionReason = reasons.join(' ');
+      await trackRef.set(
+        {
+          coverArtUrl: GENERIC_TRACK_COVER_URL,
+          coverModerationStatus: moderationStatus,
+          coverRejectionReason: rejectionReason,
+          updatedAt: now,
+        },
+        { merge: true },
+      );
+
+      // Keep any Live Pins pointing at this track free of rejected imagery.
+      try {
+        const pinSnap = await db
+          .collection('live_pins')
+          .where('targetId', '==', trackId)
+          .get();
+        const updates: Array<Promise<unknown>> = [];
+        for (const doc of pinSnap.docs) {
+          const pinData = asRecord(doc.data());
+          if (pinData?.['targetType'] === 'track') {
+            updates.push(
+              doc.ref.set(
+                {
+                  previewImageUrl: GENERIC_TRACK_COVER_URL,
+                  updatedAt: now,
+                },
+                { merge: true },
+              ),
+            );
+          }
+        }
+        if (updates.length > 0) {
+          await Promise.all(updates);
+        }
+      } catch (err) {
+        log.warn('Failed to scrub rejected cover art from live_pins', {
+          trackId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+
+      log.warn('Rejected cover image upload and substituted generic cover art', {
+        trackId,
+        artistId,
+        moderationStatus,
+        reasons,
+      });
       return {
         action: 'rejected',
         trackId,
         artistId,
-        reasons: [`Cover image exceeds ${MAX_UPLOAD_BYTES} byte limit or is empty.`],
+        reasons,
         quarantinedPath,
       };
+    };
+
+    if (!Number.isFinite(object.size) || object.size <= 0 || object.size > MAX_COVER_IMAGE_BYTES) {
+      return rejectCover(
+        [`Cover image exceeds ${MAX_COVER_IMAGE_BYTES} byte (5 MB) limit or is empty.`],
+        'rejected_size',
+      );
     }
+
+    const cleanMetaCheck = validateCleanArtworkMetadata(object.metadata);
+    if (!cleanMetaCheck.valid) {
+      return rejectCover(cleanMetaCheck.reasons, 'rejected_uncertified');
+    }
+
+    if (deps.imageSafetyScreener !== undefined && storageOps.downloadBytes !== undefined) {
+      let imageBytes: Buffer;
+      try {
+        imageBytes = await storageOps.downloadBytes(object.bucket, object.name);
+      } catch (err) {
+        return rejectCover(
+          [
+            `Cover image could not be read for automated safety screening (${
+              err instanceof Error ? err.message : String(err)
+            }).`,
+          ],
+          'rejected_nsfw',
+        );
+      }
+
+      const safety = await deps.imageSafetyScreener({
+        imageBytes,
+        mimeType: baseContentType,
+      });
+      if (!safety.safe) {
+        return rejectCover(
+          [
+            safety.reason ??
+              'Cover photo blocked by Crime Maps No-Nudity Policy. Clean generic artwork has been applied.',
+          ],
+          'rejected_nsfw',
+        );
+      }
+    }
+
     const coverArtUrl = buildPublicMediaUrl(object.bucket, object.name, object.metadata);
-    await trackRef.set({ coverArtUrl, updatedAt: now }, { merge: true });
+    await trackRef.set(
+      {
+        coverArtUrl,
+        coverModerationStatus: 'approved',
+        coverRejectionReason: null,
+        updatedAt: now,
+      },
+      { merge: true },
+    );
     return { action: 'cover_updated', trackId, artistId, coverArtUrl };
   }
 

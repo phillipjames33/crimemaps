@@ -34,8 +34,78 @@ class CreatorPinPlacement {
     return hash;
   }
 
-  /// Resolves a [CityPreset] for [track] using `citySlug`, `cityName`, or
-  /// `zipCode`, falling back to Atlanta (first preset) when unknown.
+  static const Map<String, String> _metroAliases = <String, String>{
+    // New York Metro & 5 Boroughs
+    'brooklyn': 'new_york',
+    'queens': 'new_york',
+    'bronx': 'new_york',
+    'the_bronx': 'new_york',
+    'manhattan': 'new_york',
+    'harlem': 'new_york',
+    'staten_island': 'new_york',
+    'nyc': 'new_york',
+    'new_york_city': 'new_york',
+    'newark': 'new_york',
+    'jersey_city': 'new_york',
+    'yonkers': 'new_york',
+    // Los Angeles Metro
+    'compton': 'los_angeles',
+    'inglewood': 'los_angeles',
+    'long_beach': 'los_angeles',
+    'hollywood': 'los_angeles',
+    'pasadena': 'los_angeles',
+    'watts': 'los_angeles',
+    'anaheim': 'los_angeles',
+    // San Francisco Bay Area
+    'oakland': 'san_francisco',
+    'berkeley': 'san_francisco',
+    'san_jose': 'san_francisco',
+    'richmond': 'san_francisco',
+    'vallejo': 'san_francisco',
+    // Atlanta Metro
+    'decatur': 'atlanta',
+    'marietta': 'atlanta',
+    'east_point': 'atlanta',
+    'college_park': 'atlanta',
+    'stone_mountain': 'atlanta',
+    // Oklahoma City Metro
+    'okc': 'oklahoma_city',
+    'edmond': 'oklahoma_city',
+    'norman': 'oklahoma_city',
+    'moore': 'oklahoma_city',
+    'midwest_city': 'oklahoma_city',
+    'yukon': 'oklahoma_city',
+    // Dallas-Fort Worth Metro
+    'fort_worth': 'dallas',
+    'arlington': 'dallas',
+    'plano': 'dallas',
+    'garland': 'dallas',
+    'irving': 'dallas',
+    // Miami / South Florida
+    'miami_beach': 'miami',
+    'hialeah': 'miami',
+    'fort_lauderdale': 'miami',
+    'broward': 'miami',
+    // Chicago / Detroit / Houston / DMV
+    'evanston': 'chicago',
+    'gary': 'chicago',
+    'flint': 'detroit',
+    'dearborn': 'detroit',
+    'sugar_land': 'houston',
+    'pasadena_tx': 'houston',
+  };
+
+  static String _normalizeKey(String raw) {
+    return raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+  }
+
+  /// Resolves a [CityPreset] for [track] using `citySlug`, `cityName`,
+  /// metro/borough aliases (e.g., Brooklyn → New York), `zipCode`, or
+  /// `stateCode`, falling back to the first preset only when completely unknown.
   static CityPreset resolveCityPreset(IndieTrack track) {
     final slugMatch = MapController.matchCityPreset(track.citySlug);
     if (slugMatch != null) return slugMatch;
@@ -43,8 +113,29 @@ class CreatorPinPlacement {
     final nameMatch = MapController.matchCityPreset(track.cityName);
     if (nameMatch != null) return nameMatch;
 
+    final String? aliasFromSlug = _metroAliases[_normalizeKey(track.citySlug)];
+    if (aliasFromSlug != null) {
+      final aliasMatch = MapController.matchCityPreset(aliasFromSlug);
+      if (aliasMatch != null) return aliasMatch;
+    }
+
+    final String? aliasFromName = _metroAliases[_normalizeKey(track.cityName)];
+    if (aliasFromName != null) {
+      final aliasMatch = MapController.matchCityPreset(aliasFromName);
+      if (aliasMatch != null) return aliasMatch;
+    }
+
     final zipMatch = MapController.matchCityPreset(track.zipCode);
     if (zipMatch != null) return zipMatch;
+
+    final String stateUpper = track.stateCode.trim().toUpperCase();
+    if (stateUpper.length == 2) {
+      for (final preset in MapController.cityPresets) {
+        if (preset.stateCode.toUpperCase() == stateUpper) {
+          return preset;
+        }
+      }
+    }
 
     return MapController.cityPresets.first;
   }
