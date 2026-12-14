@@ -11,6 +11,10 @@
  *  - activateTrackBoost     (onCall — server-side artist boost persistence)
  *  - revenueCatWebhook      (onRequest — RevenueCat IAP & Pro entitlement webhook)
  *  - screenCoverImage       (onCall — pre-upload Cloud Vision SafeSearch no-nudity check)
+ *  - renderPinPage          (onRequest — CAP Week 1 SSR Living Pin Micro-Shell)
+ *  - renderPinOgImage       (onRequest — CAP Week 1 Dynamic 1200x630 PNG OG & QR Capsule)
+ *  - submitLivePinAction    (onRequest — CAP Week 1 Zero-Login Guest Vote & Reply API)
+ *  - logShareHop            (onRequest — CAP Week 1 Cross-Messenger Viral Attribution Logger)
  */
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -29,6 +33,9 @@ import { runIngestCrimeFeeds } from './handlers/ingestCrimeFeeds';
 import { runMugshotPhotoProxy } from './handlers/mugshotPhotoProxy';
 import { runHighSeverityIncident } from './handlers/onHighSeverityIncident';
 import { runOnTrackUploaded, StorageQuarantineOps } from './handlers/onTrackUploaded';
+import { runRenderPinOgImage } from './handlers/renderPinOgImage';
+import { runRenderPinPage } from './handlers/renderPinPage';
+import { runLogShareHop, runSubmitLivePinAction } from './handlers/submitLivePinAction';
 import { runSubmitMugshotRemoval } from './handlers/submitMugshotRemoval';
 import { runSyncPublicCameras } from './handlers/syncPublicCameras';
 import { runActivateTrackBoost, runRevenueCatWebhook } from './services/boostService';
@@ -335,6 +342,99 @@ export const screenCoverImage = onCall(
       data: request.data,
       uid: request.auth?.uid ?? null,
       logger,
+    });
+  },
+);
+
+// ───────────── 10. CAP Week 1: SSR Living Pin Micro-Shell ─────────────
+export const renderPinPage = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runRenderPinPage({
+      db,
+      req: {
+        method: req.method,
+        path: req.path,
+        url: req.originalUrl ?? req.url,
+        query: req.query as Record<string, unknown>,
+      },
+      res,
+    });
+  },
+);
+
+// ───────────── 11. CAP Week 1: Dynamic Living OG & QR Capsule PNG ─────────────
+export const renderPinOgImage = onRequest(
+  {
+    region: 'us-central1',
+    memory: '512MiB',
+    timeoutSeconds: 30,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runRenderPinOgImage({
+      db,
+      req: {
+        method: req.method,
+        path: req.path,
+        url: req.originalUrl ?? req.url,
+        query: req.query as Record<string, unknown>,
+      },
+      res,
+    });
+  },
+);
+
+// ───────────── 12. CAP Week 1: Zero-Login Guest Vote & Comment Action ─────────────
+export const submitLivePinAction = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runSubmitLivePinAction({
+      db,
+      req: {
+        method: req.method,
+        body: req.body,
+        headers: req.headers,
+      },
+      res,
+      now: new Date(),
+      logger,
+    });
+  },
+);
+
+// ───────────── 13. CAP Week 1: Cross-Messenger Viral Attribution Logger ─────────────
+export const logShareHop = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 15,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runLogShareHop({
+      db,
+      req: {
+        method: req.method,
+        body: req.body,
+        headers: req.headers,
+      },
+      res,
+      now: new Date(),
     });
   },
 );

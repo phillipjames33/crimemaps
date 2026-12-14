@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Live Pin Thread — Crime Maps</title>
-  <meta name="description" content="View a real-time shared Crime Maps Live Pin and follow live community comments as they update automatically.">
+  <meta name="description" content="View a real-time shared Crime Maps Live Pin and join live community votes & comments instantly with zero app install.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Live Pin Thread — Crime Maps">
-  <meta property="og:description" content="Open this real-time Crime Maps Live Pin to see live community comments, votes, and civic map context as people chime in.">
+  <meta property="og:description" content="Open this real-time Crime Maps Live Pin to vote, comment, and explore live neighborhood alerts instantly.">
   <meta property="og:image" content="https://crimemaps-515702.web.app/og-card.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Live Pin Thread — Crime Maps">
@@ -18,18 +18,17 @@
     .live-banner {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      padding: 6px 13px;
+      gap: 8px;
+      padding: 6px 12px;
       border-radius: 999px;
       background: rgba(16, 185, 129, 0.14);
       border: 1px solid rgba(16, 185, 129, 0.42);
       color: #6ee7b7;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
-
     .live-dot {
       width: 9px;
       height: 9px;
@@ -39,51 +38,37 @@
       animation: livePulse 1.8s infinite;
       flex-shrink: 0;
     }
-
     @keyframes livePulse {
       0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); }
       70% { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
-
     .pin-top-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
-
-    .sync-status {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
+    .sync-status { font-size: 0.8rem; color: var(--muted); }
     .pin-hero {
       background: linear-gradient(165deg, var(--surface) 0%, #152238 100%);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 24px;
+      padding: 20px;
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36);
     }
-
     .pin-header-grid {
       display: grid;
-      grid-template-columns: 112px 1fr;
-      gap: 18px;
+      grid-template-columns: 104px 1fr;
+      gap: 16px;
       align-items: start;
     }
-
-    @media (max-width: 600px) {
-      .pin-header-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
+    @media (max-width: 560px) { .pin-header-grid { grid-template-columns: 1fr; } }
     .pin-thumb-wrap {
-      width: 112px;
-      height: 112px;
+      width: 104px;
+      height: 104px;
       border-radius: 16px;
       overflow: hidden;
       border: 2px solid rgba(56, 189, 248, 0.45);
@@ -92,257 +77,129 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.16);
     }
-
-    .pin-thumb-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .pin-thumb-placeholder {
-      font-size: 2rem;
-      font-weight: 700;
-      color: var(--accent);
-      text-align: center;
-      padding: 8px;
-    }
-
-    .pin-title {
-      margin: 6px 0 6px;
-      font-size: 1.55rem;
-      line-height: 1.25;
-      color: var(--text);
-    }
-
-    .pin-subtitle {
-      margin: 0 0 10px;
-      color: #c7d4e8;
-      font-size: 0.98rem;
-    }
-
-    .pin-meta-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .meta-pill {
+    .pin-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pin-thumb-placeholder { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+    .pin-title { margin: 6px 0; font-size: 1.48rem; line-height: 1.24; color: var(--text); }
+    .pin-subtitle { margin: 0 0 10px; color: #c7d4e8; font-size: 0.96rem; }
+    .pin-meta-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+    .meta-pill, .vote-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.82rem;
+      font-weight: 700;
       color: var(--text);
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
-      padding: 4px 10px;
+      padding: 6px 12px;
       border-radius: 999px;
     }
-
-    .meta-pill.up {
-      color: #6ee7b7;
-      border-color: rgba(16, 185, 129, 0.35);
-      background: rgba(16, 185, 129, 0.1);
+    .vote-btn { cursor: pointer; transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease; }
+    .vote-btn:hover { transform: translateY(-1px); }
+    .vote-btn.up { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1); }
+    .vote-btn.up.active { background: rgba(16, 185, 129, 0.28); border-color: #10b981; }
+    .vote-btn.down { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.1); }
+    .vote-btn.down.active { background: rgba(239, 68, 68, 0.28); border-color: #ef4444; }
+    .audio-card {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
     }
-
-    .meta-pill.down {
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.35);
-      background: rgba(239, 68, 68, 0.1);
-    }
-
+    .audio-card audio { width: 100%; margin-top: 8px; height: 38px; }
     .opening-comment {
-      margin-top: 18px;
-      padding: 14px 16px;
+      margin-top: 16px;
+      padding: 13px 15px;
       border-radius: 12px;
       background: rgba(56, 189, 248, 0.08);
       border: 1px solid rgba(56, 189, 248, 0.28);
     }
-
-    .opening-comment-author {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--accent);
-      margin-bottom: 4px;
-    }
-
-    .opening-comment-text {
-      margin: 0;
-      color: var(--text);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
+    .opening-comment-author { font-size: 0.82rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+    .opening-comment-text { margin: 0; color: var(--text); white-space: pre-wrap; word-break: break-word; }
     .redacted-box {
-      margin-top: 16px;
-      padding: 14px 16px;
+      margin-top: 14px;
+      padding: 13px 15px;
       border-radius: 12px;
       background: rgba(16, 185, 129, 0.1);
       border: 1px solid rgba(16, 185, 129, 0.38);
       color: #c6f0df;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
-
-    .cta-panel {
-      margin-top: 20px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
+    .cta-panel { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
     .btn-live {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 12px 18px;
+      gap: 7px;
+      padding: 11px 16px;
       border-radius: 11px;
       font-weight: 700;
-      font-size: 0.94rem;
+      font-size: 0.9rem;
       cursor: pointer;
       border: 1px solid transparent;
       text-decoration: none;
-      transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+      transition: transform 0.14s ease, border-color 0.14s ease;
     }
-
-    .btn-live:hover {
-      text-decoration: none;
-      transform: translateY(-1px);
+    .btn-live:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-live.primary { background: linear-gradient(135deg, var(--accent), #0ea5e9); color: #03111f; }
+    .btn-live.wa { background: rgba(34, 197, 94, 0.18); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+    .btn-live.tg { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border-color: rgba(56, 189, 248, 0.42); }
+    .btn-live.ghost { background: rgba(255, 255, 255, 0.05); color: var(--text); border-color: var(--border); }
+    .btn-live.ghost:hover { border-color: var(--accent); }
+    .share-nudge {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(56, 189, 248, 0.12));
+      border: 1px solid rgba(16, 185, 129, 0.45);
     }
-
-    .btn-live.primary {
-      background: linear-gradient(135deg, var(--accent), #0ea5e9);
-      color: #03111f;
-      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.28);
+    .share-nudge-title { font-size: 0.92rem; font-weight: 800; color: #a7f3d0; margin: 0 0 8px; }
+    .composer-card {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 16px;
     }
-
-    .btn-live.play {
-      background: rgba(16, 185, 129, 0.16);
-      color: #a7f3d0;
-      border-color: rgba(16, 185, 129, 0.45);
-    }
-
-    .btn-live.ghost {
-      background: rgba(255, 255, 255, 0.04);
+    .composer-row { display: flex; flex-direction: column; gap: 10px; }
+    .cap-input, .cap-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1220;
       color: var(--text);
-      border-color: var(--border);
+      font-family: inherit;
+      font-size: 0.94rem;
+      padding: 10px 12px;
     }
-
-    .btn-live.ghost:hover {
-      border-color: var(--accent);
-    }
-
-    .thread-section {
-      margin-top: 24px;
-    }
-
-    .thread-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .thread-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
+    .cap-textarea { min-height: 76px; resize: vertical; }
+    .cap-input:focus, .cap-textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .composer-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .composer-status { font-size: 0.82rem; color: #6ee7b7; min-height: 1.1em; }
+    .composer-status.err { color: #fca5a5; }
+    .thread-section { margin-top: 22px; }
+    .thread-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .thread-list { display: flex; flex-direction: column; gap: 10px; }
     .comment-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 14px 16px;
-      transition: border-color 0.25s ease, background-color 0.25s ease;
+      padding: 13px 15px;
     }
-
-    .comment-card.fresh {
-      border-color: rgba(16, 185, 129, 0.65);
-      background: rgba(16, 185, 129, 0.06);
-    }
-
-    .comment-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 6px;
-    }
-
-    .comment-author {
-      font-weight: 700;
-      font-size: 0.9rem;
-      color: var(--text);
-    }
-
-    .comment-time {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .comment-body {
-      margin: 0 0 10px;
-      color: #d7e2f2;
-      font-size: 0.95rem;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .comment-votes {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .vote-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-
-    .vote-chip.up {
-      color: #6ee7b7;
-      border-color: rgba(16, 185, 129, 0.3);
-    }
-
-    .vote-chip.down {
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.3);
-    }
-
-    .state-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px 24px;
-      text-align: center;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .share-toast {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: #6ee7b7;
-      min-height: 1.2em;
-    }
+    .comment-card.fresh { border-color: rgba(16, 185, 129, 0.65); background: rgba(16, 185, 129, 0.06); }
+    .comment-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .comment-author { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+    .comment-time { font-size: 0.78rem; color: var(--muted); }
+    .comment-body { margin: 0 0 10px; color: #d7e2f2; font-size: 0.94rem; white-space: pre-wrap; word-break: break-word; }
+    .comment-votes { display: flex; gap: 8px; align-items: center; }
+    .state-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 26px 22px; text-align: center; }
+    .hidden { display: none !important; }
+    .share-toast { font-size: 0.82rem; font-weight: 600; color: #6ee7b7; min-height: 1.2em; margin-top: 8px; }
+    body.cap-embedded header { display: none; }
+    body.cap-embedded main { padding-top: 14px; }
   </style>
 </head>
 <body>
@@ -355,9 +212,9 @@
       <nav aria-label="Primary navigation">
         <a href="/">Overview</a>
         <a href="/app/#/live-pins" class="active">Live Pins</a>
-        <a href="/app/">Live Web App</a>
-        <a href="/removal.html">Free Record Removal</a>
-        <a href="/terms.html">Terms &amp; DMCA</a>
+        <a href="/app/">Full 3D Map</a>
+        <a href="/creators">Creators</a>
+        <a href="/removal.html">Free Removal</a>
       </nav>
     </div>
   </header>
@@ -366,33 +223,23 @@
     <div class="pin-top-bar">
       <div class="live-banner" role="status" aria-live="polite">
         <span class="live-dot" aria-hidden="true"></span>
-        <span>LIVE THREAD &mdash; UPDATES AUTOMATICALLY</span>
+        <span>LIVE PIN &mdash; INSTANT CHAT THREAD</span>
       </div>
-      <span id="syncStatus" class="sync-status">Connecting to live thread&hellip;</span>
+      <span id="syncStatus" class="sync-status">Connecting&hellip;</span>
     </div>
 
     <section id="loadingState" class="state-card">
-      <h1 style="font-size: 1.35rem; margin-bottom: 8px;">Loading Live Pin&hellip;</h1>
-      <p style="margin-bottom: 0;">Fetching real-time pin context and community comments from Crime Maps.</p>
+      <h1 style="font-size: 1.3rem; margin-bottom: 6px;">Opening Live Pin&hellip;</h1>
+      <p style="margin-bottom: 0;">Loading real-time thread &amp; community votes (zero install required).</p>
     </section>
 
     <section id="errorState" class="state-card hidden" role="alert">
       <span class="badge amber">Live Pin Unavailable</span>
-      <h1 id="errorTitle" style="font-size: 1.45rem;">Live Pin Not Found or Expired</h1>
-      <p id="errorMessage">
-        This shared Live Pin link may have been removed, redacted, or expired. You can browse active
-        community threads directly inside Crime Maps.
-      </p>
+      <h1 id="errorTitle" style="font-size: 1.4rem;">Live Pin Not Found or Expired</h1>
+      <p id="errorMessage">This shared Live Pin may have been removed or expired. Open Crime Maps to browse active threads.</p>
       <div class="cta-row" style="justify-content: center;">
-        <a class="btn-live primary" href="https://crimemaps-515702.web.app/app/#/live-pins">
-          Join the Live Thread in Crime Maps &rarr;
-        </a>
-        <a class="btn-live play" href="https://play.google.com/apps/testing/com.crimemaps.crime_maps" target="_blank" rel="noopener">
-          Get Crime Maps (Google Play)
-        </a>
-        <a class="btn-live ghost" href="/removal.html">
-          100% Free Record Removal
-        </a>
+        <a class="btn-live primary" href="/app/#/live-pins">Open Live Pins Feed &rarr;</a>
+        <a class="btn-live ghost" href="/removal.html">100% Free Record Removal</a>
       </div>
     </section>
 
@@ -400,7 +247,7 @@
       <section class="pin-hero" aria-label="Live Pin summary">
         <div class="pin-header-grid">
           <div id="pinThumbWrap" class="pin-thumb-wrap">
-            <span id="pinThumbFallback" class="pin-thumb-placeholder" aria-hidden="true">PIN</span>
+            <span class="pin-thumb-placeholder" aria-hidden="true">PIN</span>
           </div>
           <div>
             <span id="pinTypeBadge" class="badge">Live Pin</span>
@@ -409,15 +256,19 @@
             <div class="pin-meta-pills">
               <span id="pinCityPill" class="meta-pill hidden"></span>
               <span id="pinCommentsPill" class="meta-pill">0 comments</span>
-              <span id="pinUpvotesPill" class="meta-pill up">&#9650; 0</span>
-              <span id="pinDownvotesPill" class="meta-pill down">&#9660; 0</span>
+              <button id="pinUpvoteBtn" type="button" class="vote-btn up" aria-label="Upvote this Live Pin">&#9650; <span id="pinUpCount">0</span></button>
+              <button id="pinDownvoteBtn" type="button" class="vote-btn down" aria-label="Downvote this Live Pin">&#9660; <span id="pinDownCount">0</span></button>
             </div>
           </div>
         </div>
 
+        <div id="audioCard" class="audio-card hidden">
+          <div style="font-size: 0.84rem; font-weight: 700; color: #bae6fd;">Instant Indie Stream / Podcast Preview</div>
+          <audio id="trackAudioPlayer" controls preload="none"></audio>
+        </div>
+
         <div id="redactedNotice" class="redacted-box hidden" role="note">
-          <strong>Record Redacted:</strong> This public booking preview was removed per a 100% Free
-          Record Removal request. Crime Maps never charges a fee to remove any arrest or booking record.
+          <strong>Record Redacted:</strong> This public booking preview was removed per a 100% Free Record Removal request.
         </div>
 
         <div id="openingCommentBox" class="opening-comment hidden">
@@ -425,67 +276,70 @@
           <p id="openingCommentText" class="opening-comment-text"></p>
         </div>
 
-        <div id="presumedInnocentCallout" class="callout hidden" role="note" aria-label="Presumption of Innocence Disclaimer">
-          <strong>Presumption of Innocence:</strong> Alleged / Public Arrest Record &mdash; All
-          individuals are presumed innocent until proven guilty in a court of law. Arrest records
-          expire automatically after 45 days.
-          <a href="/removal.html" style="color: #fde68a; text-decoration: underline; font-weight: 600;">
-            Request 100% Free Record Removal &rarr;
-          </a>
+        <div id="presumedInnocentCallout" class="callout hidden" role="note">
+          <strong>Presumption of Innocence:</strong> Alleged / Public Arrest Record &mdash; All individuals are presumed innocent until proven guilty. Records expire after 45 days.
+          <a href="/removal.html" style="color: #fde68a; text-decoration: underline; font-weight: 600;">Request 100% Free Removal &rarr;</a>
         </div>
 
         <div class="cta-panel">
-          <a id="joinAppCta" class="btn-live primary" href="https://crimemaps-515702.web.app/app/#/live-pins">
-            Join the Live Thread in Crime Maps &rarr;
-          </a>
-          <a class="btn-live play" href="https://play.google.com/apps/testing/com.crimemaps.crime_maps" target="_blank" rel="noopener">
-            Google Play Tester Access
-          </a>
-          <button id="shareLinkBtn" type="button" class="btn-live ghost">
-            Share / Copy Live Link
-          </button>
-          <a id="smsShareLink" class="btn-live ghost" href="#">
-            Text via SMS
-          </a>
+          <button id="shareLinkBtn" type="button" class="btn-live primary">Drop in Group Chat</button>
+          <a id="waShareLink" class="btn-live wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+          <a id="tgShareLink" class="btn-live tg" href="#" target="_blank" rel="noopener">Telegram</a>
+          <a id="smsShareLink" class="btn-live ghost" href="#">iMessage / SMS</a>
+          <a id="capsuleDownloadLink" class="btn-live ghost" href="#" target="_blank" rel="noopener">Save QR Card</a>
+          <a id="openFullAppLink" class="btn-live ghost" href="/app/#/live-pins">Open Full 3D Map &rarr;</a>
         </div>
-        <div id="shareToast" class="share-toast" role="status" aria-live="polite" style="margin-top: 8px;"></div>
+        <div id="shareToast" class="share-toast" role="status" aria-live="polite"></div>
+
+        <div id="shareAfterValueNudge" class="share-nudge hidden" role="region" aria-label="Share to your group chat">
+          <div class="share-nudge-title">Your voice is live! Drop this real-time card in your group chat:</div>
+          <div class="cta-panel" style="margin-top: 6px;">
+            <a id="nudgeWaLink" class="btn-live wa" href="#" target="_blank" rel="noopener">Send to WhatsApp Group</a>
+            <a id="nudgeSmsLink" class="btn-live ghost" href="#">Text in iMessage / RCS</a>
+            <a id="nudgeTgLink" class="btn-live tg" href="#" target="_blank" rel="noopener">Forward to Telegram</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="composerSection" class="composer-card" aria-label="Post a live reply">
+        <div style="font-size: 0.92rem; font-weight: 800; margin-bottom: 8px; color: var(--text);">
+          Chime In Live <span style="font-weight: 500; font-size: 0.8rem; color: var(--muted);">(No sign-in required)</span>
+        </div>
+        <form id="commentForm" class="composer-row">
+          <input id="authorNameInput" class="cap-input" type="text" maxlength="40" placeholder="Your name or handle (optional, e.g. OKC Neighbor)">
+          <textarea id="commentTextInput" class="cap-textarea" maxlength="500" required placeholder="Add a live update, neighborhood context, or shoutout..."></textarea>
+          <div class="composer-footer">
+            <span id="composerStatus" class="composer-status" role="status" aria-live="polite"></span>
+            <button id="submitCommentBtn" type="submit" class="btn-live primary">Post Live Reply</button>
+          </div>
+        </form>
       </section>
 
       <section class="thread-section" aria-label="Live community comments">
         <div class="thread-header">
-          <h2 style="margin: 0;">Live Community Thread (<span id="threadCount">0</span>)</h2>
-          <span class="sync-status">Auto-refreshes every 4 seconds &middot; Sign in on the app to reply or vote</span>
+          <h2 style="margin: 0;">Live Thread (<span id="threadCount">0</span>)</h2>
+          <span class="sync-status">Updates live across iMessage, RCS, WhatsApp &amp; Telegram</span>
         </div>
-
         <div id="commentsList" class="thread-list"></div>
-
         <div id="emptyComments" class="card hidden" style="text-align: center;">
-          <p style="margin-bottom: 12px;">
-            No replies in this thread yet. Open Crime Maps to add the first comment or vote!
-          </p>
-          <a class="btn-live primary" href="https://crimemaps-515702.web.app/app/#/live-pins">
-            Reply in Crime Maps &rarr;
-          </a>
+          <p style="margin-bottom: 0;">No replies yet &mdash; drop the first comment above!</p>
         </div>
       </section>
     </article>
 
-    <div class="callout emerald" style="margin-top: 28px;" role="note">
-      <strong>100% Free Record Removal &amp; Presumption of Innocence:</strong> Every person
-      referenced in a public booking entry is presumed innocent until proven guilty in a court of
-      law. Crime Maps is an independent private platform (not affiliated with any government agency)
-      and provides <a href="/removal.html" style="color: #6ee7b7; text-decoration: underline;">100% Free Record Removal</a>
-      with zero fees and zero account requirements.
+    <div class="callout emerald" style="margin-top: 24px;" role="note">
+      <strong>100% Free Record Removal &amp; Presumption of Innocence:</strong> Crime Maps is an independent private platform (not affiliated with any government agency). Every individual referenced in a public arrest record is presumed innocent until proven guilty, and removal is always <a href="/removal.html" style="color: #6ee7b7; text-decoration: underline;">100% free</a>.
     </div>
   </main>
 
   <footer>
     &copy; 2026 Crime Maps &middot;
     <a href="/">Overview</a> &middot;
-    <a href="/app/#/live-pins">Live Pins</a> &middot;
-    <a href="/privacy.html">Privacy Policy</a> &middot;
-    <a href="/terms.html">Terms &amp; DMCA</a> &middot;
-    <a href="/removal.html">100% Free Record Removal</a>
+    <a href="/app/">Full App</a> &middot;
+    <a href="/creators">Creators</a> &middot;
+    <a href="/privacy.html">Privacy</a> &middot;
+    <a href="/terms.html">Terms</a> &middot;
+    <a href="/removal.html">Free Removal</a>
   </footer>
 
   <script>
@@ -493,38 +347,68 @@
       'use strict';
 
       var PROJECT_ID = 'crimemaps-515702';
-      var FIRESTORE_BASE =
-        'https://firestore.googleapis.com/v1/projects/' +
-        PROJECT_ID +
-        '/databases/(default)/documents';
-      var POLL_INTERVAL_MS = 4000;
-      var ALLOWED_PROXY_HOSTS = [
-        'fbi.gov',
-        'www.fbi.gov',
-        'oklahoma.gov',
-        'www.oklahoma.gov',
-        'dps.texas.gov',
-        'www.dps.texas.gov',
-        'tn.gov',
-        'www.tn.gov',
-        'usmarshals.gov',
-        'www.usmarshals.gov',
-        'ws-public.interpol.int',
-        'www.interpol.int',
-        'jailbase.com',
-        'www.jailbase.com',
-        'imgstore.jailbase.com',
-        'sheriffleefl.org',
-        'www.sheriffleefl.org',
-        'ccsheriff.net',
-        'www.ccsheriff.net'
-      ];
+      var FIRESTORE_BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT_ID + '/databases/(default)/documents';
+      var ACTION_API = '/api/cap/pin-action';
+      var HOP_API = '/api/cap/share-hop';
+      var BOOTSTRAP = (typeof window.__CAP_BOOTSTRAP__ === 'object' && window.__CAP_BOOTSTRAP__) ? window.__CAP_BOOTSTRAP__ : null;
 
       var seenCommentIds = {};
       var firstCommentsLoaded = false;
-      var pollTimer = null;
-      var currentPinId = extractLivePinId();
+      var syncTimer = null;
+      var activePollMs = 3000;
       var currentPinTitle = 'Crime Maps Live Pin';
+      var currentPinRedacted = false;
+
+      // ── Lightweight <4 KB CAP Channel Adapter (Telegram / Discord / Meta / RCS / SMS) ──
+      function detectChannel() {
+        var params = new URLSearchParams(window.location.search);
+        var ch = (params.get('ch') || '').trim().toLowerCase();
+        if (window.Telegram && window.Telegram.WebApp) {
+          try {
+            window.Telegram.WebApp.ready();
+            window.Telegram.WebApp.expand();
+            document.body.classList.add('cap-embedded');
+          } catch (e) {}
+          return 'telegram';
+        }
+        if (ch) return ch;
+        var ua = (navigator.userAgent || '').toLowerCase();
+        if (ua.indexOf('whatsapp') !== -1) return 'whatsapp';
+        if (ua.indexOf('instagram') !== -1) return 'instagram';
+        if (ua.indexOf('fban') !== -1 || ua.indexOf('fbav') !== -1 || ua.indexOf('messenger') !== -1) return 'messenger';
+        if (ua.indexOf('discord') !== -1) return 'discord';
+        return 'web';
+      }
+
+      function getOrCreateGuestId() {
+        var key = 'cap_guest_id_v1';
+        try {
+          var existing = localStorage.getItem(key);
+          if (existing && existing.length >= 10) return existing;
+          var created = 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+          localStorage.setItem(key, created);
+          return created;
+        } catch (e) {
+          return 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        }
+      }
+
+      var channel = detectChannel();
+      var guestId = getOrCreateGuestId();
+      var myRefCode = guestId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 14);
+      var urlParams = new URLSearchParams(window.location.search);
+      var incomingRef = (urlParams.get('r') || (BOOTSTRAP && BOOTSTRAP.attribution && BOOTSTRAP.attribution.refCode) || '').trim();
+      var incomingHop = parseInt(urlParams.get('h') || (BOOTSTRAP && BOOTSTRAP.attribution && BOOTSTRAP.attribution.hop) || '0', 10) || 0;
+
+      function extractPinId() {
+        if (BOOTSTRAP && BOOTSTRAP.pinId) return String(BOOTSTRAP.pinId);
+        var qId = urlParams.get('id');
+        if (qId && qId.trim()) return qId.trim();
+        var m = (window.location.pathname || '').match(/^\/(?:pin|p|m\/[^/]+)\/([a-zA-Z0-9_-]+)/i);
+        return m && m[1] ? m[1].replace(/-v[a-zA-Z0-9_-]+$/i, '') : '';
+      }
+
+      var currentPinId = extractPinId();
 
       var el = {
         syncStatus: document.getElementById('syncStatus'),
@@ -539,37 +423,60 @@
         pinSubtitle: document.getElementById('pinSubtitle'),
         pinCityPill: document.getElementById('pinCityPill'),
         pinCommentsPill: document.getElementById('pinCommentsPill'),
-        pinUpvotesPill: document.getElementById('pinUpvotesPill'),
-        pinDownvotesPill: document.getElementById('pinDownvotesPill'),
+        pinUpvoteBtn: document.getElementById('pinUpvoteBtn'),
+        pinDownvoteBtn: document.getElementById('pinDownvoteBtn'),
+        pinUpCount: document.getElementById('pinUpCount'),
+        pinDownCount: document.getElementById('pinDownCount'),
+        audioCard: document.getElementById('audioCard'),
+        trackAudioPlayer: document.getElementById('trackAudioPlayer'),
         redactedNotice: document.getElementById('redactedNotice'),
         openingCommentBox: document.getElementById('openingCommentBox'),
         openingCommentAuthor: document.getElementById('openingCommentAuthor'),
         openingCommentText: document.getElementById('openingCommentText'),
         presumedInnocentCallout: document.getElementById('presumedInnocentCallout'),
         shareLinkBtn: document.getElementById('shareLinkBtn'),
+        waShareLink: document.getElementById('waShareLink'),
+        tgShareLink: document.getElementById('tgShareLink'),
         smsShareLink: document.getElementById('smsShareLink'),
+        capsuleDownloadLink: document.getElementById('capsuleDownloadLink'),
         shareToast: document.getElementById('shareToast'),
+        shareAfterValueNudge: document.getElementById('shareAfterValueNudge'),
+        nudgeWaLink: document.getElementById('nudgeWaLink'),
+        nudgeSmsLink: document.getElementById('nudgeSmsLink'),
+        nudgeTgLink: document.getElementById('nudgeTgLink'),
+        composerSection: document.getElementById('composerSection'),
+        commentForm: document.getElementById('commentForm'),
+        authorNameInput: document.getElementById('authorNameInput'),
+        commentTextInput: document.getElementById('commentTextInput'),
+        submitCommentBtn: document.getElementById('submitCommentBtn'),
+        composerStatus: document.getElementById('composerStatus'),
         threadCount: document.getElementById('threadCount'),
         commentsList: document.getElementById('commentsList'),
         emptyComments: document.getElementById('emptyComments')
       };
 
-      function extractLivePinId() {
-        var params = new URLSearchParams(window.location.search);
-        var qId = params.get('id');
-        if (qId && qId.trim().length > 0) {
-          return qId.trim();
-        }
-        var path = window.location.pathname || '';
-        var match = path.match(/^\/pin\/([^/?#]+)/i);
-        if (match && match[1]) {
-          try {
-            return decodeURIComponent(match[1]).trim();
-          } catch (e) {
-            return match[1].trim();
-          }
-        }
-        return '';
+      function buildShareUrl(targetCh) {
+        var base = 'https://crimemaps-515702.web.app/p/' + encodeURIComponent(currentPinId || 'live');
+        return base + '?r=' + encodeURIComponent(myRefCode) + '&h=' + String(incomingHop + 1) + '&ch=' + encodeURIComponent(targetCh || 'web');
+      }
+
+      function logHop(eventName, targetCh) {
+        if (!currentPinId) return;
+        try {
+          fetch(HOP_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              pinId: currentPinId,
+              sharerCode: incomingRef || myRefCode,
+              hop: incomingHop,
+              channel: targetCh || channel,
+              event: eventName,
+              guestId: guestId
+            }),
+            keepalive: true
+          }).catch(function () {});
+        } catch (e) {}
       }
 
       function decodeFirestoreValue(val) {
@@ -579,236 +486,163 @@
         if ('doubleValue' in val) return Number(val.doubleValue);
         if ('booleanValue' in val) return Boolean(val.booleanValue);
         if ('timestampValue' in val) return val.timestampValue;
-        if ('nullValue' in val) return null;
-        if ('arrayValue' in val) {
-          var arr = (val.arrayValue && val.arrayValue.values) || [];
-          return arr.map(decodeFirestoreValue);
-        }
-        if ('mapValue' in val) {
-          return decodeFirestoreFields((val.mapValue && val.mapValue.fields) || {});
-        }
         return null;
       }
 
       function decodeFirestoreFields(fields) {
         var out = {};
         if (!fields || typeof fields !== 'object') return out;
-        Object.keys(fields).forEach(function (key) {
-          out[key] = decodeFirestoreValue(fields[key]);
-        });
+        Object.keys(fields).forEach(function (k) { out[k] = decodeFirestoreValue(fields[k]); });
         return out;
       }
 
-      function formatCity(cityKey) {
-        if (!cityKey || typeof cityKey !== 'string') return '';
-        return cityKey
-          .replace(/[_-]+/g, ' ')
-          .replace(/\b\w/g, function (c) {
-            return c.toUpperCase();
-          });
+      function formatRelativeTime(iso) {
+        if (!iso) return 'just now';
+        var t = new Date(iso).getTime();
+        if (isNaN(t)) return 'just now';
+        var s = Math.max(0, Math.floor((Date.now() - t) / 1000));
+        if (s < 10) return 'just now';
+        if (s < 60) return s + 's ago';
+        if (s < 3600) return Math.floor(s / 60) + 'm ago';
+        if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+        return Math.floor(s / 86400) + 'd ago';
       }
 
-      function formatRelativeTime(isoValue) {
-        if (!isoValue) return 'Just now';
-        var parsed = new Date(isoValue);
-        if (isNaN(parsed.getTime())) return 'Just now';
-        var diffSec = Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 1000));
-        if (diffSec < 45) return 'Just now';
-        if (diffSec < 3600) return Math.floor(diffSec / 60) + 'm ago';
-        if (diffSec < 86400) return Math.floor(diffSec / 3600) + 'h ago';
-        if (diffSec < 604800) return Math.floor(diffSec / 86400) + 'd ago';
-        return parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      function resolveImageUrl(rawUrl) {
+        if (!rawUrl || typeof rawUrl !== 'string') return '';
+        var u = rawUrl.trim();
+        if (u.indexOf('https://') !== 0) return '';
+        if (u.indexOf('crimemaps-515702.web.app') !== -1 || u.indexOf('firebasestorage.googleapis.com') !== -1) return u;
+        return '/api/mugshot-proxy?url=' + encodeURIComponent(u);
       }
 
-      function resolveImageUrl(rawUrl, targetType) {
-        if (!rawUrl || typeof rawUrl !== 'string') return null;
-        var trimmed = rawUrl.trim();
-        if (!trimmed) return null;
-        if (trimmed.indexOf('/api/mugshot-proxy') === 0) return trimmed;
-        var parsed;
-        try {
-          parsed = new URL(trimmed);
-        } catch (e) {
-          return null;
-        }
-        if (parsed.protocol !== 'https:') return null;
-        if (
-          parsed.hostname === 'crimemaps-515702.web.app' &&
-          parsed.pathname.indexOf('/api/mugshot-proxy') === 0
-        ) {
-          return parsed.pathname + parsed.search;
-        }
-        if (targetType === 'incident') {
-          var host = parsed.hostname.toLowerCase();
-          var needsProxy =
-            ALLOWED_PROXY_HOSTS.indexOf(host) !== -1 || host.slice(-4) === '.gov';
-          if (needsProxy) {
-            return '/api/mugshot-proxy?url=' + encodeURIComponent(trimmed);
-          }
-        }
-        return trimmed;
+      function updateShareLinks(title) {
+        var waUrl = buildShareUrl('whatsapp');
+        var tgUrl = buildShareUrl('telegram');
+        var smsUrl = buildShareUrl('sms');
+        var text = 'Live on Crime Maps: ' + title + ' — tap to vote or comment instantly: ';
+        el.waShareLink.href = 'https://wa.me/?text=' + encodeURIComponent(text + waUrl);
+        el.nudgeWaLink.href = el.waShareLink.href;
+        el.tgShareLink.href = 'https://t.me/share/url?url=' + encodeURIComponent(tgUrl) + '&text=' + encodeURIComponent('Live on Crime Maps: ' + title);
+        el.nudgeTgLink.href = el.tgShareLink.href;
+        el.smsShareLink.href = 'sms:?&body=' + encodeURIComponent(text + smsUrl);
+        el.nudgeSmsLink.href = el.smsShareLink.href;
+        el.capsuleDownloadLink.href = '/api/og/pin/' + encodeURIComponent(currentPinId) + '.png?mode=capsule';
       }
 
-      function renderBadge(targetType) {
-        el.pinTypeBadge.className = 'badge';
-        if (targetType === 'incident') {
-          el.pinTypeBadge.textContent = 'Public Booking / Incident Pin';
-        } else if (targetType === 'track') {
-          el.pinTypeBadge.classList.add('amber');
-          el.pinTypeBadge.textContent = 'Indie Music & Podcast Pin';
-        } else if (targetType === 'memorial') {
-          el.pinTypeBadge.classList.add('emerald');
-          el.pinTypeBadge.textContent = 'Hip-Hop Memorial Pin';
-        } else {
-          el.pinTypeBadge.textContent = 'Crime Maps Live Pin';
-        }
-      }
+      function renderPin(pin, audioUrl) {
+        currentPinRedacted = pin.isRedacted === true;
+        currentPinTitle = currentPinRedacted ? 'Record Removed Pending Verification' : (pin.title || 'Crime Maps Live Pin');
 
-      function renderThumbnail(pin) {
-        while (el.pinThumbWrap.firstChild) {
-          el.pinThumbWrap.removeChild(el.pinThumbWrap.firstChild);
-        }
-        var fallbackLabel =
-          pin.targetType === 'track'
-            ? 'AUDIO'
-            : pin.targetType === 'memorial'
-              ? 'SITE'
-              : pin.isRedacted
-                ? 'HIDDEN'
-                : 'PIN';
+        var badgeMap = { incident: ['Live Crime Pin', 'badge amber'], track: ['Indie Stream / Podcast', 'badge'], memorial: ['Hip-Hop Memorial', 'badge amber'] };
+        var b = badgeMap[pin.targetType] || ['Live Pin', 'badge emerald'];
+        el.pinTypeBadge.textContent = b[0];
+        el.pinTypeBadge.className = b[1];
+        el.pinTitle.textContent = currentPinTitle;
+        el.pinSubtitle.textContent = pin.subtitle || '';
 
-        function showFallback() {
-          while (el.pinThumbWrap.firstChild) {
-            el.pinThumbWrap.removeChild(el.pinThumbWrap.firstChild);
-          }
-          var span = document.createElement('span');
-          span.className = 'pin-thumb-placeholder';
-          span.textContent = fallbackLabel;
-          el.pinThumbWrap.appendChild(span);
-        }
-
-        if (pin.isRedacted) {
-          showFallback();
-          return;
-        }
-
-        var safeSrc = resolveImageUrl(pin.previewImageUrl, pin.targetType);
-        if (!safeSrc) {
-          showFallback();
-          return;
-        }
-
-        var img = document.createElement('img');
-        img.src = safeSrc;
-        img.alt = pin.title ? 'Preview for ' + pin.title : 'Live Pin preview';
-        img.loading = 'eager';
-        img.onerror = showFallback;
-        el.pinThumbWrap.appendChild(img);
-      }
-
-      function renderPin(pin) {
-        var title = pin.title || 'Live Pin Thread';
-        currentPinTitle = title;
-        document.title = title + ' — Live Pin | Crime Maps';
-
-        renderBadge(pin.targetType);
-        renderThumbnail(pin);
-
-        el.pinTitle.textContent = title;
-        el.pinSubtitle.textContent = pin.isRedacted
-          ? 'Record redacted per free removal request'
-          : pin.subtitle || '';
-
-        var cityLabel = formatCity(pin.cityKey);
-        if (cityLabel) {
-          el.pinCityPill.textContent = cityLabel;
+        var cityParts = [pin.cityName, pin.stateCode].filter(Boolean);
+        if (cityParts.length > 0) {
+          el.pinCityPill.textContent = cityParts.join(', ');
           el.pinCityPill.classList.remove('hidden');
-        } else {
-          el.pinCityPill.classList.add('hidden');
         }
 
-        var commentCount = typeof pin.commentCount === 'number' ? pin.commentCount : 0;
-        var upvotes = typeof pin.upvotes === 'number' ? pin.upvotes : 0;
-        var downvotes = typeof pin.downvotes === 'number' ? pin.downvotes : 0;
+        el.pinUpCount.textContent = String(typeof pin.upvotes === 'number' ? pin.upvotes : 0);
+        el.pinDownCount.textContent = String(typeof pin.downvotes === 'number' ? pin.downvotes : 0);
+        var count = typeof pin.commentCount === 'number' ? pin.commentCount : 0;
+        el.pinCommentsPill.textContent = count + (count === 1 ? ' comment' : ' comments');
 
-        el.pinCommentsPill.textContent =
-          commentCount + (commentCount === 1 ? ' comment' : ' comments');
-        el.pinUpvotesPill.textContent = '\u25B2 ' + upvotes;
-        el.pinDownvotesPill.textContent = '\u25BC ' + downvotes;
-
-        if (pin.isRedacted) {
-          el.redactedNotice.classList.remove('hidden');
+        while (el.pinThumbWrap.firstChild) el.pinThumbWrap.removeChild(el.pinThumbWrap.firstChild);
+        var imgUrl = !currentPinRedacted ? resolveImageUrl(pin.previewImageUrl) : '';
+        if (imgUrl) {
+          var img = document.createElement('img');
+          img.src = imgUrl;
+          img.alt = currentPinTitle;
+          img.onerror = function () {
+            if (img.parentNode) img.parentNode.textContent = 'PIN';
+          };
+          el.pinThumbWrap.appendChild(img);
         } else {
-          el.redactedNotice.classList.add('hidden');
+          var ph = document.createElement('span');
+          ph.className = 'pin-thumb-placeholder';
+          ph.textContent = currentPinRedacted ? 'OK' : (pin.targetType === 'track' ? 'PLAY' : 'PIN');
+          el.pinThumbWrap.appendChild(ph);
         }
 
-        if (pin.initialComment && String(pin.initialComment).trim().length > 0) {
-          el.openingCommentAuthor.textContent =
-            'Pinned by ' + (pin.creatorName || 'Crime Maps Member');
-          el.openingCommentText.textContent = String(pin.initialComment);
+        if (audioUrl && !currentPinRedacted) {
+          if (el.trackAudioPlayer.src !== audioUrl) {
+            el.trackAudioPlayer.src = audioUrl;
+          }
+          el.audioCard.classList.remove('hidden');
+        } else {
+          el.audioCard.classList.add('hidden');
+        }
+
+        el.redactedNotice.classList.toggle('hidden', !currentPinRedacted);
+        el.composerSection.classList.toggle('hidden', currentPinRedacted);
+        el.presumedInnocentCallout.classList.toggle('hidden', pin.targetType !== 'incident');
+
+        if (!currentPinRedacted && pin.initialComment) {
+          el.openingCommentAuthor.textContent = (pin.creatorName || 'Community Member') + ' started this Live Pin';
+          el.openingCommentText.textContent = pin.initialComment;
           el.openingCommentBox.classList.remove('hidden');
         } else {
           el.openingCommentBox.classList.add('hidden');
         }
 
-        if (pin.targetType === 'incident') {
-          el.presumedInnocentCallout.classList.remove('hidden');
-        } else {
-          el.presumedInnocentCallout.classList.add('hidden');
-        }
-
-        var smsBody =
-          'Check out this live thread on Crime Maps: ' + title + ' ' + window.location.href;
-        el.smsShareLink.href = 'sms:?&body=' + encodeURIComponent(smsBody);
-
+        updateShareLinks(currentPinTitle);
         el.loadingState.classList.add('hidden');
         el.errorState.classList.add('hidden');
         el.pinContent.classList.remove('hidden');
       }
 
+      function handleCommentVote(commentId, direction, upBtn, downBtn) {
+        fetch(ACTION_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'vote_comment', pinId: currentPinId, commentId: commentId, direction: direction, guestId: guestId })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res || !res.ok) return;
+            upBtn.textContent = '\u25B2 ' + res.upvotes;
+            downBtn.textContent = '\u25BC ' + res.downvotes;
+            upBtn.classList.toggle('active', res.activeDirection === 'up');
+            downBtn.classList.toggle('active', res.activeDirection === 'down');
+            logHop('vote');
+            el.shareAfterValueNudge.classList.remove('hidden');
+          })
+          .catch(function () {});
+      }
+
       function renderComments(comments) {
         comments.sort(function (a, b) {
-          var ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          var tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return tb - ta;
+          return (b.createdAt ? new Date(b.createdAt).getTime() : 0) - (a.createdAt ? new Date(a.createdAt).getTime() : 0);
         });
-
         el.threadCount.textContent = String(comments.length);
         if (comments.length > 0) {
-          el.pinCommentsPill.textContent =
-            comments.length + (comments.length === 1 ? ' comment' : ' comments');
+          el.pinCommentsPill.textContent = comments.length + (comments.length === 1 ? ' comment' : ' comments');
         }
-
-        while (el.commentsList.firstChild) {
-          el.commentsList.removeChild(el.commentsList.firstChild);
-        }
-
+        while (el.commentsList.firstChild) el.commentsList.removeChild(el.commentsList.firstChild);
         if (comments.length === 0) {
           el.emptyComments.classList.remove('hidden');
           firstCommentsLoaded = true;
           return;
         }
-
         el.emptyComments.classList.add('hidden');
-
         comments.forEach(function (c) {
           var isNew = firstCommentsLoaded && !seenCommentIds[c.id];
           seenCommentIds[c.id] = true;
-
           var card = document.createElement('div');
           card.className = isNew ? 'comment-card fresh' : 'comment-card';
-
           var top = document.createElement('div');
           top.className = 'comment-top';
-
           var author = document.createElement('span');
           author.className = 'comment-author';
-          author.textContent = c.authorName || 'Community Member';
-
+          author.textContent = c.authorName || 'Chat Guest';
           var time = document.createElement('span');
           time.className = 'comment-time';
           time.textContent = formatRelativeTime(c.createdAt);
-
           top.appendChild(author);
           top.appendChild(time);
 
@@ -818,166 +652,177 @@
 
           var votes = document.createElement('div');
           votes.className = 'comment-votes';
+          var upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'vote-btn up';
+          upBtn.textContent = '\u25B2 ' + (typeof c.upvotes === 'number' ? c.upvotes : 0);
+          var downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.className = 'vote-btn down';
+          downBtn.textContent = '\u25BC ' + (typeof c.downvotes === 'number' ? c.downvotes : 0);
+          upBtn.addEventListener('click', function () { handleCommentVote(c.id, 'up', upBtn, downBtn); });
+          downBtn.addEventListener('click', function () { handleCommentVote(c.id, 'down', upBtn, downBtn); });
 
-          var upChip = document.createElement('span');
-          upChip.className = 'vote-chip up';
-          upChip.textContent = '\u25B2 ' + (typeof c.upvotes === 'number' ? c.upvotes : 0);
-
-          var downChip = document.createElement('span');
-          downChip.className = 'vote-chip down';
-          downChip.textContent = '\u25BC ' + (typeof c.downvotes === 'number' ? c.downvotes : 0);
-
-          votes.appendChild(upChip);
-          votes.appendChild(downChip);
-
+          votes.appendChild(upBtn);
+          votes.appendChild(downBtn);
           card.appendChild(top);
           card.appendChild(body);
           card.appendChild(votes);
-
           el.commentsList.appendChild(card);
         });
-
         firstCommentsLoaded = true;
       }
 
-      function showNotFound(title, message) {
-        el.loadingState.classList.add('hidden');
-        el.pinContent.classList.add('hidden');
-        el.errorTitle.textContent = title;
-        el.errorMessage.textContent = message;
-        el.errorState.classList.remove('hidden');
-        el.syncStatus.textContent = 'Live Pin unavailable';
-      }
-
-      function fetchLivePinAndComments() {
+      function fetchLiveState() {
         if (!currentPinId) {
-          showNotFound(
-            'Select a Live Pin in Crime Maps',
-            'No Live Pin ID was provided in this link. Open the Crime Maps Live Pins community feed to browse active threads.'
-          );
-          stopPolling();
+          el.loadingState.classList.add('hidden');
+          el.errorState.classList.remove('hidden');
           return;
         }
-
-        var encodedId = encodeURIComponent(currentPinId);
-        var pinUrl = FIRESTORE_BASE + '/live_pins/' + encodedId;
-        var commentsUrl = FIRESTORE_BASE + '/live_pins/' + encodedId + '/comments?pageSize=100';
-
+        var enc = encodeURIComponent(currentPinId);
         Promise.all([
-          fetch(pinUrl, { cache: 'no-store' }),
-          fetch(commentsUrl, { cache: 'no-store' })
+          fetch(FIRESTORE_BASE + '/live_pins/' + enc, { cache: 'no-store' }),
+          fetch(FIRESTORE_BASE + '/live_pins/' + enc + '/comments?pageSize=60', { cache: 'no-store' })
         ])
-          .then(function (responses) {
-            var pinRes = responses[0];
-            var commentsRes = responses[1];
-
-            if (pinRes.status === 404) {
-              showNotFound(
-                'Live Pin Not Found or Expired',
-                'This shared Live Pin does not exist or has been removed. Browse active real-time threads in Crime Maps.'
-              );
-              stopPolling();
+          .then(function (rs) {
+            if (rs[0].status === 404) {
+              el.loadingState.classList.add('hidden');
+              el.pinContent.classList.add('hidden');
+              el.errorState.classList.remove('hidden');
               return null;
             }
-            if (!pinRes.ok) {
-              throw new Error('HTTP ' + pinRes.status);
-            }
-
-            return Promise.all([
-              pinRes.json(),
-              commentsRes.ok ? commentsRes.json() : Promise.resolve({ documents: [] })
-            ]);
+            if (!rs[0].ok) throw new Error('HTTP ' + rs[0].status);
+            return Promise.all([rs[0].json(), rs[1].ok ? rs[1].json() : { documents: [] }]);
           })
-          .then(function (payload) {
-            if (!payload) return;
-            var pinJson = payload[0];
-            var commentsJson = payload[1];
-
-            var pin = decodeFirestoreFields(pinJson.fields || {});
-            if (!pin.id) pin.id = currentPinId;
-            renderPin(pin);
-
-            var docs = Array.isArray(commentsJson.documents) ? commentsJson.documents : [];
-            var parsedComments = docs.map(function (doc) {
-              var fields = decodeFirestoreFields(doc.fields || {});
-              var docPathParts = String(doc.name || '').split('/');
-              fields.id = fields.id || docPathParts[docPathParts.length - 1] || '';
-              return fields;
-            });
-            renderComments(parsedComments);
-
-            var nowLabel = new Date().toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit'
-            });
-            el.syncStatus.textContent = 'Synced live at ' + nowLabel;
+          .then(function (pair) {
+            if (!pair) return;
+            var pin = decodeFirestoreFields(pair[0].fields || {});
+            pin.id = pin.id || currentPinId;
+            renderPin(pin, BOOTSTRAP && BOOTSTRAP.audioUrl ? BOOTSTRAP.audioUrl : null);
+            var docs = Array.isArray(pair[1].documents) ? pair[1].documents : [];
+            renderComments(docs.map(function (d) {
+              var f = decodeFirestoreFields(d.fields || {});
+              var parts = String(d.name || '').split('/');
+              f.id = f.id || parts[parts.length - 1] || '';
+              return f;
+            }));
+            el.syncStatus.textContent = 'Live synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           })
           .catch(function () {
-            if (el.pinContent.classList.contains('hidden')) {
-              showNotFound(
-                'Unable to Reach Live Thread',
-                'We could not connect to the live thread right now. Open Crime Maps directly or refresh in a moment.'
-              );
-            } else {
-              el.syncStatus.textContent = 'Reconnecting to live thread\u2026';
-            }
+            el.syncStatus.textContent = 'Reconnecting\u2026';
           });
       }
 
-      function startPolling() {
-        stopPolling();
-        pollTimer = window.setInterval(function () {
-          if (!document.hidden) {
-            fetchLivePinAndComments();
-          }
-        }, POLL_INTERVAL_MS);
+      function scheduleSync() {
+        if (syncTimer) window.clearTimeout(syncTimer);
+        syncTimer = window.setTimeout(function () {
+          if (!document.hidden) fetchLiveState();
+          activePollMs = Math.min(8000, activePollMs + 500);
+          scheduleSync();
+        }, activePollMs);
       }
 
-      function stopPolling() {
-        if (pollTimer !== null) {
-          window.clearInterval(pollTimer);
-          pollTimer = null;
-        }
+      function votePin(direction) {
+        if (!currentPinId) return;
+        fetch(ACTION_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'vote_pin', pinId: currentPinId, direction: direction, guestId: guestId })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res || !res.ok) return;
+            el.pinUpCount.textContent = String(res.upvotes);
+            el.pinDownCount.textContent = String(res.downvotes);
+            el.pinUpvoteBtn.classList.toggle('active', res.activeDirection === 'up');
+            el.pinDownvoteBtn.classList.toggle('active', res.activeDirection === 'down');
+            el.shareAfterValueNudge.classList.remove('hidden');
+            logHop('vote');
+          })
+          .catch(function () {});
       }
+
+      el.pinUpvoteBtn.addEventListener('click', function () { votePin('up'); });
+      el.pinDownvoteBtn.addEventListener('click', function () { votePin('down'); });
+
+      el.commentForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var text = (el.commentTextInput.value || '').trim();
+        if (!text || !currentPinId) return;
+        el.submitCommentBtn.disabled = true;
+        el.composerStatus.className = 'composer-status';
+        el.composerStatus.textContent = 'Posting live reply\u2026';
+
+        fetch(ACTION_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'add_comment',
+            pinId: currentPinId,
+            guestId: guestId,
+            authorName: (el.authorNameInput.value || '').trim(),
+            text: text
+          })
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            el.submitCommentBtn.disabled = false;
+            if (!res.ok || !res.data.ok) {
+              el.composerStatus.className = 'composer-status err';
+              el.composerStatus.textContent = (res.data && res.data.error) || 'Could not post reply.';
+              return;
+            }
+            el.commentTextInput.value = '';
+            el.composerStatus.textContent = 'Posted live!';
+            el.shareAfterValueNudge.classList.remove('hidden');
+            activePollMs = 3000;
+            fetchLiveState();
+            logHop('comment');
+          })
+          .catch(function () {
+            el.submitCommentBtn.disabled = false;
+            el.composerStatus.className = 'composer-status err';
+            el.composerStatus.textContent = 'Network error — please retry.';
+          });
+      });
 
       el.shareLinkBtn.addEventListener('click', function () {
-        var shareUrl = window.location.href;
+        var shareUrl = buildShareUrl('native');
+        logHop('share', 'native');
         if (navigator.share) {
-          navigator
-            .share({
-              title: currentPinTitle + ' — Crime Maps Live Pin',
-              text: 'Join this live thread on Crime Maps:',
-              url: shareUrl
-            })
-            .catch(function () {});
+          navigator.share({ title: currentPinTitle + ' — Crime Maps Live Pin', text: 'Tap to vote & reply live (zero install):', url: shareUrl }).catch(function () {});
           return;
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard
-            .writeText(shareUrl)
-            .then(function () {
-              el.shareToast.textContent = 'Live Pin link copied — paste into SMS, WhatsApp, or social!';
-              window.setTimeout(function () {
-                el.shareToast.textContent = '';
-              }, 3500);
-            })
-            .catch(function () {
-              el.shareToast.textContent = 'Copy this link from your browser address bar.';
-            });
-        } else {
-          el.shareToast.textContent = 'Copy this link from your browser address bar.';
+          navigator.clipboard.writeText(shareUrl).then(function () {
+            el.shareToast.textContent = 'Live Pin link copied — paste into iMessage, WhatsApp, or Telegram!';
+          }).catch(function () {});
         }
       });
 
+      el.waShareLink.addEventListener('click', function () { logHop('share', 'whatsapp'); });
+      el.tgShareLink.addEventListener('click', function () { logHop('share', 'telegram'); });
+      el.smsShareLink.addEventListener('click', function () { logHop('share', 'sms'); });
+      el.capsuleDownloadLink.addEventListener('click', function () { logHop('share', 'capsule'); });
+      el.trackAudioPlayer.addEventListener('play', function () { logHop('audio_play'); });
+
+      // Instant 0-ms First Paint from SSR Bootstrap!
+      if (BOOTSTRAP && BOOTSTRAP.pin) {
+        renderPin(BOOTSTRAP.pin, BOOTSTRAP.audioUrl || null);
+        renderComments(Array.isArray(BOOTSTRAP.comments) ? BOOTSTRAP.comments : []);
+        el.syncStatus.textContent = 'Live instant load';
+      } else {
+        fetchLiveState();
+      }
+
+      logHop('view');
+      scheduleSync();
       document.addEventListener('visibilitychange', function () {
-        if (!document.hidden && currentPinId) {
-          fetchLivePinAndComments();
+        if (!document.hidden) {
+          activePollMs = 3000;
+          fetchLiveState();
         }
       });
-
-      fetchLivePinAndComments();
-      startPolling();
     })();
   </script>
 </body>

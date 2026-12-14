@@ -22,12 +22,53 @@
         }
       },
       {
+        "source": "/api/og/pin/**",
+        "function": {
+          "functionId": "renderPinOgImage",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/cap/pin-action",
+        "function": {
+          "functionId": "submitLivePinAction",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/cap/share-hop",
+        "function": {
+          "functionId": "logShareHop",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/pin",
-        "destination": "/pin.html"
+        "function": {
+          "functionId": "renderPinPage",
+          "region": "us-central1"
+        }
       },
       {
         "source": "/pin/**",
-        "destination": "/pin.html"
+        "function": {
+          "functionId": "renderPinPage",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/p/**",
+        "function": {
+          "functionId": "renderPinPage",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/m/**",
+        "function": {
+          "functionId": "renderPinPage",
+          "region": "us-central1"
+        }
       },
       {
         "source": "/creators",
