@@ -19,6 +19,8 @@ import '../../auth/presentation/auth_sheet.dart';
 import '../../geo_radio/domain/track_model.dart';
 import '../../geo_radio/presentation/geo_radio_controller.dart';
 import '../../monetization/presentation/artist_boost_sheet.dart';
+import '../../roots_streams/data/curated_roots_catalog.dart';
+import '../../roots_streams/domain/roots_models.dart';
 import '../data/creator_upload_repository.dart';
 import '../domain/track_upload_request.dart';
 import 'audio_file_picker_helper.dart';
@@ -34,6 +36,10 @@ class CreatorPortalScreen extends ConsumerStatefulWidget {
       onTrackBoosted;
   final Future<PlatformFile?> Function()? pickAudioOverride;
   final Future<PlatformFile?> Function()? pickCoverOverride;
+  final String? initialMentorMbid;
+  final String? initialMentorName;
+  final String? initialCity;
+  final String? initialState;
 
   const CreatorPortalScreen({
     super.key,
@@ -41,6 +47,10 @@ class CreatorPortalScreen extends ConsumerStatefulWidget {
     this.onTrackBoosted,
     this.pickAudioOverride,
     this.pickCoverOverride,
+    this.initialMentorMbid,
+    this.initialMentorName,
+    this.initialCity,
+    this.initialState,
   });
 
   @override
@@ -60,6 +70,9 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   final TextEditingController _zipController =
       TextEditingController(text: '30308');
   final TextEditingController _signatureController = TextEditingController();
+  final TextEditingController _mentorSearchController = TextEditingController();
+  final List<({String mbid, String name, String origin})> _selectedMentors =
+      <({String mbid, String name, String origin})>[];
 
   String _selectedGenre = 'Southern Hip-Hop';
   static const List<String> _genres = <String>[
@@ -100,13 +113,91 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   @override
   void initState() {
     super.initState();
+    final initCity = widget.initialCity?.trim();
+    if (initCity != null && initCity.isNotEmpty) {
+      _cityController.text = initCity;
+    }
+    final initState = widget.initialState?.trim();
+    if (initState != null && initState.isNotEmpty) {
+      _stateController.text = initState.toUpperCase();
+    }
+    final initMentorMbid = widget.initialMentorMbid?.trim().toLowerCase();
+    if (initMentorMbid != null && initMentorMbid.isNotEmpty) {
+      final catalogArtist = CuratedRootsCatalog.artistsByMbid[initMentorMbid];
+      if (catalogArtist != null) {
+        _selectedMentors.add((
+          mbid: catalogArtist.mbid,
+          name: catalogArtist.name,
+          origin: catalogArtist.originDisplay,
+        ));
+      } else {
+        final fallbackName = widget.initialMentorName?.trim();
+        _selectedMentors.add((
+          mbid: initMentorMbid,
+          name: (fallbackName != null && fallbackName.isNotEmpty)
+              ? fallbackName
+              : initMentorMbid,
+          origin: '',
+        ));
+      }
+    }
     _signatureController.addListener(_onFormFieldChanged);
     _titleController.addListener(_onFormFieldChanged);
     _artistController.addListener(_onFormFieldChanged);
+    _mentorSearchController.addListener(_onFormFieldChanged);
   }
 
   void _onFormFieldChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _addMentor(RootsArtist artist) {
+    if (_selectedMentors.length >= CreatorUploadRepositoryImpl.maxInfluenceMbids) {
+      return;
+    }
+    if (_selectedMentors.any((m) => m.mbid == artist.mbid)) {
+      return;
+    }
+    setState(() {
+      _selectedMentors.add((
+        mbid: artist.mbid,
+        name: artist.name,
+        origin: artist.originDisplay,
+      ));
+      _mentorSearchController.clear();
+    });
+  }
+
+  void _removeMentor(String mbid) {
+    setState(() {
+      _selectedMentors.removeWhere((m) => m.mbid == mbid);
+    });
+  }
+
+  List<RootsArtist> _mentorSuggestions() {
+    final query = _mentorSearchController.text.trim().toLowerCase();
+    final selectedIds = _selectedMentors.map((m) => m.mbid).toSet();
+    final cityQuery = _cityController.text.trim().toLowerCase();
+    final candidates = CuratedRootsCatalog.artists.where((RootsArtist a) {
+      if (selectedIds.contains(a.mbid)) return false;
+      if (query.isEmpty) return a.isHipHopLegend;
+      return a.name.toLowerCase().contains(query) ||
+          a.originCity.toLowerCase().contains(query) ||
+          (a.originStateCode ?? '').toLowerCase().contains(query) ||
+          a.primaryGenres.any((String g) => g.toLowerCase().contains(query));
+    }).toList(growable: false);
+
+    if (query.isEmpty && cityQuery.isNotEmpty) {
+      final sorted = List<RootsArtist>.from(candidates)
+        ..sort((RootsArtist a, RootsArtist b) {
+          final aLocal = a.originCity.toLowerCase() == cityQuery ? 0 : 1;
+          final bLocal = b.originCity.toLowerCase() == cityQuery ? 0 : 1;
+          if (aLocal != bLocal) return aLocal.compareTo(bLocal);
+          return a.name.compareTo(b.name);
+        });
+      return sorted.take(6).toList(growable: false);
+    }
+    return candidates.take(6).toList(growable: false);
   }
 
   @override
@@ -114,12 +205,14 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     _signatureController.removeListener(_onFormFieldChanged);
     _titleController.removeListener(_onFormFieldChanged);
     _artistController.removeListener(_onFormFieldChanged);
+    _mentorSearchController.removeListener(_onFormFieldChanged);
     _titleController.dispose();
     _artistController.dispose();
     _cityController.dispose();
     _stateController.dispose();
     _zipController.dispose();
     _signatureController.dispose();
+    _mentorSearchController.dispose();
     super.dispose();
   }
 
@@ -452,6 +545,10 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
       signedName: _signatureController.text.trim(),
       signedAt: DateTime.now().toUtc(),
       attestationVersion: ComplianceConstants.rightsAttestationVersion,
+      influenceMbids: _selectedMentors
+          .take(CreatorUploadRepositoryImpl.maxInfluenceMbids)
+          .map((m) => m.mbid)
+          .toList(growable: false),
     );
 
     final UploadBinaryPayload binaryPayload = UploadBinaryPayload(
@@ -483,6 +580,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
 
         // Reset upload form
         _titleController.clear();
+        _mentorSearchController.clear();
         setState(() {
           _selectedAudioFileName = null;
           _selectedAudioMimeType = null;
@@ -497,6 +595,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
           _certifiesCleanArtwork = false;
           _coverRejectionNotice = null;
           _owns100Percent = false;
+          _selectedMentors.clear();
         });
       }
     } on CreatorAuthRequiredException {
@@ -1268,6 +1367,160 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 16),
+
+            // Musical Mentors / Roots ("Claim Your Lineage") section
+            Container(
+              key: const Key('creator_lineage_card'),
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceElevated,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _selectedMentors.isNotEmpty
+                      ? AppTheme.accentCyan.withValues(alpha: 0.65)
+                      : AppTheme.borderSubtle,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      const Icon(
+                        Icons.account_tree_rounded,
+                        color: AppTheme.accentCyan,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 7),
+                      const Expanded(
+                        child: Text(
+                          'Musical Mentors / Roots (Optional — up to 3)',
+                          style: TextStyle(
+                            fontSize: 12.8,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${_selectedMentors.length}/${CreatorUploadRepositoryImpl.maxInfluenceMbids}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.accentCyan,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Tag up to 3 artists who inspired your sound so your drop appears in their Next-Gen Local Indie Descendants stream. Influence ≠ endorsement or affiliation.',
+                    style: TextStyle(
+                      fontSize: 11.2,
+                      color: AppTheme.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                  if (_selectedMentors.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: _selectedMentors.map((mentor) {
+                        return InputChip(
+                          key: Key('creator_selected_mentor_chip_${mentor.mbid}'),
+                          avatar: const Icon(
+                            Icons.account_tree_rounded,
+                            size: 14,
+                            color: AppTheme.accentCyan,
+                          ),
+                          label: Text(
+                            mentor.origin.isNotEmpty
+                                ? '${mentor.name} (${mentor.origin})'
+                                : mentor.name,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                          backgroundColor:
+                              AppTheme.accentCyan.withValues(alpha: 0.14),
+                          side: BorderSide(
+                            color: AppTheme.accentCyan.withValues(alpha: 0.6),
+                          ),
+                          deleteIconColor: AppTheme.accentCyan,
+                          onDeleted: () => _removeMentor(mentor.mbid),
+                        );
+                      }).toList(growable: false),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    key: const Key('creator_mentor_search_field'),
+                    controller: _mentorSearchController,
+                    enabled: _selectedMentors.length <
+                        CreatorUploadRepositoryImpl.maxInfluenceMbids,
+                    decoration: InputDecoration(
+                      labelText: _selectedMentors.length >=
+                              CreatorUploadRepositoryImpl.maxInfluenceMbids
+                          ? 'Maximum 3 mentors selected'
+                          : 'Search Legends & Roots (e.g., OutKast, 2Pac, DJ Screw)',
+                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                      isDense: true,
+                    ),
+                  ),
+                  if (_selectedMentors.length <
+                      CreatorUploadRepositoryImpl.maxInfluenceMbids) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Builder(
+                      builder: (BuildContext ctx) {
+                        final suggestions = _mentorSuggestions();
+                        if (suggestions.isEmpty) {
+                          return const Text(
+                            'No matching artists found in the Roots catalog.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textSecondary,
+                            ),
+                          );
+                        }
+                        return Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: suggestions.map((RootsArtist artist) {
+                            return ActionChip(
+                              key: Key(
+                                'creator_mentor_suggestion_${artist.mbid}',
+                              ),
+                              backgroundColor: AppTheme.surfaceDark,
+                              side: const BorderSide(
+                                color: AppTheme.borderSubtle,
+                              ),
+                              avatar: const Icon(
+                                Icons.add_rounded,
+                                size: 14,
+                                color: AppTheme.accentAmber,
+                              ),
+                              label: Text(
+                                '${artist.name} • ${artist.originCity}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              onPressed: () => _addMentor(artist),
+                            );
+                          }).toList(growable: false),
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
             ),
             const SizedBox(height: 20),
 

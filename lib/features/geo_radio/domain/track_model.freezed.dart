@@ -287,7 +287,7 @@ as String,
 /// @nodoc
 mixin _$IndieTrack {
 
- String get id; String get artistId; String get artistName; String get title; String get genre; String get audioUrl; String get coverArtUrl; int get durationSec; String get citySlug; String get cityName; String get stateCode; String get zipCode; DateTime? get boostedUntil; String? get boostTargetZip; RightsWarranty get rightsWarranty; TrackStatus get status; int get playCount; int get likeCount;
+ String get id; String get artistId; String get artistName; String get title; String get genre; String get audioUrl; String get coverArtUrl; int get durationSec; String get citySlug; String get cityName; String get stateCode; String get zipCode; DateTime? get boostedUntil; String? get boostTargetZip; RightsWarranty get rightsWarranty; TrackStatus get status; int get playCount; int get likeCount; List<String> get influenceMbids;
 /// Create a copy of IndieTrack
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -300,16 +300,16 @@ $IndieTrackCopyWith<IndieTrack> get copyWith => _$IndieTrackCopyWithImpl<IndieTr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IndieTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.artistId, artistId) || other.artistId == artistId)&&(identical(other.artistName, artistName) || other.artistName == artistName)&&(identical(other.title, title) || other.title == title)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.audioUrl, audioUrl) || other.audioUrl == audioUrl)&&(identical(other.coverArtUrl, coverArtUrl) || other.coverArtUrl == coverArtUrl)&&(identical(other.durationSec, durationSec) || other.durationSec == durationSec)&&(identical(other.citySlug, citySlug) || other.citySlug == citySlug)&&(identical(other.cityName, cityName) || other.cityName == cityName)&&(identical(other.stateCode, stateCode) || other.stateCode == stateCode)&&(identical(other.zipCode, zipCode) || other.zipCode == zipCode)&&(identical(other.boostedUntil, boostedUntil) || other.boostedUntil == boostedUntil)&&(identical(other.boostTargetZip, boostTargetZip) || other.boostTargetZip == boostTargetZip)&&(identical(other.rightsWarranty, rightsWarranty) || other.rightsWarranty == rightsWarranty)&&(identical(other.status, status) || other.status == status)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.likeCount, likeCount) || other.likeCount == likeCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IndieTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.artistId, artistId) || other.artistId == artistId)&&(identical(other.artistName, artistName) || other.artistName == artistName)&&(identical(other.title, title) || other.title == title)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.audioUrl, audioUrl) || other.audioUrl == audioUrl)&&(identical(other.coverArtUrl, coverArtUrl) || other.coverArtUrl == coverArtUrl)&&(identical(other.durationSec, durationSec) || other.durationSec == durationSec)&&(identical(other.citySlug, citySlug) || other.citySlug == citySlug)&&(identical(other.cityName, cityName) || other.cityName == cityName)&&(identical(other.stateCode, stateCode) || other.stateCode == stateCode)&&(identical(other.zipCode, zipCode) || other.zipCode == zipCode)&&(identical(other.boostedUntil, boostedUntil) || other.boostedUntil == boostedUntil)&&(identical(other.boostTargetZip, boostTargetZip) || other.boostTargetZip == boostTargetZip)&&(identical(other.rightsWarranty, rightsWarranty) || other.rightsWarranty == rightsWarranty)&&(identical(other.status, status) || other.status == status)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.likeCount, likeCount) || other.likeCount == likeCount)&&const DeepCollectionEquality().equals(other.influenceMbids, influenceMbids));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,artistId,artistName,title,genre,audioUrl,coverArtUrl,durationSec,citySlug,cityName,stateCode,zipCode,boostedUntil,boostTargetZip,rightsWarranty,status,playCount,likeCount);
+int get hashCode => Object.hashAll([runtimeType,id,artistId,artistName,title,genre,audioUrl,coverArtUrl,durationSec,citySlug,cityName,stateCode,zipCode,boostedUntil,boostTargetZip,rightsWarranty,status,playCount,likeCount,const DeepCollectionEquality().hash(influenceMbids)]);
 
 @override
 String toString() {
-  return 'IndieTrack(id: $id, artistId: $artistId, artistName: $artistName, title: $title, genre: $genre, audioUrl: $audioUrl, coverArtUrl: $coverArtUrl, durationSec: $durationSec, citySlug: $citySlug, cityName: $cityName, stateCode: $stateCode, zipCode: $zipCode, boostedUntil: $boostedUntil, boostTargetZip: $boostTargetZip, rightsWarranty: $rightsWarranty, status: $status, playCount: $playCount, likeCount: $likeCount)';
+  return 'IndieTrack(id: $id, artistId: $artistId, artistName: $artistName, title: $title, genre: $genre, audioUrl: $audioUrl, coverArtUrl: $coverArtUrl, durationSec: $durationSec, citySlug: $citySlug, cityName: $cityName, stateCode: $stateCode, zipCode: $zipCode, boostedUntil: $boostedUntil, boostTargetZip: $boostTargetZip, rightsWarranty: $rightsWarranty, status: $status, playCount: $playCount, likeCount: $likeCount, influenceMbids: $influenceMbids)';
 }
 
 
@@ -320,7 +320,7 @@ abstract mixin class $IndieTrackCopyWith<$Res>  {
   factory $IndieTrackCopyWith(IndieTrack value, $Res Function(IndieTrack) _then) = _$IndieTrackCopyWithImpl;
 @useResult
 $Res call({
- String id, String artistId, String artistName, String title, String genre, String audioUrl, String coverArtUrl, int durationSec, String citySlug, String cityName, String stateCode, String zipCode, DateTime? boostedUntil, String? boostTargetZip, RightsWarranty rightsWarranty, TrackStatus status, int playCount, int likeCount
+ String id, String artistId, String artistName, String title, String genre, String audioUrl, String coverArtUrl, int durationSec, String citySlug, String cityName, String stateCode, String zipCode, DateTime? boostedUntil, String? boostTargetZip, RightsWarranty rightsWarranty, TrackStatus status, int playCount, int likeCount, List<String> influenceMbids
 });
 
 
@@ -337,7 +337,7 @@ class _$IndieTrackCopyWithImpl<$Res>
 
 /// Create a copy of IndieTrack
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? artistId = null,Object? artistName = null,Object? title = null,Object? genre = null,Object? audioUrl = null,Object? coverArtUrl = null,Object? durationSec = null,Object? citySlug = null,Object? cityName = null,Object? stateCode = null,Object? zipCode = null,Object? boostedUntil = freezed,Object? boostTargetZip = freezed,Object? rightsWarranty = null,Object? status = null,Object? playCount = null,Object? likeCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? artistId = null,Object? artistName = null,Object? title = null,Object? genre = null,Object? audioUrl = null,Object? coverArtUrl = null,Object? durationSec = null,Object? citySlug = null,Object? cityName = null,Object? stateCode = null,Object? zipCode = null,Object? boostedUntil = freezed,Object? boostTargetZip = freezed,Object? rightsWarranty = null,Object? status = null,Object? playCount = null,Object? likeCount = null,Object? influenceMbids = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,artistId: null == artistId ? _self.artistId : artistId // ignore: cast_nullable_to_non_nullable
@@ -357,7 +357,8 @@ as String?,rightsWarranty: null == rightsWarranty ? _self.rightsWarranty : right
 as RightsWarranty,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as TrackStatus,playCount: null == playCount ? _self.playCount : playCount // ignore: cast_nullable_to_non_nullable
 as int,likeCount: null == likeCount ? _self.likeCount : likeCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,influenceMbids: null == influenceMbids ? _self.influenceMbids : influenceMbids // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 /// Create a copy of IndieTrack
@@ -451,10 +452,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String artistId,  String artistName,  String title,  String genre,  String audioUrl,  String coverArtUrl,  int durationSec,  String citySlug,  String cityName,  String stateCode,  String zipCode,  DateTime? boostedUntil,  String? boostTargetZip,  RightsWarranty rightsWarranty,  TrackStatus status,  int playCount,  int likeCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String artistId,  String artistName,  String title,  String genre,  String audioUrl,  String coverArtUrl,  int durationSec,  String citySlug,  String cityName,  String stateCode,  String zipCode,  DateTime? boostedUntil,  String? boostTargetZip,  RightsWarranty rightsWarranty,  TrackStatus status,  int playCount,  int likeCount,  List<String> influenceMbids)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _IndieTrack() when $default != null:
-return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre,_that.audioUrl,_that.coverArtUrl,_that.durationSec,_that.citySlug,_that.cityName,_that.stateCode,_that.zipCode,_that.boostedUntil,_that.boostTargetZip,_that.rightsWarranty,_that.status,_that.playCount,_that.likeCount);case _:
+return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre,_that.audioUrl,_that.coverArtUrl,_that.durationSec,_that.citySlug,_that.cityName,_that.stateCode,_that.zipCode,_that.boostedUntil,_that.boostTargetZip,_that.rightsWarranty,_that.status,_that.playCount,_that.likeCount,_that.influenceMbids);case _:
   return orElse();
 
 }
@@ -472,10 +473,10 @@ return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String artistId,  String artistName,  String title,  String genre,  String audioUrl,  String coverArtUrl,  int durationSec,  String citySlug,  String cityName,  String stateCode,  String zipCode,  DateTime? boostedUntil,  String? boostTargetZip,  RightsWarranty rightsWarranty,  TrackStatus status,  int playCount,  int likeCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String artistId,  String artistName,  String title,  String genre,  String audioUrl,  String coverArtUrl,  int durationSec,  String citySlug,  String cityName,  String stateCode,  String zipCode,  DateTime? boostedUntil,  String? boostTargetZip,  RightsWarranty rightsWarranty,  TrackStatus status,  int playCount,  int likeCount,  List<String> influenceMbids)  $default,) {final _that = this;
 switch (_that) {
 case _IndieTrack():
-return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre,_that.audioUrl,_that.coverArtUrl,_that.durationSec,_that.citySlug,_that.cityName,_that.stateCode,_that.zipCode,_that.boostedUntil,_that.boostTargetZip,_that.rightsWarranty,_that.status,_that.playCount,_that.likeCount);case _:
+return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre,_that.audioUrl,_that.coverArtUrl,_that.durationSec,_that.citySlug,_that.cityName,_that.stateCode,_that.zipCode,_that.boostedUntil,_that.boostTargetZip,_that.rightsWarranty,_that.status,_that.playCount,_that.likeCount,_that.influenceMbids);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -492,10 +493,10 @@ return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String artistId,  String artistName,  String title,  String genre,  String audioUrl,  String coverArtUrl,  int durationSec,  String citySlug,  String cityName,  String stateCode,  String zipCode,  DateTime? boostedUntil,  String? boostTargetZip,  RightsWarranty rightsWarranty,  TrackStatus status,  int playCount,  int likeCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String artistId,  String artistName,  String title,  String genre,  String audioUrl,  String coverArtUrl,  int durationSec,  String citySlug,  String cityName,  String stateCode,  String zipCode,  DateTime? boostedUntil,  String? boostTargetZip,  RightsWarranty rightsWarranty,  TrackStatus status,  int playCount,  int likeCount,  List<String> influenceMbids)?  $default,) {final _that = this;
 switch (_that) {
 case _IndieTrack() when $default != null:
-return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre,_that.audioUrl,_that.coverArtUrl,_that.durationSec,_that.citySlug,_that.cityName,_that.stateCode,_that.zipCode,_that.boostedUntil,_that.boostTargetZip,_that.rightsWarranty,_that.status,_that.playCount,_that.likeCount);case _:
+return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre,_that.audioUrl,_that.coverArtUrl,_that.durationSec,_that.citySlug,_that.cityName,_that.stateCode,_that.zipCode,_that.boostedUntil,_that.boostTargetZip,_that.rightsWarranty,_that.status,_that.playCount,_that.likeCount,_that.influenceMbids);case _:
   return null;
 
 }
@@ -507,7 +508,7 @@ return $default(_that.id,_that.artistId,_that.artistName,_that.title,_that.genre
 
 @JsonSerializable(explicitToJson: true)
 class _IndieTrack implements IndieTrack {
-  const _IndieTrack({required this.id, required this.artistId, required this.artistName, required this.title, required this.genre, required this.audioUrl, required this.coverArtUrl, required this.durationSec, required this.citySlug, required this.cityName, required this.stateCode, required this.zipCode, this.boostedUntil, this.boostTargetZip, required this.rightsWarranty, this.status = TrackStatus.active, this.playCount = 0, this.likeCount = 0});
+  const _IndieTrack({required this.id, required this.artistId, required this.artistName, required this.title, required this.genre, required this.audioUrl, required this.coverArtUrl, required this.durationSec, required this.citySlug, required this.cityName, required this.stateCode, required this.zipCode, this.boostedUntil, this.boostTargetZip, required this.rightsWarranty, this.status = TrackStatus.active, this.playCount = 0, this.likeCount = 0, final  List<String> influenceMbids = const <String>[]}): _influenceMbids = influenceMbids;
   factory _IndieTrack.fromJson(Map<String, dynamic> json) => _$IndieTrackFromJson(json);
 
 @override final  String id;
@@ -528,6 +529,13 @@ class _IndieTrack implements IndieTrack {
 @override@JsonKey() final  TrackStatus status;
 @override@JsonKey() final  int playCount;
 @override@JsonKey() final  int likeCount;
+ final  List<String> _influenceMbids;
+@override@JsonKey() List<String> get influenceMbids {
+  if (_influenceMbids is EqualUnmodifiableListView) return _influenceMbids;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_influenceMbids);
+}
+
 
 /// Create a copy of IndieTrack
 /// with the given fields replaced by the non-null parameter values.
@@ -542,16 +550,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IndieTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.artistId, artistId) || other.artistId == artistId)&&(identical(other.artistName, artistName) || other.artistName == artistName)&&(identical(other.title, title) || other.title == title)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.audioUrl, audioUrl) || other.audioUrl == audioUrl)&&(identical(other.coverArtUrl, coverArtUrl) || other.coverArtUrl == coverArtUrl)&&(identical(other.durationSec, durationSec) || other.durationSec == durationSec)&&(identical(other.citySlug, citySlug) || other.citySlug == citySlug)&&(identical(other.cityName, cityName) || other.cityName == cityName)&&(identical(other.stateCode, stateCode) || other.stateCode == stateCode)&&(identical(other.zipCode, zipCode) || other.zipCode == zipCode)&&(identical(other.boostedUntil, boostedUntil) || other.boostedUntil == boostedUntil)&&(identical(other.boostTargetZip, boostTargetZip) || other.boostTargetZip == boostTargetZip)&&(identical(other.rightsWarranty, rightsWarranty) || other.rightsWarranty == rightsWarranty)&&(identical(other.status, status) || other.status == status)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.likeCount, likeCount) || other.likeCount == likeCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IndieTrack&&(identical(other.id, id) || other.id == id)&&(identical(other.artistId, artistId) || other.artistId == artistId)&&(identical(other.artistName, artistName) || other.artistName == artistName)&&(identical(other.title, title) || other.title == title)&&(identical(other.genre, genre) || other.genre == genre)&&(identical(other.audioUrl, audioUrl) || other.audioUrl == audioUrl)&&(identical(other.coverArtUrl, coverArtUrl) || other.coverArtUrl == coverArtUrl)&&(identical(other.durationSec, durationSec) || other.durationSec == durationSec)&&(identical(other.citySlug, citySlug) || other.citySlug == citySlug)&&(identical(other.cityName, cityName) || other.cityName == cityName)&&(identical(other.stateCode, stateCode) || other.stateCode == stateCode)&&(identical(other.zipCode, zipCode) || other.zipCode == zipCode)&&(identical(other.boostedUntil, boostedUntil) || other.boostedUntil == boostedUntil)&&(identical(other.boostTargetZip, boostTargetZip) || other.boostTargetZip == boostTargetZip)&&(identical(other.rightsWarranty, rightsWarranty) || other.rightsWarranty == rightsWarranty)&&(identical(other.status, status) || other.status == status)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.likeCount, likeCount) || other.likeCount == likeCount)&&const DeepCollectionEquality().equals(other._influenceMbids, _influenceMbids));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,artistId,artistName,title,genre,audioUrl,coverArtUrl,durationSec,citySlug,cityName,stateCode,zipCode,boostedUntil,boostTargetZip,rightsWarranty,status,playCount,likeCount);
+int get hashCode => Object.hashAll([runtimeType,id,artistId,artistName,title,genre,audioUrl,coverArtUrl,durationSec,citySlug,cityName,stateCode,zipCode,boostedUntil,boostTargetZip,rightsWarranty,status,playCount,likeCount,const DeepCollectionEquality().hash(_influenceMbids)]);
 
 @override
 String toString() {
-  return 'IndieTrack(id: $id, artistId: $artistId, artistName: $artistName, title: $title, genre: $genre, audioUrl: $audioUrl, coverArtUrl: $coverArtUrl, durationSec: $durationSec, citySlug: $citySlug, cityName: $cityName, stateCode: $stateCode, zipCode: $zipCode, boostedUntil: $boostedUntil, boostTargetZip: $boostTargetZip, rightsWarranty: $rightsWarranty, status: $status, playCount: $playCount, likeCount: $likeCount)';
+  return 'IndieTrack(id: $id, artistId: $artistId, artistName: $artistName, title: $title, genre: $genre, audioUrl: $audioUrl, coverArtUrl: $coverArtUrl, durationSec: $durationSec, citySlug: $citySlug, cityName: $cityName, stateCode: $stateCode, zipCode: $zipCode, boostedUntil: $boostedUntil, boostTargetZip: $boostTargetZip, rightsWarranty: $rightsWarranty, status: $status, playCount: $playCount, likeCount: $likeCount, influenceMbids: $influenceMbids)';
 }
 
 
@@ -562,7 +570,7 @@ abstract mixin class _$IndieTrackCopyWith<$Res> implements $IndieTrackCopyWith<$
   factory _$IndieTrackCopyWith(_IndieTrack value, $Res Function(_IndieTrack) _then) = __$IndieTrackCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String artistId, String artistName, String title, String genre, String audioUrl, String coverArtUrl, int durationSec, String citySlug, String cityName, String stateCode, String zipCode, DateTime? boostedUntil, String? boostTargetZip, RightsWarranty rightsWarranty, TrackStatus status, int playCount, int likeCount
+ String id, String artistId, String artistName, String title, String genre, String audioUrl, String coverArtUrl, int durationSec, String citySlug, String cityName, String stateCode, String zipCode, DateTime? boostedUntil, String? boostTargetZip, RightsWarranty rightsWarranty, TrackStatus status, int playCount, int likeCount, List<String> influenceMbids
 });
 
 
@@ -579,7 +587,7 @@ class __$IndieTrackCopyWithImpl<$Res>
 
 /// Create a copy of IndieTrack
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? artistId = null,Object? artistName = null,Object? title = null,Object? genre = null,Object? audioUrl = null,Object? coverArtUrl = null,Object? durationSec = null,Object? citySlug = null,Object? cityName = null,Object? stateCode = null,Object? zipCode = null,Object? boostedUntil = freezed,Object? boostTargetZip = freezed,Object? rightsWarranty = null,Object? status = null,Object? playCount = null,Object? likeCount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? artistId = null,Object? artistName = null,Object? title = null,Object? genre = null,Object? audioUrl = null,Object? coverArtUrl = null,Object? durationSec = null,Object? citySlug = null,Object? cityName = null,Object? stateCode = null,Object? zipCode = null,Object? boostedUntil = freezed,Object? boostTargetZip = freezed,Object? rightsWarranty = null,Object? status = null,Object? playCount = null,Object? likeCount = null,Object? influenceMbids = null,}) {
   return _then(_IndieTrack(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,artistId: null == artistId ? _self.artistId : artistId // ignore: cast_nullable_to_non_nullable
@@ -599,7 +607,8 @@ as String?,rightsWarranty: null == rightsWarranty ? _self.rightsWarranty : right
 as RightsWarranty,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as TrackStatus,playCount: null == playCount ? _self.playCount : playCount // ignore: cast_nullable_to_non_nullable
 as int,likeCount: null == likeCount ? _self.likeCount : likeCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,influenceMbids: null == influenceMbids ? _self._influenceMbids : influenceMbids // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

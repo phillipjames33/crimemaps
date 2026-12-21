@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Live Pin Thread — Crime Maps</title>
-  <meta name="description" content="View a real-time shared Crime Maps Live Pin and join live community votes & comments instantly with zero app install.">
+  <title>Live Pin Thread — HipHop Maps</title>
+  <meta name="description" content="View a real-time shared HipHop Maps Live Pin and join live community votes & comments instantly with zero app install.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Live Pin Thread — Crime Maps">
-  <meta property="og:description" content="Open this real-time Crime Maps Live Pin to vote, comment, and explore live neighborhood alerts instantly.">
+  <meta property="og:title" content="Live Pin Thread — HipHop Maps">
+  <meta property="og:description" content="Open this real-time HipHop Maps Live Pin to vote, comment, stream indie drops, and explore cultural landmarks & live civic alerts instantly.">
   <meta property="og:image" content="https://crimemaps-515702.web.app/og-card.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Live Pin Thread — Crime Maps">
-  <meta name="twitter:description" content="Real-time Crime Maps Live Pin thread — updates automatically.">
+  <meta name="twitter:title" content="Live Pin Thread — HipHop Maps">
+  <meta name="twitter:description" content="Real-time HipHop Maps Live Pin thread — updates automatically.">
   <meta name="twitter:image" content="https://crimemaps-515702.web.app/og-card.png">
   <link rel="stylesheet" href="/styles.css">
   <style>
@@ -207,7 +207,7 @@
     <div class="nav-wrap">
       <a class="brand" href="/">
         <span class="brand-dot" aria-hidden="true"></span>
-        <span>Crime Maps</span>
+        <span>HipHop Maps</span>
       </a>
       <nav aria-label="Primary navigation">
         <a href="/">Overview</a>
@@ -236,7 +236,7 @@
     <section id="errorState" class="state-card hidden" role="alert">
       <span class="badge amber">Live Pin Unavailable</span>
       <h1 id="errorTitle" style="font-size: 1.4rem;">Live Pin Not Found or Expired</h1>
-      <p id="errorMessage">This shared Live Pin may have been removed or expired. Open Crime Maps to browse active threads.</p>
+      <p id="errorMessage">This shared Live Pin may have been removed or expired. Open HipHop Maps to browse active threads.</p>
       <div class="cta-row" style="justify-content: center;">
         <a class="btn-live primary" href="/app/#/live-pins">Open Live Pins Feed &rarr;</a>
         <a class="btn-live ghost" href="/removal.html">100% Free Record Removal</a>
@@ -328,12 +328,12 @@
     </article>
 
     <div class="callout emerald" style="margin-top: 24px;" role="note">
-      <strong>100% Free Record Removal &amp; Presumption of Innocence:</strong> Crime Maps is an independent private platform (not affiliated with any government agency). Every individual referenced in a public arrest record is presumed innocent until proven guilty, and removal is always <a href="/removal.html" style="color: #6ee7b7; text-decoration: underline;">100% free</a>.
+      <strong>100% Free Record Removal &amp; Presumption of Innocence:</strong> HipHop Maps is an independent private platform (not affiliated with any government agency). Every individual referenced in a public arrest record is presumed innocent until proven guilty, and removal is always <a href="/removal.html" style="color: #6ee7b7; text-decoration: underline;">100% free</a>.
     </div>
   </main>
 
   <footer>
-    &copy; 2026 Crime Maps &middot;
+    &copy; 2026 HipHop Maps &middot;
     <a href="/">Overview</a> &middot;
     <a href="/app/">Full App</a> &middot;
     <a href="/creators">Creators</a> &middot;
@@ -356,7 +356,7 @@
       var firstCommentsLoaded = false;
       var syncTimer = null;
       var activePollMs = 3000;
-      var currentPinTitle = 'Crime Maps Live Pin';
+      var currentPinTitle = 'HipHop Maps Live Pin';
       var currentPinRedacted = false;
 
       // ── Lightweight <4 KB CAP Channel Adapter (Telegram / Discord / Meta / RCS / SMS) ──
@@ -520,10 +520,10 @@
         var waUrl = buildShareUrl('whatsapp');
         var tgUrl = buildShareUrl('telegram');
         var smsUrl = buildShareUrl('sms');
-        var text = 'Live on Crime Maps: ' + title + ' — tap to vote or comment instantly: ';
+        var text = 'Live on HipHop Maps: ' + title + ' — tap to vote or comment instantly: ';
         el.waShareLink.href = 'https://wa.me/?text=' + encodeURIComponent(text + waUrl);
         el.nudgeWaLink.href = el.waShareLink.href;
-        el.tgShareLink.href = 'https://t.me/share/url?url=' + encodeURIComponent(tgUrl) + '&text=' + encodeURIComponent('Live on Crime Maps: ' + title);
+        el.tgShareLink.href = 'https://t.me/share/url?url=' + encodeURIComponent(tgUrl) + '&text=' + encodeURIComponent('Live on HipHop Maps: ' + title);
         el.nudgeTgLink.href = el.tgShareLink.href;
         el.smsShareLink.href = 'sms:?&body=' + encodeURIComponent(text + smsUrl);
         el.nudgeSmsLink.href = el.smsShareLink.href;
@@ -532,7 +532,7 @@
 
       function renderPin(pin, audioUrl) {
         currentPinRedacted = pin.isRedacted === true;
-        currentPinTitle = currentPinRedacted ? 'Record Removed Pending Verification' : (pin.title || 'Crime Maps Live Pin');
+        currentPinTitle = currentPinRedacted ? 'Record Removed Pending Verification' : (pin.title || 'HipHop Maps Live Pin');
 
         var badgeMap = { incident: ['Live Crime Pin', 'badge amber'], track: ['Indie Stream / Podcast', 'badge'], memorial: ['Hip-Hop Memorial', 'badge amber'] };
         var b = badgeMap[pin.targetType] || ['Live Pin', 'badge emerald'];
@@ -790,7 +790,7 @@
         var shareUrl = buildShareUrl('native');
         logHop('share', 'native');
         if (navigator.share) {
-          navigator.share({ title: currentPinTitle + ' — Crime Maps Live Pin', text: 'Tap to vote & reply live (zero install):', url: shareUrl }).catch(function () {});
+          navigator.share({ title: currentPinTitle + ' — HipHop Maps Live Pin', text: 'Tap to vote & reply live (zero install):', url: shareUrl }).catch(function () {});
           return;
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {

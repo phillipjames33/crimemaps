@@ -98,7 +98,11 @@ service cloud.firestore {
         && data.get('likeCount', 0) == 0
         && data.get('boostedUntil', null) == null
         && data.get('boostTargetZip', null) == null
-        && isBoundedString(data.title, 200);
+        && isBoundedString(data.title, 200)
+        && (!('influenceMbids' in data)
+            || data.influenceMbids == null
+            || (data.influenceMbids is list
+                && data.influenceMbids.size() <= 3));
     }
 
     function isDmcaFlagTransition() {
@@ -132,8 +136,31 @@ service cloud.firestore {
       match /{subCollection}/{docId} {
         allow read, write: if isSignedIn()
           && request.auth.uid == userId
-          && subCollection != 'blocked_users';
+          && !(subCollection in ['blocked_users', 'roots_bookmarks']);
       }
+    }
+
+    // ─────────────── roots_bookmarks (Roots & Streams) ───────────────
+    // Owner-only musical bookmark & wristband persistence; excluded from wildcard above.
+    match /users/{uid}/roots_bookmarks/{bookmarkId} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && isBoundedString(bookmarkId, 220)
+        && (
+             (request.resource.data.get('itemType', '') in ['artist', 'track', 'edge', 'trail']
+              && isBoundedString(request.resource.data.itemId, 200)
+              && bookmarkId == request.resource.data.itemType + '_' + request.resource.data.itemId)
+             ||
+             (request.resource.data.get('type', '') in ['artist', 'track', 'edge', 'trail']
+              && isBoundedString(request.resource.data.get('id', bookmarkId), 200))
+           )
+        && isBoundedString(request.resource.data.title, 200)
+        && isOptionalBoundedString(request.resource.data, 'subtitle', 300)
+        && isOptionalBoundedString(request.resource.data, 'note', 500)
+        && isOptionalBoundedString(request.resource.data, 'trailTag', 80)
+        && hasNoPrivateContactFields(request.resource.data);
+      allow delete: if isSignedIn() && request.auth.uid == uid;
     }
 
     // ─────────────── blocked_users (Apple Guideline 1.2) ───────────────
@@ -346,6 +373,37 @@ service cloud.firestore {
     match /content_reports/{reportId} {
       allow create: if isValidContentReportCreate(request.resource.data);
       allow read, update, delete: if false;
+    }
+
+    // ─────────────────── Roots & Streams Graph & CAP ───────────────────
+    match /roots_artists/{mbid} {
+      allow read: if true;
+      allow write: if false; // Admin SDK ETL only
+    }
+
+    match /roots_edges/{edgeId} {
+      allow read: if true;
+      allow write: if false; // Admin SDK ETL only
+    }
+
+    match /roots_tracks/{trackId} {
+      allow read: if true;
+      allow write: if false; // Admin SDK ETL / resolver only
+    }
+
+    match /roots_paths/{pairKey} {
+      allow read: if true;
+      allow write: if false; // Admin SDK only
+    }
+
+    match /roots_trails/{trailId} {
+      allow read: if true;
+      allow write: if false; // Backend Cloud Function (createRootsTrail) / Admin SDK only
+    }
+
+    match /roots_dna/{dnaId} {
+      allow read: if true;
+      allow write: if false; // Backend Cloud Function (createRootsTrail) / Admin SDK only
     }
 
     // ─────────────────────── Default deny ───────────────────────

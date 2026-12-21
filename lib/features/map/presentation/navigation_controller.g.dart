@@ -29,7 +29,7 @@ final googleNavigationServiceProvider =
 // ignore: unused_element
 typedef GoogleNavigationServiceRef = ProviderRef<GoogleNavigationService>;
 String _$navigationControllerHash() =>
-    r'0b093c9fdc647fa61bb572f0663e6318ddb2334f';
+    r'99b03f00ce0b81a1bbd8ee4b6b131566470dd88a';
 
 /// Manages active turn-by-turn route preview, live car-navigation step
 /// progression, proximity-based auto-advancing, and external Google Maps

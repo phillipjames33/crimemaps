@@ -47,6 +47,11 @@ _IndieTrack _$IndieTrackFromJson(Map<String, dynamic> json) => _IndieTrack(
       TrackStatus.active,
   playCount: (json['playCount'] as num?)?.toInt() ?? 0,
   likeCount: (json['likeCount'] as num?)?.toInt() ?? 0,
+  influenceMbids:
+      (json['influenceMbids'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
 );
 
 Map<String, dynamic> _$IndieTrackToJson(_IndieTrack instance) =>
@@ -69,6 +74,7 @@ Map<String, dynamic> _$IndieTrackToJson(_IndieTrack instance) =>
       'status': _$TrackStatusEnumMap[instance.status]!,
       'playCount': instance.playCount,
       'likeCount': instance.likeCount,
+      'influenceMbids': instance.influenceMbids,
     };
 
 const _$TrackStatusEnumMap = {

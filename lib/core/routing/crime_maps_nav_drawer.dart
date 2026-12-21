@@ -71,6 +71,14 @@ class CrimeMapsNavDrawer extends StatelessWidget {
       accent: AppTheme.accentPurple,
     ),
     CrimeMapsNavDestination(
+      route: '/roots',
+      label: 'Roots & Streams (Family Tree)',
+      subtitle: 'Hip-Hop legends, influences & sonic DNA',
+      icon: Icons.account_tree_rounded,
+      accent: AppTheme.accentCyan,
+      pushOnTop: true,
+    ),
+    CrimeMapsNavDestination(
       route: '/creator',
       label: 'Creator Portal (Upload)',
       subtitle: 'Publish & boost music or podcasts',
@@ -160,7 +168,7 @@ class CrimeMapsNavDrawer extends StatelessWidget {
                       ),
                       SizedBox(width: 10),
                       Text(
-                        'Crime Maps',
+                        'HipHop Maps',
                         style: TextStyle(
                           color: AppTheme.textPrimary,
                           fontSize: 20,
@@ -172,7 +180,7 @@ class CrimeMapsNavDrawer extends StatelessWidget {
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'Public safety, culture & local sound',
+                    'Roots, memorials, safety & local sound',
                     style: TextStyle(
                       color: AppTheme.textSecondary,
                       fontSize: 11.5,

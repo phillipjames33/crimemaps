@@ -49,6 +49,7 @@ abstract class IndieTrack with _$IndieTrack {
     @Default(TrackStatus.active) TrackStatus status,
     @Default(0) int playCount,
     @Default(0) int likeCount,
+    @Default(<String>[]) List<String> influenceMbids,
   }) = _IndieTrack;
 
   factory IndieTrack.fromJson(Map<String, dynamic> json) =>

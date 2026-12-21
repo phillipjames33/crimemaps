@@ -50,7 +50,7 @@ final boostPackagesProvider =
 typedef BoostPackagesRef =
     AutoDisposeFutureProviderRef<List<ArtistBoostPackage>>;
 String _$monetizationControllerHash() =>
-    r'4309450b83901722c754244da1995643e7602acb';
+    r'a542f14c99a89eb89a52498fd8ec83e914543591';
 
 /// See also [MonetizationController].
 @ProviderFor(MonetizationController)

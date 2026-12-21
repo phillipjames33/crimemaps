@@ -492,6 +492,23 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
     return normalizedMime;
   }
 
+  /// Maximum number of musical influence MBIDs accepted per uploaded track.
+  static const int maxInfluenceMbids = 3;
+
+  /// Normalizes, deduplicates, and caps musical influence MBIDs at
+  /// [maxInfluenceMbids] (3).
+  static List<String> normalizeInfluenceMbids(Iterable<String> raw) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final entry in raw) {
+      final normalized = entry.trim().toLowerCase();
+      if (normalized.isEmpty || !seen.add(normalized)) continue;
+      out.add(normalized);
+      if (out.length >= maxInfluenceMbids) break;
+    }
+    return List<String>.unmodifiable(out);
+  }
+
   @override
   Future<IndieTrack> uploadTrack(
     TrackUploadRequest request, {
@@ -500,6 +517,8 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
   }) async {
     final String normalizedAudioMime =
         _validateWarrantyAndFormat(request, binaryPayload);
+    final List<String> normalizedInfluenceMbids =
+        normalizeInfluenceMbids(request.influenceMbids);
 
     final String trackId = 'trk-${_uuid.v4().substring(0, 8)}';
     final String fallbackExt = switch (normalizedAudioMime) {
@@ -562,6 +581,7 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
         status: TrackStatus.processing,
         playCount: 0,
         likeCount: 0,
+        influenceMbids: normalizedInfluenceMbids,
       );
 
       // 1. Create Firestore document matching `firestore.rules` `isValidTrackCreate`.
@@ -591,6 +611,7 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
         'status': 'processing',
         'playCount': 0,
         'likeCount': 0,
+        'influenceMbids': normalizedInfluenceMbids,
         'createdAt': FieldValue.serverTimestamp(),
       });
 
@@ -778,6 +799,7 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
       status: TrackStatus.active,
       playCount: 0,
       likeCount: 0,
+      influenceMbids: normalizedInfluenceMbids,
     );
 
     _mockTracks.insert(0, mockTrack);
@@ -958,6 +980,12 @@ class CreatorUploadRepositoryImpl implements CreatorUploadRepository {
       json['zipCode'] = (json['zipCode'] as String?) ?? '30308';
       json['playCount'] = (json['playCount'] as num?)?.toInt() ?? 0;
       json['likeCount'] = (json['likeCount'] as num?)?.toInt() ?? 0;
+      final rawInfluences = json['influenceMbids'];
+      json['influenceMbids'] = rawInfluences is List
+          ? normalizeInfluenceMbids(
+              rawInfluences.whereType<String>(),
+            )
+          : const <String>[];
       return IndieTrack.fromJson(json);
     } catch (_) {
       return null;

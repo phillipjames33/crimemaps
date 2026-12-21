@@ -15,6 +15,9 @@
  *  - renderPinOgImage       (onRequest — CAP Week 1 Dynamic 1200x630 PNG OG & QR Capsule)
  *  - submitLivePinAction    (onRequest — CAP Week 1 Zero-Login Guest Vote & Reply API)
  *  - logShareHop            (onRequest — CAP Week 1 Cross-Messenger Viral Attribution Logger)
+ *  - renderRootsTrailPage   (onRequest — Roots & Streams CAP SSR Micro-Shell)
+ *  - renderRootsCardImage   (onRequest — Roots & Streams Sonic DNA & Trail PNG Renderer)
+ *  - createRootsTrail       (onRequest — Roots & Streams Shareable Trail & DNA Writer)
  */
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -35,6 +38,11 @@ import { runHighSeverityIncident } from './handlers/onHighSeverityIncident';
 import { runOnTrackUploaded, StorageQuarantineOps } from './handlers/onTrackUploaded';
 import { runRenderPinOgImage } from './handlers/renderPinOgImage';
 import { runRenderPinPage } from './handlers/renderPinPage';
+import {
+  runCreateRootsTrail,
+  runRenderRootsCardImage,
+  runRenderRootsTrailPage,
+} from './handlers/rootsTrailAndDna';
 import { runLogShareHop, runSubmitLivePinAction } from './handlers/submitLivePinAction';
 import { runSubmitMugshotRemoval } from './handlers/submitMugshotRemoval';
 import { runSyncPublicCameras } from './handlers/syncPublicCameras';
@@ -427,6 +435,76 @@ export const logShareHop = onRequest(
     const app = ensureAdminApp();
     const db = getFirestore(app);
     await runLogShareHop({
+      db,
+      req: {
+        method: req.method,
+        body: req.body,
+        headers: req.headers,
+      },
+      res,
+      now: new Date(),
+    });
+  },
+);
+
+// ───────────── 14. Roots & Streams: CAP SSR Trail & Sonic DNA Page ─────────────
+export const renderRootsTrailPage = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runRenderRootsTrailPage({
+      db,
+      req: {
+        method: req.method,
+        path: req.path,
+        url: req.originalUrl ?? req.url,
+        query: req.query as Record<string, unknown>,
+      },
+      res,
+    });
+  },
+);
+
+// ───────────── 15. Roots & Streams: Sonic DNA (1080x1080) & Trail (1200x630) PNG ─────────────
+export const renderRootsCardImage = onRequest(
+  {
+    region: 'us-central1',
+    memory: '512MiB',
+    timeoutSeconds: 30,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runRenderRootsCardImage({
+      db,
+      req: {
+        method: req.method,
+        path: req.path,
+        url: req.originalUrl ?? req.url,
+        query: req.query as Record<string, unknown>,
+      },
+      res,
+    });
+  },
+);
+
+// ───────────── 16. Roots & Streams: Shareable Trail & Sonic DNA Creator ─────────────
+export const createRootsTrail = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    cors: true,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runCreateRootsTrail({
       db,
       req: {
         method: req.method,

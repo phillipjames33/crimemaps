@@ -73,16 +73,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('crime_maps_nav_drawer')), findsOneWidget);
+      expect(find.text('HipHop Maps'), findsOneWidget);
       expect(find.text('Live Crime Map'), findsOneWidget);
       expect(find.text('Hip-Hop Memorials'), findsOneWidget);
       expect(find.text('Indie Stream/Podcast'), findsOneWidget);
-      expect(find.text('Creator Portal (Upload)'), findsOneWidget);
+      expect(find.text('Roots & Streams (Family Tree)'), findsOneWidget);
 
       // Scroll drawer list so lower items & disclaimer tile are built in viewport.
       final drawerList = find.descendant(
         of: find.byKey(const Key('crime_maps_nav_drawer')),
         matching: find.byType(Scrollable),
       );
+      await tester.scrollUntilVisible(
+        find.text('Creator Portal (Upload)'),
+        150,
+        scrollable: drawerList,
+      );
+      expect(find.text('Creator Portal (Upload)'), findsOneWidget);
+
       await tester.scrollUntilVisible(
         find.text('Data Sources & Disclaimer'),
         150,

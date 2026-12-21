@@ -151,6 +151,7 @@ void main() {
         HeroPinCategory.hipHopMemorial,
         HeroPinCategory.indieStream,
         HeroPinCategory.livePins,
+        HeroPinCategory.cityLegends,
       ]);
 
       expect(HeroPinCategory.liveCrime.heroMarkerId, 'hero_live_crime');
@@ -184,6 +185,15 @@ void main() {
         MapInterest.livePinsCommunity,
       );
       expect(HeroPinCategory.livePins.markerZIndex, 11);
+
+      expect(HeroPinCategory.cityLegends.heroMarkerId, 'hero_city_legends');
+      expect(
+        HeroPinCategory.cityLegends.interest,
+        MapInterest.hipHopMemorials,
+      );
+      expect(HeroPinCategory.cityLegends.accentArgb, 0xFF06B6D4);
+      expect(HeroPinCategory.cityLegends.secondaryArgb, 0xFFF59E0B);
+      expect(HeroPinCategory.cityLegends.markerZIndex, 15);
     });
 
     test('ExactLocationFocus value equality, hashCode, copyWith, toString', () {
@@ -599,7 +609,7 @@ void main() {
       expect(areaScope.includesLivePin(cityKeyPin), isFalse);
     });
 
-    test('DeclutteredHeroBundle filters blocked/redacted, respects toggles, <= 4 stacks',
+    test('DeclutteredHeroBundle filters blocked/redacted, respects toggles, <= 5 stacks',
         () {
       final t0 = DateTime.utc(2026, 12, 10, 12);
       final bundle = DeclutteredHeroBundle.build(
@@ -653,7 +663,7 @@ void main() {
         },
       );
 
-      expect(bundle.stacks.length, 4);
+      expect(bundle.stacks.length, 5);
       expect(bundle.heroPinCount, 3);
       expect(
         bundle.visibleStacks.map((s) => s.category).toList(),

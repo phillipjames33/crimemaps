@@ -7,7 +7,7 @@ part of 'geo_radio_controller.dart';
 // **************************************************************************
 
 String _$geoRadioControllerHash() =>
-    r'90ff708a1f55730d8cb97a2e437838bc282e7aa9';
+    r'bd9bc314980d97aeff42bd58a236085f8bed26a7';
 
 /// See also [GeoRadioController].
 @ProviderFor(GeoRadioController)

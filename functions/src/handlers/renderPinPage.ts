@@ -205,7 +205,7 @@ export async function runRenderPinPage(deps: RunRenderPinPageDeps): Promise<void
             ? 'Record Removed Pending Verification'
             : typeof raw['title'] === 'string' && raw['title'].trim().length > 0
               ? raw['title'].trim()
-              : 'Crime Maps Live Pin',
+              : 'HipHop Maps Live Pin',
           subtitle: isRedacted
             ? REDACTED_LIVE_PIN_SUBTITLE
             : typeof raw['subtitle'] === 'string'
@@ -295,8 +295,8 @@ export async function runRenderPinPage(deps: RunRenderPinPageDeps): Promise<void
 
   const ogVersion = `${commentCount}-${upvotes}-${isRedacted ? 'r' : 'a'}`;
   const ogTitle = isRedacted
-    ? 'Record Removed Pending Verification | Crime Maps'
-    : `${title}${citySuffix} | Crime Maps Live Pin`;
+    ? 'Record Removed Pending Verification | HipHop Maps'
+    : `${title}${citySuffix} | HipHop Maps Live Pin`;
   const ogDescription = isRedacted
     ? REDACTED_LIVE_PIN_SUBTITLE
     : `▲ ${upvotes} votes · ${commentCount} live comments — Tap to vote, reply, or stream instantly with zero install.`;

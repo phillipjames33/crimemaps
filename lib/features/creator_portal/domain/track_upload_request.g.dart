@@ -25,6 +25,11 @@ _TrackUploadRequest _$TrackUploadRequestFromJson(Map<String, dynamic> json) =>
       signedName: json['signedName'] as String,
       signedAt: DateTime.parse(json['signedAt'] as String),
       attestationVersion: json['attestationVersion'] as String,
+      influenceMbids:
+          (json['influenceMbids'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
     );
 
 Map<String, dynamic> _$TrackUploadRequestToJson(_TrackUploadRequest instance) =>
@@ -46,4 +51,5 @@ Map<String, dynamic> _$TrackUploadRequestToJson(_TrackUploadRequest instance) =>
       'signedName': instance.signedName,
       'signedAt': instance.signedAt.toIso8601String(),
       'attestationVersion': instance.attestationVersion,
+      'influenceMbids': instance.influenceMbids,
     };

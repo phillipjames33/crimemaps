@@ -27,6 +27,7 @@ import '../../features/memorials/presentation/memorials_screen.dart';
 import '../../features/monetization/presentation/ad_service.dart';
 import '../../features/monetization/presentation/monetization_controller.dart';
 import '../../features/monetization/presentation/paywall_screen.dart';
+import '../../features/roots_streams/presentation/roots_streams_screen.dart';
 import '../theme/app_theme.dart';
 
 part 'app_router.g.dart';
@@ -182,7 +183,34 @@ GoRouter appRouter(Ref ref) {
         path: '/creator',
         name: 'creator',
         builder: (BuildContext context, GoRouterState state) {
-          return const _CreatorBranchView();
+          final qp = state.uri.queryParameters;
+          return _CreatorBranchView(
+            initialMentorMbid: qp['mentorMbid'],
+            initialMentorName: qp['mentorName'],
+            initialCity: qp['city'],
+            initialState: qp['state'],
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/roots',
+        name: 'roots',
+        builder: (BuildContext context, GoRouterState state) {
+          return _RootsBranchView(
+            initialCitySlug: state.uri.queryParameters['city'],
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/roots/a/:mbid',
+        name: 'roots_artist',
+        builder: (BuildContext context, GoRouterState state) {
+          return _RootsBranchView(
+            initialArtistMbid: state.pathParameters['mbid'],
+            initialCitySlug: state.uri.queryParameters['city'],
+          );
         },
       ),
     ],
@@ -363,11 +391,25 @@ class _RadioBranchView extends ConsumerWidget {
 }
 
 class _CreatorBranchView extends ConsumerWidget {
-  const _CreatorBranchView();
+  const _CreatorBranchView({
+    this.initialMentorMbid,
+    this.initialMentorName,
+    this.initialCity,
+    this.initialState,
+  });
+
+  final String? initialMentorMbid;
+  final String? initialMentorName;
+  final String? initialCity;
+  final String? initialState;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return CreatorPortalScreen(
+      initialMentorMbid: initialMentorMbid,
+      initialMentorName: initialMentorName,
+      initialCity: initialCity,
+      initialState: initialState,
       onTrackPublished: (IndieTrack track) {
         unawaited(
           ref.read(geoRadioControllerProvider.notifier).addPublishedTrack(track),
@@ -381,6 +423,60 @@ class _CreatorBranchView extends ConsumerWidget {
                 boostedUntil: boostedUntil,
               ),
         );
+      },
+    );
+  }
+}
+
+class _RootsBranchView extends ConsumerWidget {
+  const _RootsBranchView({
+    this.initialArtistMbid,
+    this.initialCitySlug,
+  });
+
+  final String? initialArtistMbid;
+  final String? initialCitySlug;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return RootsStreamsScreen(
+      initialArtistMbid: initialArtistMbid,
+      initialCitySlug: initialCitySlug,
+      onViewCityOnMap: (
+        String citySlug,
+        String cityName,
+        String stateCode,
+        double lat,
+        double lng,
+      ) {
+        ref.read(mapControllerProvider.notifier).jumpToLocation(
+              latitude: lat,
+              longitude: lng,
+              citySlug: citySlug,
+              cityName: cityName,
+              stateCode: stateCode,
+            );
+        context.go('/map');
+      },
+      onClaimLineage: (
+        String mentorMbid,
+        String mentorName,
+        String cityName,
+        String stateCode,
+      ) {
+        final uri = Uri(
+          path: '/creator',
+          queryParameters: <String, String>{
+            'mentorMbid': mentorMbid,
+            'mentorName': mentorName,
+            if (cityName.trim().isNotEmpty) 'city': cityName.trim(),
+            if (stateCode.trim().isNotEmpty) 'state': stateCode.trim(),
+          },
+        );
+        unawaited(context.push(uri.toString()));
+      },
+      onOpenMemorial: (String memorialId) {
+        context.go('/memorials');
       },
     );
   }

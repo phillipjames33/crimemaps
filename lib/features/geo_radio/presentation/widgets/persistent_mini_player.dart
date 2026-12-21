@@ -3,13 +3,21 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../roots_streams/domain/roots_models.dart';
+import '../../../roots_streams/presentation/roots_controller.dart';
+import '../../../roots_streams/presentation/widgets/preview_countdown_ring.dart';
+import '../../data/audio_player_service.dart';
 import '../../domain/track_model.dart';
 import '../geo_radio_controller.dart';
 
-/// Persistent Indie Stream/Podcast mini-player docked at the bottom of the
-/// shell once the user starts playback.
+/// Persistent mini-player docked at the bottom of the shell / Roots screen.
+///
+/// Cleanly switches between full-length Indie Radio / Podcast streams and
+/// Roots & Streams 30-second CDN previews without letting previews hijack the
+/// Indie Radio queue.
 class PersistentMiniPlayer extends ConsumerWidget {
   const PersistentMiniPlayer({
     super.key,
@@ -25,6 +33,13 @@ class PersistentMiniPlayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final previewTrack = ref.watch(
+      rootsPreviewPlaybackProvider.select((s) => s.activeTrack),
+    );
+    if (previewTrack != null) {
+      return _PreviewMiniPlayerBody(track: previewTrack);
+    }
+
     final track = ref.watch(
       geoRadioControllerProvider.select((s) {
         if (hideWhenIdle && !s.hasUserStartedPlayback && !s.isPlaying) {
@@ -184,6 +199,300 @@ class PersistentMiniPlayer extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PreviewMiniPlayerBody extends ConsumerWidget {
+  const _PreviewMiniPlayerBody({required this.track});
+
+  final PreviewTrack track;
+
+  Future<void> _openStoreUrl(String storeUrl) async {
+    final uri = Uri.tryParse(storeUrl.trim());
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final previewState = ref.watch(
+      rootsPreviewPlaybackProvider.select(
+        (PreviewPlaybackState s) => (
+          isPlaying: s.isPlaying,
+          hasFinished: s.hasFinished,
+          canResumeIndie: s.canResumeIndie,
+          hasNext: s.hasNext,
+          queueCount: s.queue.length,
+          queueIndex: s.queueIndex,
+        ),
+      ),
+    );
+    final controller = ref.read(rootsPreviewPlaybackProvider.notifier);
+
+    return Material(
+      key: const ValueKey<String>('mini-player-preview-mode'),
+      color: const Color(0xFF101828),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: <Color>[
+              AppTheme.accentPurple.withValues(alpha: 0.16),
+              const Color(0xFF121C2E),
+              AppTheme.accentCyan.withValues(alpha: 0.12),
+            ],
+          ),
+          border: Border(
+            top: BorderSide(
+              color: previewState.hasFinished
+                  ? AppTheme.accentAmber.withValues(alpha: 0.65)
+                  : AppTheme.accentPurple.withValues(alpha: 0.6),
+            ),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const _PreviewProgressScrubber(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
+              child: Row(
+                children: <Widget>[
+                  const _PreviewMiniPlayerRing(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Flexible(
+                              child: Text(
+                                track.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              key: const ValueKey<String>(
+                                'mini-player-preview-chip',
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.accentPurple.withValues(
+                                  alpha: 0.22,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: AppTheme.accentPurple.withValues(
+                                    alpha: 0.55,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                previewState.queueCount > 1
+                                    ? 'PREVIEW ${previewState.queueIndex + 1}/${previewState.queueCount}'
+                                    : 'PREVIEW',
+                                style: const TextStyle(
+                                  color: AppTheme.accentPurple,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${track.artistName} · Roots & Streams',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey<String>(
+                      'mini-player-preview-play-pause',
+                    ),
+                    tooltip: previewState.hasFinished
+                        ? 'Replay preview'
+                        : (previewState.isPlaying ? 'Pause' : 'Play'),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => unawaited(controller.togglePlayPause()),
+                    icon: Icon(
+                      previewState.hasFinished
+                          ? Icons.replay_circle_filled_rounded
+                          : (previewState.isPlaying
+                                ? Icons.pause_circle_filled_rounded
+                                : Icons.play_circle_fill_rounded),
+                      color: AppTheme.accentCyan,
+                      size: 30,
+                    ),
+                  ),
+                  if (previewState.hasNext)
+                    IconButton(
+                      key: const ValueKey<String>('mini-player-preview-next'),
+                      tooltip: 'Next preview',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => unawaited(controller.nextPreview()),
+                      icon: const Icon(
+                        Icons.skip_next_rounded,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                  IconButton(
+                    key: const ValueKey<String>('mini-player-preview-close'),
+                    tooltip: 'Close preview',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => unawaited(controller.dismissPreview()),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppTheme.textSecondary,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  InkWell(
+                    key: const ValueKey<String>(
+                      'mini-player-preview-attribution',
+                    ),
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () => unawaited(_openStoreUrl(track.storeUrl)),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.24),
+                        ),
+                      ),
+                      child: Text(
+                        '${track.attributionLabel} ↗',
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (previewState.hasFinished || previewState.canResumeIndie)
+                    ActionChip(
+                      key: const ValueKey<String>('mini-player-resume-indie'),
+                      visualDensity: VisualDensity.compact,
+                      side: BorderSide(
+                        color: previewState.hasFinished
+                            ? AppTheme.accentAmber
+                            : AppTheme.accentCyan.withValues(alpha: 0.6),
+                      ),
+                      backgroundColor: (previewState.hasFinished
+                              ? AppTheme.accentAmber
+                              : AppTheme.accentCyan)
+                          .withValues(alpha: 0.16),
+                      label: Text(
+                        '↩ Resume Indie Stream',
+                        style: TextStyle(
+                          color: previewState.hasFinished
+                              ? AppTheme.accentAmber
+                              : AppTheme.accentCyan,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      onPressed: () =>
+                          unawaited(controller.resumeIndieStream()),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PreviewMiniPlayerRing extends ConsumerWidget {
+  const _PreviewMiniPlayerRing();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final timing = ref.watch(
+      rootsPreviewPlaybackProvider.select(
+        (PreviewPlaybackState s) => (
+          position: s.position,
+          duration: s.duration,
+          isPlaying: s.isPlaying,
+          artworkUrl: s.activeTrack?.artworkUrl,
+        ),
+      ),
+    );
+
+    return PreviewCountdownRing(
+      key: const ValueKey<String>('mini-player-countdown-ring'),
+      size: 44,
+      position: timing.position,
+      duration: timing.duration,
+      isPlaying: timing.isPlaying,
+      artworkUrl: timing.artworkUrl,
+      onTap: () => unawaited(
+        ref.read(rootsPreviewPlaybackProvider.notifier).togglePlayPause(),
+      ),
+    );
+  }
+}
+
+class _PreviewProgressScrubber extends ConsumerWidget {
+  const _PreviewProgressScrubber();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(
+      rootsPreviewPlaybackProvider.select((PreviewPlaybackState s) {
+        final totalMs = s.duration.inMilliseconds;
+        if (totalMs <= 0) return 0.0;
+        return (s.position.inMilliseconds / totalMs).clamp(0.0, 1.0);
+      }),
+    );
+
+    return LinearProgressIndicator(
+      value: progress,
+      minHeight: 2.5,
+      backgroundColor: AppTheme.surfaceDark,
+      color: AppTheme.accentPurple,
     );
   }
 }

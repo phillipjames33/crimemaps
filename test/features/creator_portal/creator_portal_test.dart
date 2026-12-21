@@ -801,6 +801,13 @@ void main() {
     });
 
     testWidgets('picks an M4A file, displays normalized audio/mp4 MIME, and publishes cleanly', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       IndieTrack? publishedTrack;
       final Uint8List m4aBytes = Uint8List.fromList(
         <int>[0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4D, 0x34, 0x41, 0x20],

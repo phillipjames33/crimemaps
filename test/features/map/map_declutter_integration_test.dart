@@ -343,7 +343,7 @@ void main() {
     });
   });
 
-  group('CrimeMapScreen — Decluttered 4-Hero-Pin Map & Exact Location Focus', () {
+  group('CrimeMapScreen — Decluttered 5-Hero-Pin Map & Exact Location Focus', () {
     final seedIncidents = SeedData.buildSeedIncidents();
     final seedCameras = <PublicCamera>[
       PublicCamera(
@@ -385,7 +385,7 @@ void main() {
     }
 
     testWidgets(
-        'renders at most 1 Hero Pin per category (<= 4 total) across City, Area, and State scopes with zero multi-pin clutter and respects layer/auto-fade gates',
+        'renders at most 1 Hero Pin per category (<= 5 total) across City, Area, and State scopes with zero multi-pin clutter and respects layer/auto-fade gates',
         (WidgetTester tester) async {
       final container = buildTestContainer();
       addTearDown(container.dispose);
@@ -402,12 +402,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
-      // 1. Default MapScope.city (Atlanta, GA): max 4 Hero Pins (1 per category) + 1 public camera.
+      // 1. Default MapScope.city (Atlanta, GA): max 5 Hero Pins (1 per category) + 1 public camera.
       expect(container.read(mapControllerProvider).scope, equals(MapScope.city));
       var googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       var contentMarkers = _extractContentMarkers(googleMap);
 
-      expect(contentMarkers.length, equals(4));
+      expect(contentMarkers.length, equals(5));
       expect(
         contentMarkers.map((Marker m) => m.markerId.value).toSet(),
         equals(<String>{
@@ -415,6 +415,7 @@ void main() {
           'hero_hip_hop_memorial',
           'hero_indie_stream',
           'hero_live_pins',
+          'hero_city_legends',
         }),
       );
       // Public camera pin remains present during 30s intro reveal.
@@ -434,28 +435,28 @@ void main() {
         }
       }
 
-      // 2. Switch to MapScope.state (Georgia): still <= 4 Hero Pins (1 per category, zero cluster_* or multi-pin clutter!).
+      // 2. Switch to MapScope.state (Georgia): still <= 5 Hero Pins (1 per category, zero cluster_* or multi-pin clutter!).
       container.read(mapControllerProvider.notifier).setScope(MapScope.state);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
       googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       contentMarkers = _extractContentMarkers(googleMap);
-      expect(contentMarkers.length, lessThanOrEqualTo(4));
-      expect(contentMarkers.length, equals(4));
+      expect(contentMarkers.length, lessThanOrEqualTo(5));
+      expect(contentMarkers.length, equals(5));
       expect(
         contentMarkers.every((Marker m) => m.markerId.value.startsWith('hero_')),
         isTrue,
       );
 
-      // 3. Switch to MapScope.area (5 mi): still <= 4 Hero Pins!
+      // 3. Switch to MapScope.area (5 mi): still <= 5 Hero Pins!
       container.read(mapControllerProvider.notifier).setScope(MapScope.area);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
       googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       contentMarkers = _extractContentMarkers(googleMap);
-      expect(contentMarkers.length, lessThanOrEqualTo(4));
+      expect(contentMarkers.length, lessThanOrEqualTo(5));
       expect(
         contentMarkers.every((Marker m) => m.markerId.value.startsWith('hero_')),
         isTrue,
@@ -482,6 +483,7 @@ void main() {
           'hero_hip_hop_memorial',
           'hero_indie_stream',
           'hero_live_pins',
+          'hero_city_legends',
         }),
       );
 
@@ -523,7 +525,7 @@ void main() {
     });
 
     testWidgets(
-        'tapping Hero Pin opens VerticalPinFeedSheet at #1 newest, swiping to #2 and tapping Exact Location on Map focuses exact lat/lng, reopens at #2, and resets to 4 Hero Pins',
+        'tapping Hero Pin opens VerticalPinFeedSheet at #1 newest, swiping to #2 and tapping Exact Location on Map focuses exact lat/lng, reopens at #2, and resets to 5 Hero Pins',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1290, 2796);
       tester.view.devicePixelRatio = 3.0;
@@ -629,7 +631,7 @@ void main() {
       expect(find.text(secondIncident.title), findsOneWidget);
       expect(find.byKey(const Key('focus_back_to_feed')), findsOneWidget);
       expect(find.byKey(const Key('focus_show_all_hero_pins')), findsOneWidget);
-      expect(find.text('Show All 4 Hero Pins'), findsOneWidget);
+      expect(find.text('Show All 5 Hero Pins'), findsOneWidget);
 
       // 4. Tap "Back to Feed" -> VerticalPinFeedSheet reopens directly at item #2 (index 1)!
       await tester.tap(find.byKey(const Key('focus_back_to_feed')));
@@ -644,7 +646,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('focus_location_banner')), findsOneWidget);
 
-      // 5. Tap "Show All 4 Hero Pins" -> exits Focus Mode without moving camera and restores all 4 Hero Pins!
+      // 5. Tap "Show All 5 Hero Pins" -> exits Focus Mode without moving camera and restores all 5 Hero Pins!
       await tester.tap(find.byKey(const Key('focus_show_all_hero_pins')));
       await tester.pumpAndSettle();
 
@@ -662,7 +664,7 @@ void main() {
 
       googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       final restoredMarkers = _extractContentMarkers(googleMap);
-      expect(restoredMarkers.length, equals(4));
+      expect(restoredMarkers.length, equals(5));
       expect(
         restoredMarkers.map((Marker m) => m.markerId.value).toSet(),
         equals(<String>{
@@ -670,6 +672,7 @@ void main() {
           'hero_hip_hop_memorial',
           'hero_indie_stream',
           'hero_live_pins',
+          'hero_city_legends',
         }),
       );
     });

@@ -5,6 +5,7 @@ import '../../geo_radio/domain/track_model.dart';
 import '../../incidents/domain/incident_model.dart';
 import '../../incidents/domain/incident_repository.dart';
 import '../../memorials/domain/memorial_model.dart';
+import '../../roots_streams/domain/roots_models.dart';
 import 'map_interest.dart';
 
 /// Top-level hero pin categories shown on the decluttered Crime Maps map.
@@ -47,6 +48,15 @@ enum HeroPinCategory {
     accentArgb: 0xFFEF4444,
     secondaryArgb: 0xFFF59E0B,
     markerZIndex: 11,
+  ),
+  cityLegends(
+    wireValue: 'city_legends',
+    displayTitle: 'CITY LEGENDS • ROOTS',
+    shortLabel: 'City Legends • Roots',
+    interest: MapInterest.hipHopMemorials,
+    accentArgb: 0xFF06B6D4,
+    secondaryArgb: 0xFFF59E0B,
+    markerZIndex: 15,
   );
 
   const HeroPinCategory({
@@ -69,7 +79,7 @@ enum HeroPinCategory {
 
   /// Canonical Google Maps marker ID for this category's Hero Pin:
   /// `hero_live_crime`, `hero_hip_hop_memorial`, `hero_indie_stream`,
-  /// `hero_live_pins`.
+  /// `hero_live_pins`, `hero_city_legends`.
   String get heroMarkerId => 'hero_$wireValue';
 
   /// Canonical display order (identical to [values] order).
@@ -78,6 +88,7 @@ enum HeroPinCategory {
     hipHopMemorial,
     indieStream,
     livePins,
+    cityLegends,
   ];
 }
 
@@ -315,6 +326,39 @@ final class LivePinFeedItem extends HeroFeedItem {
   DateTime get chronoTimestamp => pin.createdAt;
 }
 
+/// Feed item wrapping a curated [RootsArtist] legend for the Roots & Streams
+/// City Legends Hero Pin.
+final class LegendFeedItem extends HeroFeedItem {
+  const LegendFeedItem(this.artist);
+
+  final RootsArtist artist;
+
+  @override
+  HeroPinCategory get category => HeroPinCategory.cityLegends;
+
+  @override
+  String get id => artist.mbid;
+
+  @override
+  String get title => artist.name;
+
+  @override
+  String get subtitle => '${artist.eraLabel} • ${artist.originDisplay}';
+
+  @override
+  double get lat => artist.originLat;
+
+  @override
+  double get lng => artist.originLng;
+
+  @override
+  DateTime? get chronoTimestamp {
+    final start = artist.activeStartYear;
+    if (start == null) return null;
+    return DateTime.utc(start, 1, 1);
+  }
+}
+
 bool _incidentHasMugshot(Incident incident) {
   final offender = incident.allegedOffender;
   return offender != null &&
@@ -424,6 +468,27 @@ List<LivePin> sortLivePinsChronological(Iterable<LivePin> pins) {
       return a.id.compareTo(b.id);
     });
   return List<LivePin>.unmodifiable(sorted);
+}
+
+/// Sorts [artists] so Hip-Hop Legends lead, ordered from earliest foundational
+/// era to newest, breaking ties by `name` ascending then `mbid` ascending.
+List<RootsArtist> sortLegendsChronological(Iterable<RootsArtist> artists) {
+  final sorted = artists.toList(growable: false)
+    ..sort((a, b) {
+      if (a.isHipHopLegend != b.isHipHopLegend) {
+        return a.isHipHopLegend ? -1 : 1;
+      }
+      final aYear = a.activeStartYear ?? 9999;
+      final bYear = b.activeStartYear ?? 9999;
+      final yearCmp = aYear.compareTo(bYear);
+      if (yearCmp != 0) return yearCmp;
+
+      final nameCmp = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      if (nameCmp != 0) return nameCmp;
+
+      return a.mbid.compareTo(b.mbid);
+    });
+  return List<RootsArtist>.unmodifiable(sorted);
 }
 
 /// Generic chronological sorter for any [HeroFeedItem] list:
@@ -623,6 +688,27 @@ class HeroScope {
     }
   }
 
+  bool includesLegend(RootsArtist artist) {
+    switch (scope) {
+      case MapScope.city:
+        final target = _normalizeSlug(activeCitySlug);
+        final artistSlug = _normalizeSlug(artist.originCitySlug ?? '');
+        return target.isNotEmpty && artistSlug == target;
+      case MapScope.state:
+        final target = activeStateCode.trim().toUpperCase();
+        return target.isNotEmpty &&
+            (artist.originStateCode ?? '').trim().toUpperCase() == target;
+      case MapScope.area:
+        return _haversineMeters(
+              centerLat,
+              centerLng,
+              artist.originLat,
+              artist.originLng,
+            ) <=
+            areaRadiusMeters;
+    }
+  }
+
   static String _normalizeSlug(String raw) {
     return raw
         .trim()
@@ -685,23 +771,26 @@ class HeroPinStack {
   }
 }
 
-/// Complete 4-category hero bundle powering the decluttered map & feeds.
+/// Complete 5-category hero bundle powering the decluttered map & feeds.
 class DeclutteredHeroBundle {
   const DeclutteredHeroBundle(this.stacks);
 
-  /// Sorts every category newest-to-oldest, drops redacted live pins and
-  /// blocked creators, and leaves disabled categories as empty stacks.
+  /// Sorts every category (newest-to-oldest for live feeds; foundational
+  /// legends first for City Legends), drops redacted live pins and blocked
+  /// creators, and leaves disabled categories as empty stacks.
   factory DeclutteredHeroBundle.build({
     required Iterable<Incident> incidents,
     required Iterable<HipHopMemorial> memorials,
     required Iterable<TrackFeedItem> tracks,
     required Iterable<LivePin> livePins,
+    Iterable<RootsArtist> legends = const <RootsArtist>[],
     Set<String> blockedUserIds = const <String>{},
     Set<HeroPinCategory> enabledCategories = const <HeroPinCategory>{
       HeroPinCategory.liveCrime,
       HeroPinCategory.hipHopMemorial,
       HeroPinCategory.indieStream,
       HeroPinCategory.livePins,
+      HeroPinCategory.cityLegends,
     },
   }) {
     final incidentItems = enabledCategories.contains(HeroPinCategory.liveCrime)
@@ -735,6 +824,12 @@ class DeclutteredHeroBundle {
           )
         : const <HeroFeedItem>[];
 
+    final legendItems = enabledCategories.contains(HeroPinCategory.cityLegends)
+        ? List<HeroFeedItem>.unmodifiable(
+            sortLegendsChronological(legends).map(LegendFeedItem.new),
+          )
+        : const <HeroFeedItem>[];
+
     return DeclutteredHeroBundle(
       Map<HeroPinCategory, HeroPinStack>.unmodifiable(
         <HeroPinCategory, HeroPinStack>{
@@ -754,19 +849,23 @@ class DeclutteredHeroBundle {
             category: HeroPinCategory.livePins,
             items: livePinItems,
           ),
+          HeroPinCategory.cityLegends: HeroPinStack(
+            category: HeroPinCategory.cityLegends,
+            items: legendItems,
+          ),
         },
       ),
     );
   }
 
-  /// Always contains all 4 [HeroPinCategory] keys.
+  /// Always contains all 5 [HeroPinCategory] keys.
   final Map<HeroPinCategory, HeroPinStack> stacks;
 
   HeroPinStack stackFor(HeroPinCategory category) =>
       stacks[category] ??
       HeroPinStack(category: category, items: const <HeroFeedItem>[]);
 
-  /// Enabled and non-empty stacks in [HeroPinCategory.displayOrder] (`length <= 4`).
+  /// Enabled and non-empty stacks in [HeroPinCategory.displayOrder] (`length <= 5`).
   List<HeroPinStack> get visibleStacks => HeroPinCategory.displayOrder
       .map(stackFor)
       .where((stack) => !stack.isEmpty)

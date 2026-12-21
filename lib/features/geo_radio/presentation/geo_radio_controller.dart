@@ -183,21 +183,41 @@ class GeoRadioController extends _$GeoRadioController {
     final audio = ref.read(audioPlayerServiceProvider);
 
     final subscriptions = <StreamSubscription<dynamic>>[
-      audio.positionStream.listen((position) {
+      audio.sourceStream.listen((source) {
         if (_disposed) return;
+        if (source != PlaybackSource.indie && state.isPlaying) {
+          // Pause Indie state without discarding track or resume position.
+          state = state.copyWith(isPlaying: false);
+        }
+      }),
+      audio.positionStream.listen((position) {
+        if (_disposed || audio.currentSource != PlaybackSource.indie) return;
         state = state.copyWith(position: position);
       }),
       audio.durationStream.listen((duration) {
-        if (_disposed || duration == null) return;
+        if (_disposed ||
+            duration == null ||
+            audio.currentSource != PlaybackSource.indie) {
+          return;
+        }
         state = state.copyWith(duration: duration);
       }),
       audio.playingStream.listen((playing) {
-        if (_disposed) return;
+        if (_disposed || audio.currentSource != PlaybackSource.indie) return;
         state = state.copyWith(isPlaying: playing);
       }),
-      audio.completedStream.listen((_) => unawaited(next())),
-      audio.skipNextStream.listen((_) => unawaited(next())),
-      audio.skipPreviousStream.listen((_) => unawaited(previous())),
+      audio.completedStream.listen((_) {
+        if (_disposed || audio.currentSource != PlaybackSource.indie) return;
+        unawaited(next());
+      }),
+      audio.skipNextStream.listen((_) {
+        if (_disposed || audio.currentSource != PlaybackSource.indie) return;
+        unawaited(next());
+      }),
+      audio.skipPreviousStream.listen((_) {
+        if (_disposed || audio.currentSource != PlaybackSource.indie) return;
+        unawaited(previous());
+      }),
     ];
 
     ref.onDispose(() {
@@ -324,6 +344,42 @@ class GeoRadioController extends _$GeoRadioController {
     unawaited(_repository.incrementPlayCount(track.id));
   }
 
+  /// Pauses active Indie Radio UI state cleanly before a 30s Roots preview
+  /// plays, returning the saved resume snapshot without modifying queue order.
+  ({IndieTrack? track, Duration position, bool wasActive}) suspendForPreview() {
+    final snapshot = (
+      track: state.currentTrack,
+      position: state.position,
+      wasActive: state.isPlaying || state.hasUserStartedPlayback,
+    );
+    if (state.isPlaying) {
+      state = state.copyWith(isPlaying: false);
+    }
+    return snapshot;
+  }
+
+  /// Restores Indie Radio playback after a 30s Roots preview (user-triggered
+  /// only; never called automatically on preview completion).
+  Future<void> resumeFromPreview({
+    IndieTrack? track,
+    Duration? position,
+  }) async {
+    final target =
+        track ??
+        state.currentTrack ??
+        (state.queue.isNotEmpty ? state.queue.first : null);
+    if (target == null) return;
+    final resumePos = position ?? state.position;
+    state = state.copyWith(
+      currentTrack: target,
+      position: resumePos,
+      duration: Duration(seconds: target.durationSec),
+      isPlaying: true,
+      hasUserStartedPlayback: true,
+    );
+    await _audio.playTrackAt(target, position: resumePos);
+  }
+
   Future<void> togglePlayPause() async {
     final current = state.currentTrack;
     if (current == null) {
@@ -333,6 +389,8 @@ class GeoRadioController extends _$GeoRadioController {
     if (state.isPlaying) {
       state = state.copyWith(isPlaying: false);
       await _audio.pause();
+    } else if (_audio.currentSource != PlaybackSource.indie) {
+      await resumeFromPreview(track: current, position: state.position);
     } else {
       state = state.copyWith(
         isPlaying: true,

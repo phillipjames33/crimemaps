@@ -141,12 +141,80 @@
         { "fieldPath": "followerUid", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "roots_edges",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "srcMbid", "order": "ASCENDING" },
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "confidence", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "roots_edges",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "dstMbid", "order": "ASCENDING" },
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "confidence", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "roots_artists",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "countryCode", "order": "ASCENDING" },
+        { "fieldPath": "stateCode", "order": "ASCENDING" },
+        { "fieldPath": "citySlug", "order": "ASCENDING" },
+        { "fieldPath": "popularityScore", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "roots_artists",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "primaryGenres", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "popularityScore", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "roots_artists",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "originCitySlug", "order": "ASCENDING" },
+        { "fieldPath": "popularityScore", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "roots_trails",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isPublic", "order": "ASCENDING" },
+        { "fieldPath": "isEditorial", "order": "DESCENDING" },
+        { "fieldPath": "likeCount", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tracks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "influenceMbids", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "playCount", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [
     {
       "collectionGroup": "incidents",
       "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "roots_tracks",
+      "fieldPath": "expiresAt",
       "ttl": true,
       "indexes": []
     }

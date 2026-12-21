@@ -1,11 +1,11 @@
 {
-    "name": "Crime Maps",
-    "short_name": "Crime Maps",
+    "name": "HipHop Maps",
+    "short_name": "HipHop Maps",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0B0F17",
     "theme_color": "#0B0F17",
-    "description": "Real-time civic situational awareness, public camera transparency, and hyper-local independent music streaming.",
+    "description": "Hip-Hop Legends Family Tree (Roots & Streams), 69 Hip-Hop Memorials, hyper-local Indie Stream/Podcast, and street-smart live civic safety.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

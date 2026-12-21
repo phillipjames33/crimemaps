@@ -1,4 +1,4 @@
-# Crime Maps — Google Play Console & Apple App Store Connect Submission Kit
+# HipHop Maps — Google Play Console & Apple App Store Connect Submission Kit
 
 Use this copy-paste kit together with [APP_STORE_COMPLIANCE.md](./APP_STORE_COMPLIANCE.md) when creating your **Google Play Console** and **Apple App Store Connect** listings. Every string below is verified against Apple App Store Guideline 1.4.4, 3.1.2(c), and 5.1.1(v), as well as Google Play Data Safety & Misleading Claims policies.
 
@@ -8,10 +8,10 @@ Use this copy-paste kit together with [APP_STORE_COMPLIANCE.md](./APP_STORE_COMP
 
 | Field | Google Play Limit | Apple App Store Limit | Recommended Copy |
 | :--- | :--- | :--- | :--- |
-| **App Name** | 30 chars | 30 chars | `Crime Maps` |
-| **Subtitle (iOS)** | — | 30 chars | `Civic Safety & Indie Streams` |
-| **Short Description (Android)** | 80 chars | — | `Dark car-nav crime map, navigation, civic cameras & Indie Stream/Podcast.` |
-| **Primary Category** | Navigation / News | Navigation | Navigation (Secondary: News / Reference) |
+| **App Name** | 30 chars | 30 chars | `HipHop Maps` |
+| **Subtitle (iOS)** | — | 30 chars | `Music Roots, Streams & Safety` |
+| **Short Description (Android)** | 80 chars | — | `Hip-Hop Legends Family Tree, 69 Memorials, Indie Stream & Civic Safety Map.` |
+| **Primary Category** | Music & Audio / Navigation | Music | Music (Secondary: Navigation / Reference) |
 | **Support URL** | Required | Required | `https://crimemaps-515702.web.app/` |
 | **Privacy Policy URL** | Required | Required | `https://crimemaps-515702.web.app/privacy.html` |
 | **Terms of Service / EULA URL** | Recommended | Required (Subscriptions) | `https://crimemaps-515702.web.app/terms.html` |
@@ -19,27 +19,34 @@ Use this copy-paste kit together with [APP_STORE_COMPLIANCE.md](./APP_STORE_COMP
 | **Contact Email** | Required | Required | `phillip@crimemapsai.com` |
 | **Bundle / Package ID** | `com.crimemaps.crime_maps` | `com.crimemaps.crimeMaps` | Matches Firebase & RevenueCat (`CrimeMapsAi`) |
 
-### Apple App Store Keywords (98 / 100 chars)
+### Apple App Store Keywords (99 / 100 chars)
 ```text
-crime map,public safety,navigation,civic cameras,alpr map,indie music,podcasts,local stream,alerts
+hiphop,music roots,hip hop memorials,indie music,podcasts,civic safety,crime map,navigation,cameras
 ```
 
 ### Full Description (Copy-Paste for Both Stores — verified <= 4,000 chars)
 ```text
-DISCLAIMER: Crime Maps is an independent private application and is NOT affiliated with, endorsed by, or representing any government entity, police department, sheriff's office, or law enforcement agency.
+DISCLAIMER: HipHop Maps is an independent private application and is NOT affiliated with, endorsed by, or representing any government entity, police department, sheriff's office, or law enforcement agency.
 
-Navigate your city with real-time public safety intelligence, turn-by-turn routing, civic camera transparency, and 100% independent local music & podcasts — all in one dark car-navigation app.
+Explore the Hip-Hop Legends Family Tree (Roots & Streams), 69 Hip-Hop Memorials, 100% indie local music & podcasts, and street-smart civic safety & navigation on one dark car-nav map across 35 U.S. cities.
 
-CLOSEST-CITY SAFETY MAP & TURN-BY-TURN NAVIGATION
-• Opens to your closest major U.S. city (City, My Area 5 mi, State) across 35 metros incl. Oklahoma City, Atlanta, Chicago, Dallas, Houston, Miami, Phoenix, Nashville, Charlotte, Las Vegas, Detroit & Memphis.
-• Search any address, incident, or landmark for dark car-nav turn-by-turn Google routing with live maneuver cards, ETA, route polyline & 1-tap Google Maps handoff.
-• Filter by Violent, Property, Traffic/DUI, High & Critical, Mugshots, or Saved bookmarks, with free Street View and Pro 3D Flyovers.
+HIP-HOP LEGENDS FAMILY TREE (ROOTS & STREAMS)
+• Trace cited mentorship & sampling roots from 1920s Blues, Gospel & Soul pioneers (Ma Rainey, James Brown, Isaac Hayes, George Clinton) to Hip-Hop Legends across 35 metros.
+• Audition 30s previews, explore Museum Trails & Sonic DNA, and jump in 1 tap to any artist's hometown map or memorial.
 
 COAST-TO-COAST HIP-HOP MEMORIALS
-• Explore 69 publicly documented cultural history sites across 30 U.S. cities with verified addresses, Street View headers, free-licensed archival portraits & murals, and 1-tap navigation.
+• Explore 69 cultural history sites across 30 U.S. cities with verified addresses, Street View, open-licensed portraits, 1-tap Roots links & navigation.
+
+INDIE STREAM/PODCAST & CREATOR PORTAL
+• Stream 100% creator-owned local music & podcasts with Glowing Creator Pins and a background mini-player.
+• Verified creators owning 100% of master & publishing rights upload MP3/WAV/M4A audio + cover art to their city/ZIP, tag up to 3 root influences & get DMCA Safe Harbor protection.
+
+STREET-SMART CIVIC SAFETY MAP & NAVIGATION
+• Opens to your closest major U.S. city across 35 metros incl. OKC, Atlanta, Chicago, Dallas, Houston, Miami, Phoenix, Nashville, Charlotte, Las Vegas, Detroit, Memphis, LA & NYC.
+• Dark car-nav Google routing with maneuver HUD, ETA, 1-tap Google Maps handoff, Street View & Pro 3D Flyovers.
 
 OFFICIAL PUBLIC DATA SOURCES
-Crime Maps aggregates public records strictly from official open-data portals:
+HipHop Maps aggregates public records strictly from official open-data portals:
 • Chicago PD: https://data.cityofchicago.org/
 • San Francisco PD: https://data.sfgov.org/
 • Dallas PD: https://www.dallasopendata.com/
@@ -66,30 +73,24 @@ Crime Maps aggregates public records strictly from official open-data portals:
 • OpenStreetMap Civic Data: https://www.openstreetmap.org/
 
 CIVIC CAMERA TRANSPARENCY & PRIVACY AWARENESS
-• Maps publicly documented civic cameras (ALPR, DOT traffic, public intersections) from OpenStreetMap using an offline on-device spatial cache — zero continuous server GPS tracking and strict anti-doxxing blocking private residential cameras.
-
-INDIE STREAM/PODCAST & CREATOR PORTAL
-• Stream 100% creator-owned local music and podcasts filtered by All, Music, or Podcasts with a persistent background mini-player.
-• Independent musicians and podcast hosts who own 100% of their master & publishing rights can upload MP3, WAV, or M4A audio plus cover art directly to their city or ZIP code, backed by instant DMCA Safe Harbor enforcement.
+• Maps public civic cameras (ALPR, DOT traffic, intersections) from OpenStreetMap via offline on-device spatial cache — zero continuous server GPS tracking and strict anti-doxxing blocking private residential cameras.
 
 PRESUMPTION OF INNOCENCE & 100% FREE RECORD REMOVAL
-• Every person referenced in any public booking or arrest entry is presumed innocent until proven guilty in a court of law.
-• Booking entries expire automatically after 45 days. Record removal requests are ALWAYS 100% free with no account or subscription required.
+• Every person in any public booking/arrest entry is presumed innocent until proven guilty.
+• Entries expire automatically after 45 days. Record removal requests are ALWAYS 100% free with no login required.
 
-CRIME MAPS PRO (OPTIONAL SUBSCRIPTION)
-• Upgrade (Monthly or Annual) for ad-free Indie Stream/Podcast, Photorealistic 3D Flyovers, 365-day historical heatmaps, unlimited custom geofence alerts, and offline camera sync. Subscriptions auto-renew unless canceled 24h before renewal.
+HIPHOP MAPS PRO (OPTIONAL SUBSCRIPTION)
+• Upgrade (Monthly or Annual) for ad-free Indie Stream/Podcast, 3D Flyovers, 365-day heatmaps, unlimited geofence alerts & offline camera sync. Auto-renews unless canceled 24h before renewal.
 ```
 
-### Release Notes (v1.0.0)
+### Release Notes (v1.0.0 — verified <= 500 chars)
 ```text
-Crime Maps launch highlights:
-• Closest-city dark car-nav safety map covering Oklahoma City + 35 major U.S. cities
-• Turn-by-turn Google navigation with live maneuver HUD, ETA & 1-tap Google Maps handoff
-• 24 official public crime, booking & warrant portals across all 35 U.S. cities (785+ live mugshots)
-• Coast-to-Coast Hip-Hop Memorials expanded to 69 documented landmarks across 30 U.S. cities
-• Civic Camera Transparency layer with 100% on-device spatial caching
-• Indie Stream/Podcast (All | Music | Podcasts) & Creator Portal audio/podcast uploads
-• Presumption of Innocence notice, 45-day automatic expiration & 100% free record removal
+HipHop Maps launch highlights:
+• Hip-Hop Legends Family Tree (Roots & Streams) with 30s previews, Trails & Sonic DNA across 35 U.S. cities
+• 69 Coast-to-Coast Hip-Hop Memorials with 1-tap Roots lineage links
+• Indie Stream/Podcast, Glowing Creator Pins & Creator Portal uploads
+• Street-smart dark car-nav map across 35 cities with Google turn-by-turn routing, 24 official public feeds & Civic Camera Transparency
+• Presumption of Innocence, 45-day auto-expiry & 100% free record removal
 ```
 
 ---
@@ -100,8 +101,8 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 
 | Product ID | Type | Play Base Plan / Option | Suggested Price | Display Title |
 | :--- | :--- | :--- | :--- | :--- |
-| `pro_monthly` | Auto-Renewing Subscription | `monthly-base` (**Active**) | `$6.99 / month` | Crime Maps Pro (Monthly) |
-| `pro_annual` | Auto-Renewing Subscription | `annual-base` (**Active**) | `$49.99 / year` | Crime Maps Pro (Annual) |
+| `pro_monthly` | Auto-Renewing Subscription | `monthly-base` (**Active**) | `$6.99 / month` | HipHop Maps Pro (Monthly) |
+| `pro_annual` | Auto-Renewing Subscription | `annual-base` (**Active**) | `$49.99 / year` | HipHop Maps Pro (Annual) |
 | `boost_24h_zip` | Consumable IAP | `buy-default` (**Active**) | `$4.99` | 24-Hour ZIP Code Boost |
 | `boost_7d_city` | Consumable IAP | `buy-default` (**Active**) | `$19.99` | 7-Day Citywide Boost |
 | `boost_30d_metro` | Consumable IAP | `buy-default` (**Active**) | `$49.99` | 30-Day Metro Area Boost |
@@ -114,7 +115,7 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 | :--- | :--- | :--- | :--- | :--- |
 | **Email Address, Phone Number & User ID** | Yes (if signed in; email & phone required to publish) | No (Firebase Auth & private `users/{uid}` only) | Yes — full map & free removal work as guest | Account management, creator/publisher contact verification, Pro sync |
 | **Approximate / Precise Location** | Processed on-device; coarse geohash query sent to Firestore | No | Yes — 35 city presets work without GPS | Closest-city centering, turn-by-turn navigation, nearby public incidents, local Indie Stream/Podcast, on-device civic camera proximity alerts |
-| **Purchase History** | Yes (via RevenueCat) | No (Apple/Google/RevenueCat processors) | Optional | Unlock Crime Maps Pro & Creator Boosts |
+| **Purchase History** | Yes (via RevenueCat) | No (Apple/Google/RevenueCat processors) | Optional | Unlock HipHop Maps Pro & Creator Boosts |
 | **User Content (Audio / Submissions)** | Only if uploaded by user | No | Optional | Indie Stream/Podcast audio/podcast streaming & moderated historical notes |
 | **Device / Advertising ID** | Free tier only (AdMob) | Advertising (Free tier only; zero ads for Pro) | Disabled for Pro subscribers | Non-intrusive sponsor support on Free tier |
 
@@ -138,4 +139,4 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 3. **Test Civic Camera Transparency:** Open the upper-left **`☰`** drawer → **Civic Camera Radar** to inspect publicly mapped civic infrastructure cameras (OpenStreetMap). Private residential camera submissions are rejected across client, Firestore rules, and Cloud Functions.
 4. **Test Indie Stream/Podcast & Creator Portal:** Open **`☰`** → **Indie Stream/Podcast** to filter `All | Music | Podcasts` and inspect one-click **Report Copyright Infringement (DMCA)** on every card; open **Creator Portal** to verify the mandatory 100% ownership warranty checkbox, electronic signature, and signed-in upload flow.
 5. **Test Account Creation & Permanent Deletion (Guideline 5.1.1(v)):** Tap the **Account** chip inside the **`☰`** drawer, create a test email account, then tap **Delete Account Permanently** to confirm immediate deletion of the account and profile document.
-6. **Test Subscriptions & Legal Links (Guideline 3.1.2(c)):** Open **`☰`** → **Crime Maps Pro** to inspect Monthly/Annual options, **Restore**, auto-renewal disclosures, and live **Privacy Policy** / **Terms of Service** links.
+6. **Test Subscriptions & Legal Links (Guideline 3.1.2(c)):** Open **`☰`** → **HipHop Maps Pro** to inspect Monthly/Annual options, **Restore**, auto-renewal disclosures, and live **Privacy Policy** / **Terms of Service** links.

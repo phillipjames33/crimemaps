@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -19,6 +20,8 @@ import '../../../monetization/presentation/ad_service.dart';
 import '../../../monetization/presentation/monetization_controller.dart';
 import '../../../monetization/presentation/paywall_screen.dart';
 import '../../../monetization/presentation/rewarded_3d_choice_sheet.dart';
+import '../../../roots_streams/data/curated_roots_catalog.dart';
+import '../../../roots_streams/domain/roots_models.dart';
 import '../../domain/memorial_model.dart';
 
 /// Dark modal bottom sheet displayed when tapping a Hip-Hop Memorial portrait
@@ -34,6 +37,7 @@ class MemorialDetailSheet extends ConsumerWidget {
     required this.memorial,
     this.onUpgradeToPro,
     this.onNavigate,
+    this.onOpenRootsTree,
     this.scrollController,
     this.embeddedInFeed = false,
   });
@@ -41,6 +45,7 @@ class MemorialDetailSheet extends ConsumerWidget {
   final HipHopMemorial memorial;
   final VoidCallback? onUpgradeToPro;
   final void Function(HipHopMemorial memorial)? onNavigate;
+  final void Function(RootsArtist artist)? onOpenRootsTree;
   final ScrollController? scrollController;
   final bool embeddedInFeed;
 
@@ -49,6 +54,7 @@ class MemorialDetailSheet extends ConsumerWidget {
     required HipHopMemorial memorial,
     VoidCallback? onUpgradeToPro,
     void Function(HipHopMemorial memorial)? onNavigate,
+    void Function(RootsArtist artist)? onOpenRootsTree,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -73,6 +79,7 @@ class MemorialDetailSheet extends ConsumerWidget {
                 memorial: memorial,
                 onUpgradeToPro: onUpgradeToPro,
                 onNavigate: onNavigate,
+                onOpenRootsTree: onOpenRootsTree,
                 scrollController: scrollController,
               ),
             );
@@ -317,10 +324,57 @@ class MemorialDetailSheet extends ConsumerWidget {
     );
   }
 
+  static String _normalizeArtistName(String raw) => raw
+      .toLowerCase()
+      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim();
+
+  static RootsArtist? resolveRootsArtist(HipHopMemorial memorial) {
+    final direct = CuratedRootsCatalog.artistsByMemorialId[memorial.id];
+    if (direct != null) return direct;
+
+    final rawNorm = memorial.artistName
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .trim();
+    final baseNorm = _normalizeArtistName(memorial.artistName);
+    if (rawNorm.isEmpty && baseNorm.isEmpty) return null;
+
+    for (final artist in CuratedRootsCatalog.artists) {
+      final candidateRaw = artist.name
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+          .trim();
+      final candidateBase = _normalizeArtistName(artist.name);
+      if (candidateRaw == rawNorm ||
+          (baseNorm.isNotEmpty && candidateBase == baseNorm) ||
+          (baseNorm.length >= 5 &&
+              candidateBase.length >= 5 &&
+              (candidateBase.contains(baseNorm) ||
+                  baseNorm.contains(candidateBase)))) {
+        return artist;
+      }
+    }
+    return null;
+  }
+
+  void _openRootsFamilyTree(BuildContext context, RootsArtist artist) {
+    if (onOpenRootsTree != null) {
+      onOpenRootsTree!(artist);
+      return;
+    }
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      unawaited(router.push('/roots/a/${artist.mbid}'));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final regionColor = _regionColor(memorial.region);
     final regionLabel = _regionLabel(memorial.region);
+    final rootsArtist = resolveRootsArtist(memorial);
     final isPro = ref.watch(
       monetizationControllerProvider.select(
         (asyncState) => asyncState.valueOrNull?.isPro ?? false,
@@ -726,6 +780,110 @@ class MemorialDetailSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 14),
+
+            // Dignified, 100% ad-free Roots & Streams family tree bridge.
+            if (rootsArtist != null) ...<Widget>[
+              Container(
+                key: Key('memorial_roots_bridge_card_${memorial.id}'),
+                width: double.infinity,
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[
+                      Color(0xFF0E1D2E),
+                      Color(0xFF141824),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppTheme.accentCyan.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: AppTheme.accentCyan.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.account_tree_rounded,
+                            size: 17,
+                            color: AppTheme.accentCyan,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              const Text(
+                                'MUSICAL LINEAGE • AD-FREE TRIBUTE',
+                                style: TextStyle(
+                                  color: AppTheme.accentAmber,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.7,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                '${rootsArtist.name} • ${rootsArtist.eraLabel} • ${rootsArtist.originDisplay}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: Key('memorial_sheet_roots_tree_${memorial.id}'),
+                        onPressed: () =>
+                            _openRootsFamilyTree(context, rootsArtist),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.accentCyan,
+                          backgroundColor:
+                              AppTheme.accentCyan.withValues(alpha: 0.08),
+                          side: BorderSide(
+                            color: AppTheme.accentCyan.withValues(alpha: 0.65),
+                          ),
+                          minimumSize: const Size(0, 44),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                        ),
+                        icon: const Icon(Icons.account_tree_rounded, size: 17),
+                        label: const Text(
+                          'Explore Musical Family Tree (Roots & Streams) →',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
 
             // Action buttons: Turn-by-turn Navigate + free Street View + Pro 3D Flyover
             SizedBox(

@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../core/geo/location_service.dart';
@@ -28,6 +29,8 @@ import '../../memorials/data/curated_memorial_repository.dart';
 import '../../memorials/domain/memorial_model.dart';
 import '../../monetization/presentation/monetization_controller.dart';
 import '../../monetization/presentation/paywall_screen.dart';
+import '../../roots_streams/data/curated_roots_catalog.dart';
+import '../../roots_streams/domain/roots_models.dart';
 import '../../territories/domain/territory_model.dart';
 import '../../territories/presentation/territory_providers.dart';
 import '../../territories/presentation/widgets/territory_context_sheet.dart';
@@ -791,6 +794,29 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         onUpgradeToPro: widget.onUpgradeToPro,
         onNavigateIncident: _startNavigationToIncident,
         onNavigateMemorial: _startNavigationToMemorial,
+        onExploreArtistTree: (RootsArtist artist) {
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            unawaited(router.push('/roots/a/${artist.mbid}'));
+          }
+        },
+        onClaimLineage: (RootsArtist artist) {
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            final uri = Uri(
+              path: '/creator',
+              queryParameters: <String, String>{
+                'mentorMbid': artist.mbid,
+                'mentorName': artist.name,
+                if (artist.originCity.trim().isNotEmpty)
+                  'city': artist.originCity.trim(),
+                if ((artist.originStateCode ?? '').trim().isNotEmpty)
+                  'state': artist.originStateCode!.trim(),
+              },
+            );
+            unawaited(router.push(uri.toString()));
+          }
+        },
         onGoToExactLocation: (ExactLocationFocus focus) {
           _enterExactLocationFocus(focus, sourceItems: snapshot);
         },
@@ -1041,6 +1067,27 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     );
   }
 
+  BitmapDescriptor _resolveCityLegendMarkerIcon(
+    RootsArtist artist, {
+    int? stackCount,
+  }) {
+    final initials = _artistInitials(artist.name);
+    final stackKey = (stackCount != null && stackCount >= 2)
+        ? '_s${formatStackCount(stackCount)}'
+        : '';
+    return _resolveIcon(
+      cacheKey: 'legend_${artist.mbid}_$initials$stackKey',
+      loader: () => _iconService.buildCityLegendPin(
+        artistMbid: artist.mbid,
+        artistInitials: initials,
+        stackCount: stackCount,
+      ),
+      fallback: BitmapDescriptor.defaultMarkerWithHue(
+        BitmapDescriptor.hueCyan,
+      ),
+    );
+  }
+
   BitmapDescriptor _resolveFocusMarkerIcon({
     required ExactLocationFocus focus,
     required HeroFeedItem? matchedItem,
@@ -1053,6 +1100,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           _resolveMemorialMarkerIcon(memorial),
         TrackFeedItem(:final track) => _resolveCreatorMarkerIcon(track),
         LivePinFeedItem(:final pin) => _resolveLivePinMarkerIcon(pin),
+        LegendFeedItem(:final artist) => _resolveCityLegendMarkerIcon(artist),
       };
     }
 
@@ -1094,6 +1142,16 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           loader: () => _iconService.buildLivePin(commentCount: 0),
           fallback: BitmapDescriptor.defaultMarkerWithHue(
             BitmapDescriptor.hueOrange,
+          ),
+        ),
+      HeroPinCategory.cityLegends => _resolveIcon(
+          cacheKey: 'focus_fallback_legend_${focus.itemId}',
+          loader: () => _iconService.buildCityLegendPin(
+            artistMbid: focus.itemId,
+            artistInitials: _artistInitials(focus.title),
+          ),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueCyan,
           ),
         ),
     };
@@ -1198,6 +1256,8 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           anchor = Offset(0.5, effectiveBounceY);
         case LivePinFeedItem(:final pin):
           icon = _resolveLivePinMarkerIcon(pin, stackCount: stackCount);
+        case LegendFeedItem(:final artist):
+          icon = _resolveCityLegendMarkerIcon(artist, stackCount: stackCount);
       }
 
       markers.add(
@@ -1403,6 +1463,20 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           m.stateCode.toLowerCase().contains(trimmed) ||
           m.landmarkName.toLowerCase().contains(trimmed) ||
           m.address.toLowerCase().contains(trimmed);
+    }).toList(growable: false);
+  }
+
+  List<RootsArtist> _filterLegends(
+    List<RootsArtist> artists,
+    String searchQuery,
+  ) {
+    final trimmed = searchQuery.trim().toLowerCase();
+    if (trimmed.isEmpty) return artists;
+    return artists.where((RootsArtist a) {
+      return a.name.toLowerCase().contains(trimmed) ||
+          a.originCity.toLowerCase().contains(trimmed) ||
+          (a.originStateCode ?? '').toLowerCase().contains(trimmed) ||
+          a.primaryGenres.any((String g) => g.toLowerCase().contains(trimmed));
     }).toList(growable: false);
   }
 
@@ -1635,7 +1709,33 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     final bool livePinsUsingNationwideFallback =
         scopedLivePins.isEmpty && effectiveLivePins.isNotEmpty;
 
-    // In the decluttered 1-pin-per-category architecture, keep all 4 enabled
+    final allCatalogLegends = CuratedRootsCatalog.artists
+        .where((RootsArtist a) => a.isHipHopLegend)
+        .toList(growable: false);
+    final scopedLegends = CuratedRootsCatalog.artists
+        .where(heroScope.includesLegend)
+        .toList(growable: false);
+    final scopedSearchLegends =
+        _filterLegends(scopedLegends, viewport.searchQuery);
+    final fallbackLegends = scopedSearchLegends.isNotEmpty
+        ? scopedSearchLegends
+        : (scopedLegends.isNotEmpty && viewport.searchQuery.trim().isEmpty
+            ? scopedLegends
+            : _filterLegends(
+                allCatalogLegends.isNotEmpty
+                    ? allCatalogLegends
+                    : CuratedRootsCatalog.artists,
+                viewport.searchQuery,
+              ));
+    final effectiveLegends =
+        fallbackLegends.isNotEmpty ? fallbackLegends : allCatalogLegends;
+    final bool legendsUsingNationwideFallback =
+        (scopedLegends.isEmpty ||
+            (viewport.searchQuery.trim().isNotEmpty &&
+                scopedSearchLegends.isEmpty)) &&
+            effectiveLegends.isNotEmpty;
+
+    // In the decluttered 1-pin-per-category architecture, keep all enabled
     // Hero Pins visible on open across every city & state (30s auto-fade
     // continues to declutter the multi-pin Public Cameras layer).
     final enabledHeroCategories = <HeroPinCategory>{
@@ -1643,6 +1743,8 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       if (viewport.showMemorialsLayer) HeroPinCategory.hipHopMemorial,
       if (viewport.showCreatorPinsLayer) HeroPinCategory.indieStream,
       if (viewport.showLivePinsLayer) HeroPinCategory.livePins,
+      if (viewport.showMemorialsLayer || viewport.showCreatorPinsLayer)
+        HeroPinCategory.cityLegends,
     };
 
     final heroBundle = DeclutteredHeroBundle.build(
@@ -1650,6 +1752,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       memorials: fallbackMemorials,
       tracks: effectiveTrackItems,
       livePins: effectiveLivePins,
+      legends: effectiveLegends,
       blockedUserIds: blockedUserIds,
       enabledCategories: enabledHeroCategories,
     );
@@ -1662,11 +1765,12 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
               HeroPinCategory.hipHopMemorial => memorialUsingNationwideFallback,
               HeroPinCategory.indieStream => tracksUsingNationwideFallback,
               HeroPinCategory.livePins => livePinsUsingNationwideFallback,
+              HeroPinCategory.cityLegends => legendsUsingNationwideFallback,
               HeroPinCategory.liveCrime => false,
             };
             if (!needsCityAnchor) return hero;
             // Anchor the fallback Hero Pin visibly in the active city's viewport
-            // (so the user sees all 4 Hero Pins immediately on screen), while
+            // (so the user sees all Hero Pins immediately on screen), while
             // every item inside the TikTok feed retains its exact real lat/lng!
             return switch (hero) {
               MemorialFeedItem(:final memorial) => MemorialFeedItem(
@@ -1685,6 +1789,12 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
                   pin.copyWith(
                     lat: viewport.centerLat,
                     lng: viewport.centerLng,
+                  ),
+                ),
+              LegendFeedItem(:final artist) => LegendFeedItem(
+                  artist.copyWith(
+                    originLat: viewport.centerLat,
+                    originLng: viewport.centerLng,
                   ),
                 ),
               IncidentFeedItem() => hero,

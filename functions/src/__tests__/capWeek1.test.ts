@@ -52,6 +52,7 @@ describe('CAP Week 1 — Dynamic OG Cards, SSR Micro-Shell & Zero-Login Actions'
       shortUrl: 'crimemaps-515702.web.app/p/pin_okc_1',
       mode: 'og',
     });
+    expect(incidentSvg).toContain('HIPHOP MAPS');
     expect(incidentSvg).toContain('PRESUMED INNOCENT');
     expect(incidentSvg).toContain('crimemaps-515702.web.app/p/pin_okc_1');
     expect(incidentSvg).toContain('UPVOTES: 14');
@@ -161,7 +162,7 @@ describe('CAP Week 1 — Dynamic OG Cards, SSR Micro-Shell & Zero-Login Actions'
     expect(status).toBe(200);
     expect(headers['content-security-policy']).toContain('frame-ancestors');
     expect(headers['content-security-policy']).toContain('web.telegram.org');
-    expect(html).toContain('Episode 1: Black Facts • Atlanta, GA | Crime Maps Live Pin');
+    expect(html).toContain('Episode 1: Black Facts • Atlanta, GA | HipHop Maps Live Pin');
     expect(html).toContain('/api/og/pin/pin_track_1.png?v=');
     expect(html).toContain('window.__CAP_BOOTSTRAP__=');
     expect(html).toContain('ep1.m4a');

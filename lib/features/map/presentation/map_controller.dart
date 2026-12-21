@@ -696,6 +696,7 @@ class MapController extends _$MapController {
       HeroPinCategory.hipHopMemorial => !showMemorials,
       HeroPinCategory.indieStream => !showCreatorPins,
       HeroPinCategory.livePins => !showLivePins,
+      HeroPinCategory.cityLegends => !showMemorials && !showCreatorPins,
       null => false,
     };
     state = state.copyWith(

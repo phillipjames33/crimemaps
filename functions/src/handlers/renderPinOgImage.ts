@@ -2,7 +2,7 @@
  * CAP Week 1 — Dynamic Living OG Card & Screenshot-Proof OCR Capsule Renderer.
  *
  * Generates crisp 1200x630 (OG) or 1080x1080 (?mode=capsule) PNG images for any
- * Crime Maps Live Pin (`live_pins/{pinId}`) with:
+ * HipHop Maps Live Pin (`live_pins/{pinId}`) with:
  *  - ZERO faces on link previews by default (privacy-first compliance)
  *  - Instant redacted tombstone rendering when `isRedacted === true`
  *  - Presumed Innocent badge on `incident` cards
@@ -270,10 +270,10 @@ export function buildPinOgSvg(model: PinOgCardModel): string {
 
   <!-- Top Brand & Category Badge -->
   <circle cx="70" cy="82" r="9" fill="${theme.accent}"/>
-  <text x="90" y="90" fill="#F8FAFC" font-family="Roboto" font-size="24" font-weight="700">CRIME MAPS</text>
+  <text x="90" y="90" fill="#F8FAFC" font-family="Roboto" font-size="24" font-weight="700">HIPHOP MAPS</text>
 
-  <rect x="278" y="60" width="${Math.min(520, theme.label.length * 12 + 44)}" height="42" rx="21" fill="${theme.accentSoft}" stroke="${theme.accent}" stroke-width="1.5"/>
-  <text x="300" y="88" fill="#F8FAFC" font-family="Roboto" font-size="18" font-weight="700">${escapeXml(theme.label)}</text>
+  <rect x="288" y="60" width="${Math.min(520, theme.label.length * 12 + 44)}" height="42" rx="21" fill="${theme.accentSoft}" stroke="${theme.accent}" stroke-width="1.5"/>
+  <text x="310" y="88" fill="#F8FAFC" font-family="Roboto" font-size="18" font-weight="700">${escapeXml(theme.label)}</text>
 
   ${cityPill}
   ${titleSvg}
@@ -345,8 +345,8 @@ export async function runRenderPinOgImage(deps: RunRenderPinOgImageDeps): Promis
   let model: PinOgCardModel = {
     pinId: pinId ?? 'live',
     targetType: 'pin',
-    title: 'Crime Maps — Real-Time Live Pin Thread',
-    subtitle: 'Tap to vote, comment, and explore live neighborhood alerts & indie drops.',
+    title: 'HipHop Maps — Real-Time Live Pin Thread',
+    subtitle: 'Tap to vote, comment, and explore Hip-Hop roots, memorials, indie drops & live civic alerts.',
     cityLabel: 'UNITED STATES',
     upvotes: 0,
     commentCount: 0,
@@ -366,7 +366,7 @@ export async function runRenderPinOgImage(deps: RunRenderPinOgImageDeps): Promis
         const isRedacted = data['isRedacted'] === true;
         const cityName = typeof data['cityName'] === 'string' ? data['cityName'].trim() : '';
         const stateCode = typeof data['stateCode'] === 'string' ? data['stateCode'].trim() : '';
-        const cityLabel = [cityName, stateCode].filter(Boolean).join(', ') || 'CRIME MAPS LIVE';
+        const cityLabel = [cityName, stateCode].filter(Boolean).join(', ') || 'HIPHOP MAPS LIVE';
 
         model = {
           pinId,
@@ -374,7 +374,7 @@ export async function runRenderPinOgImage(deps: RunRenderPinOgImageDeps): Promis
           title:
             typeof data['title'] === 'string' && data['title'].trim().length > 0
               ? data['title'].trim()
-              : 'Crime Maps Live Pin',
+              : 'HipHop Maps Live Pin',
           subtitle:
             typeof data['subtitle'] === 'string' && data['subtitle'].trim().length > 0
               ? data['subtitle'].trim()

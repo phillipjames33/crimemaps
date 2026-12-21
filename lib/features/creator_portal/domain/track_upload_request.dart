@@ -47,6 +47,7 @@ abstract class TrackUploadRequest with _$TrackUploadRequest {
     required String signedName,
     required DateTime signedAt,
     required String attestationVersion,
+    @Default(<String>[]) List<String> influenceMbids,
   }) = _TrackUploadRequest;
 
   factory TrackUploadRequest.fromJson(Map<String, dynamic> json) =>

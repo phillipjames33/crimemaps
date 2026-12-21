@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Crime Maps</string>
+	<string>HipHop Maps</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>crime_maps</string>
+	<string>HipHop Maps</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -48,11 +48,11 @@
 
 	<!-- Location: foreground only. Used to center the map and show nearby public incident data, public civic camera locations, and local Indie Stream/Podcast audio. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Crime Maps uses your location while the app is open to center the map on your area and show nearby publicly reported incidents, public civic traffic and license-plate-reader camera locations, and local Indie Stream/Podcast stations.</string>
+	<string>HipHop Maps uses your location while the app is open to center the map on your area and show nearby Hip-Hop cultural memorials, local Indie Stream/Podcast stations, publicly reported civic safety incidents, and public civic traffic and license-plate-reader camera locations.</string>
 
 	<!-- Photo Library: optional cover art picker for Indie Stream/Podcast creator uploads only. -->
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Crime Maps accesses your photo library only when you optionally select cover art for an Indie Stream/Podcast upload.</string>
+	<string>HipHop Maps accesses your photo library only when you optionally select cover art for an Indie Stream/Podcast upload.</string>
 
 	<!-- External app handoffs: Live Pin SMS sharing and free Google/Apple Maps & Street View launch. -->
 	<key>LSApplicationQueriesSchemes</key>
@@ -71,7 +71,7 @@
 
 	<!-- App Tracking Transparency (shown only if the Google Mobile Ads SDK requests tracking authorization). -->
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Crime Maps uses this identifier only to show more relevant ads and keep the app free. You can decline and still use every feature.</string>
+	<string>HipHop Maps uses this identifier only to show more relevant ads and keep the app free. You can decline and still use every feature.</string>
 
 	<!-- Export compliance: only standard OS-provided HTTPS/TLS encryption is used. -->
 	<key>ITSAppUsesNonExemptEncryption</key>

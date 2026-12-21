@@ -16,6 +16,7 @@ enum _StackPillStyle {
   hipHopMemorial,
   indieStream,
   livePins,
+  cityLegends,
 }
 
 /// Signature for injectable HTTP image byte fetching (useful in unit tests).
@@ -57,6 +58,8 @@ class MapMarkerIconService {
   static const double _creatorLogicalHeight = 74.0;
   static const double _livePinLogicalWidth = 50.0;
   static const double _livePinLogicalHeight = 60.0;
+  static const double _legendLogicalWidth = 56.0;
+  static const double _legendLogicalHeight = 66.0;
   static const double _badgeLogicalWidth = 38.0;
   static const double _badgeLogicalHeight = 44.0;
   static const double _cameraLogicalSize = 34.0;
@@ -113,6 +116,8 @@ class MapMarkerIconService {
       <String, Future<BitmapDescriptor>>{};
   final Map<String, BitmapDescriptor> _livePinCache =
       <String, BitmapDescriptor>{};
+  final Map<String, BitmapDescriptor> _legendCache =
+      <String, BitmapDescriptor>{};
 
   /// Number of cached marker descriptors currently held in memory.
   int get cacheSize =>
@@ -122,7 +127,8 @@ class MapMarkerIconService {
       _cameraCache.length +
       _clusterCache.length +
       _creatorCache.length +
-      _livePinCache.length;
+      _livePinCache.length +
+      _legendCache.length;
 
   /// Clears all cached marker descriptors, fetched mugshot bytes, and retry
   /// failure cooldown trackers.
@@ -137,6 +143,7 @@ class MapMarkerIconService {
     _clusterCache.clear();
     _creatorCache.clear();
     _livePinCache.clear();
+    _legendCache.clear();
   }
 
   String _mugshotCacheKey(
@@ -602,6 +609,42 @@ class MapMarkerIconService {
       height: totalHeight,
     );
     _livePinCache[cacheKey] = descriptor;
+    return descriptor;
+  }
+
+  /// Renders a cyan/gold City Legends • Roots Hero Pin (`56×66` logical px, or
+  /// `56×82` with hero [stackCount] band) with zero crimson tones, displaying
+  /// the legend's initials and a gold musical roots node emblem.
+  Future<BitmapDescriptor> buildCityLegendPin({
+    required String artistMbid,
+    required String artistInitials,
+    int? stackCount,
+  }) async {
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final normalizedInitials = artistInitials.trim().isEmpty
+        ? 'RL'
+        : artistInitials.trim().toUpperCase();
+    final baseKey = 'legend|$artistMbid|$normalizedInitials';
+    final cacheKey = stackLabel == null ? baseKey : '$baseKey|s$stackLabel';
+    final cached = _legendCache[cacheKey];
+    if (cached != null) {
+      return cached;
+    }
+
+    final totalHeight =
+        _legendLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
+    final pngBytes = await _paintCityLegendPin(
+      initials: normalizedInitials.length > 2
+          ? normalizedInitials.substring(0, 2)
+          : normalizedInitials,
+      stackLabel: stackLabel,
+    );
+    final descriptor = BitmapDescriptor.bytes(
+      pngBytes,
+      width: _legendLogicalWidth,
+      height: totalHeight,
+    );
+    _legendCache[cacheKey] = descriptor;
     return descriptor;
   }
 
@@ -1468,6 +1511,161 @@ class MapMarkerIconService {
     return _finishPng(recorder, width, totalHeight);
   }
 
+  Future<Uint8List> _paintCityLegendPin({
+    required String initials,
+    required String? stackLabel,
+  }) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.scale(_rasterScale, _rasterScale);
+
+    const width = _legendLogicalWidth;
+    const height = _legendLogicalHeight;
+    final dyOffset = stackLabel != null ? stackBandHeight : 0.0;
+    final totalHeight = height + dyOffset;
+    const cx = width / 2;
+    const cy = 25.0;
+    const radius = 20.0;
+    const tipY = height - 2.5;
+    const cyan = Color(0xFF06B6D4);
+    const brightCyan = Color(0xFF22D3EE);
+    const gold = Color(0xFFF59E0B);
+
+    if (stackLabel != null) {
+      _drawStackGhostRings(
+        canvas: canvas,
+        cx: cx,
+        translatedCircleCy: cy + dyOffset,
+        ringRadius: radius + 1.8,
+        accentColor: cyan,
+      );
+      canvas.save();
+      canvas.translate(0.0, dyOffset);
+    }
+
+    // Soft cyan/gold ambient glow (strictly zero crimson).
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      radius + 5.0,
+      Paint()
+        ..color = cyan.withValues(alpha: 0.40)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.2),
+    );
+
+    // Pointer triangle.
+    final pointer = Path()
+      ..moveTo(cx - 8.2, cy + radius - 3.6)
+      ..lineTo(cx, tipY)
+      ..lineTo(cx + 8.2, cy + radius - 3.6)
+      ..close();
+    canvas.drawPath(
+      pointer,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(cx, cy + radius - 4),
+          const Offset(cx, tipY),
+          const <Color>[cyan, gold],
+        ),
+    );
+
+    // Cyan-to-gold emblem ring + deep obsidian interior.
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      radius + 1.8,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(cx - radius, cy - radius),
+          const Offset(cx + radius, cy + radius),
+          const <Color>[brightCyan, cyan, gold],
+          const <double>[0.0, 0.55, 1.0],
+        ),
+    );
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      radius - 2.0,
+      Paint()..color = const Color(0xFF0E1726),
+    );
+
+    // Subtle branching roots motif behind initials.
+    final branchPaint = Paint()
+      ..color = cyan.withValues(alpha: 0.28)
+      ..strokeWidth = 1.4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      const Offset(cx, cy + 5.0),
+      const Offset(cx - 7.5, cy + 12.0),
+      branchPaint,
+    );
+    canvas.drawLine(
+      const Offset(cx, cy + 5.0),
+      const Offset(cx + 7.5, cy + 12.0),
+      branchPaint,
+    );
+    canvas.drawLine(
+      const Offset(cx, cy - 11.5),
+      const Offset(cx, cy + 5.0),
+      branchPaint,
+    );
+
+    // Crisp artist initials.
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: initials,
+        style: const TextStyle(
+          color: Color(0xFFFDE68A),
+          fontSize: 13.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.4,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    textPainter.paint(
+      canvas,
+      Offset(cx - textPainter.width / 2, cy - 1.5 - textPainter.height / 2),
+    );
+
+    // Top-right gold music/roots badge node.
+    const badgeCenter = Offset(cx + 14.0, cy - 13.5);
+    canvas.drawCircle(
+      badgeCenter,
+      6.4,
+      Paint()..color = const Color(0xFF0B0F17),
+    );
+    canvas.drawCircle(badgeCenter, 4.9, Paint()..color = gold);
+    final notePainter = TextPainter(
+      text: const TextSpan(
+        text: '♪',
+        style: TextStyle(
+          color: Color(0xFF0B0F17),
+          fontSize: 7.4,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    notePainter.paint(
+      canvas,
+      Offset(
+        badgeCenter.dx - notePainter.width / 2,
+        badgeCenter.dy - notePainter.height / 2,
+      ),
+    );
+
+    if (stackLabel != null) {
+      canvas.restore();
+      _drawStackCountPill(
+        canvas: canvas,
+        cx: cx,
+        label: stackLabel,
+        style: _StackPillStyle.cityLegends,
+      );
+    }
+
+    return _finishPng(recorder, width, totalHeight);
+  }
+
   void _drawStackGhostRings({
     required Canvas canvas,
     required double cx,
@@ -1513,6 +1711,7 @@ class MapMarkerIconService {
       _StackPillStyle.hipHopMemorial => const Color(0xFF0B0F17),
       _StackPillStyle.indieStream => Colors.white,
       _StackPillStyle.livePins => const Color(0xFFF59E0B),
+      _StackPillStyle.cityLegends => const Color(0xFF0B0F17),
     };
 
     final textPainter = TextPainter(
@@ -1603,6 +1802,16 @@ class MapMarkerIconService {
             )
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.4,
+        );
+      case _StackPillStyle.cityLegends:
+        canvas.drawRRect(
+          pillRRect,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              pillRect.centerLeft,
+              pillRect.centerRight,
+              const <Color>[Color(0xFF06B6D4), Color(0xFFF59E0B)],
+            ),
         );
     }
 

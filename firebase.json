@@ -43,6 +43,34 @@
         }
       },
       {
+        "source": "/api/og/roots/**",
+        "function": {
+          "functionId": "renderRootsCardImage",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/roots/trail",
+        "function": {
+          "functionId": "createRootsTrail",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/trail/**",
+        "function": {
+          "functionId": "renderRootsTrailPage",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/r/dna/**",
+        "function": {
+          "functionId": "renderRootsTrailPage",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/pin",
         "function": {
           "functionId": "renderPinPage",
