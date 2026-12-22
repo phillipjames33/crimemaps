@@ -309,7 +309,7 @@ void main() {
     );
   });
 
-  group('Roots & Streams Mobile + Wide Ego-Graph, Trails, Wristband & DNA', () {
+  group('HipHop Family Tree Mobile + Wide Ego-Graph, Trails, Bookmarks & DNA', () {
     testWidgets(
       'Mobile Ego-Graph renders OutKast, re-centers on follower, loads Museum Trail, fires map/claim/memorial callbacks, and exports Sonic DNA',
       (WidgetTester tester) async {
@@ -375,8 +375,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('HipHop Maps • Roots & Streams'), findsOneWidget);
-        expect(find.text('🎟 (0)'), findsOneWidget);
+        expect(find.text('HipHop Maps • HipHop Family Tree'), findsOneWidget);
+        expect(find.text('Bookmarks (0)'), findsOneWidget);
+        expect(find.textContaining('Roots & Streams'), findsNothing);
+        expect(find.textContaining('Wristband'), findsNothing);
+        expect(find.textContaining('🎟'), findsNothing);
+        expect(find.text('Bookmark'), findsOneWidget);
+        expect(find.text('Bookmark Trail'), findsOneWidget);
         expect(
           find.byKey(const ValueKey<String>('roots-mobile-ego-graph')),
           findsOneWidget,
@@ -421,16 +426,18 @@ void main() {
         expect(claimedMentorMbid, CuratedRootsCatalog.outkast);
         expect(claimedMentorName, 'OutKast');
 
-        // Save OutKast to Digital Wristband -> count increments to 🎟 (1)
+        // Bookmark OutKast -> count increments to Bookmarks (1)
         final saveBtn = find.byKey(
           const ValueKey<String>('roots-save-to-wristband'),
         );
         await tester.ensureVisible(saveBtn);
         await tester.tap(saveBtn);
         await tester.pumpAndSettle();
-        expect(find.text('🎟 (1)'), findsOneWidget);
+        expect(find.text('Bookmarks (1)'), findsOneWidget);
+        expect(find.text('Bookmarked'), findsOneWidget);
+        expect(find.byIcon(Icons.bookmark), findsWidgets);
 
-        // Open Digital Wristband & Sonic DNA Passport Poster generator
+        // Open Bookmarks & Sonic DNA Passport Poster generator
         await tester.tap(
           find.byKey(const ValueKey<String>('roots-wristband-button')),
         );
@@ -443,6 +450,9 @@ void main() {
           find.byKey(const ValueKey<String>('sonic-dna-passport-card')),
           findsOneWidget,
         );
+        expect(find.text('Bookmarks & Sonic DNA'), findsOneWidget);
+        expect(find.textContaining('Wristband'), findsNothing);
+        expect(find.textContaining('Roots & Streams'), findsNothing);
 
         final genBtn = find.byKey(
           const ValueKey<String>('wristband-generate-dna-poster'),
@@ -456,7 +466,30 @@ void main() {
           findsOneWidget,
         );
 
-        // Close Wristband sheet
+        // All 3 Bookmark sections (Artists / Songs / Trails) remain intact.
+        final sheetScrollable = find
+            .descendant(
+              of: find.byKey(
+                const ValueKey<String>('digital-wristband-sheet'),
+              ),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        for (final heading in <String>[
+          'Bookmarked Artists (1)',
+          'Bookmarked Songs (0)',
+          'Bookmarked Trails (0)',
+        ]) {
+          await tester.scrollUntilVisible(
+            find.text(heading),
+            200,
+            scrollable: sheetScrollable,
+          );
+          expect(find.text(heading), findsOneWidget);
+        }
+        expect(find.textContaining('Wristband'), findsNothing);
+
+        // Close Bookmarks sheet
         await tester.tap(
           find.byKey(const ValueKey<String>('wristband-close-button')),
         );

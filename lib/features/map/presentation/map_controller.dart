@@ -1,6 +1,7 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+﻿import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/geo/geohash_util.dart';
+import '../../culture_spots/domain/culture_spot_model.dart';
 import '../../incidents/domain/incident_model.dart';
 import '../../incidents/domain/incident_repository.dart';
 import '../domain/decluttered_pin_feed.dart';
@@ -31,16 +32,16 @@ class CityPreset {
 }
 
 /// Manages car-navigation map viewport state, scope switching (`city`/`area`/`state`),
-/// closest major city auto-snapping on launch, 35 U.S. city quick-jump presets,
+/// closest Top 10 Hip-Hop city auto-snapping on launch, 10 city quick-jump presets,
+/// the mutually exclusive `HipHop` | `Crime` tab mode, culture spot filters,
 /// search filtering, and overlay layer toggles.
 @Riverpod(keepAlive: true)
 class MapController extends _$MapController {
   bool _hasUserSelectedLocation = false;
   bool _hasSnappedInitialCity = false;
 
-  /// 35 major U.S. metros across mugshot-permitting and major civic open-data
-  /// jurisdictions so users anywhere in the United States snap to a nearby
-  /// major city on launch.
+  /// Exactly the Top 10 U.S. Hip-Hop cities. HipHop Maps is strictly focused on
+  /// these ten hubs (Top 20 Rappers, Memorials, Culture Spots, Crime layers).
   static const List<CityPreset> cityPresets = <CityPreset>[
     CityPreset(
       citySlug: 'atlanta',
@@ -51,76 +52,12 @@ class MapController extends _$MapController {
       longitude: -84.3963,
     ),
     CityPreset(
-      citySlug: 'oklahoma_city',
-      cityName: 'Oklahoma City',
-      stateCode: 'OK',
-      zipCode: '73102',
-      latitude: 35.4676,
-      longitude: -97.5164,
-    ),
-    CityPreset(
-      citySlug: 'tulsa',
-      cityName: 'Tulsa',
-      stateCode: 'OK',
-      zipCode: '74103',
-      latitude: 36.1540,
-      longitude: -95.9928,
-    ),
-    CityPreset(
-      citySlug: 'dallas',
-      cityName: 'Dallas',
-      stateCode: 'TX',
-      zipCode: '75201',
-      latitude: 32.7767,
-      longitude: -96.7970,
-    ),
-    CityPreset(
-      citySlug: 'houston',
-      cityName: 'Houston',
-      stateCode: 'TX',
-      zipCode: '77027',
-      latitude: 29.7418,
-      longitude: -95.4581,
-    ),
-    CityPreset(
-      citySlug: 'austin',
-      cityName: 'Austin',
-      stateCode: 'TX',
-      zipCode: '78701',
-      latitude: 30.2672,
-      longitude: -97.7431,
-    ),
-    CityPreset(
-      citySlug: 'miami',
-      cityName: 'Miami',
-      stateCode: 'FL',
-      zipCode: '33127',
-      latitude: 25.7617,
-      longitude: -80.1918,
-    ),
-    CityPreset(
-      citySlug: 'jacksonville',
-      cityName: 'Jacksonville',
-      stateCode: 'FL',
-      zipCode: '32202',
-      latitude: 30.3322,
-      longitude: -81.6557,
-    ),
-    CityPreset(
-      citySlug: 'orlando',
-      cityName: 'Orlando',
-      stateCode: 'FL',
-      zipCode: '32801',
-      latitude: 28.5383,
-      longitude: -81.3792,
-    ),
-    CityPreset(
-      citySlug: 'tampa',
-      cityName: 'Tampa',
-      stateCode: 'FL',
-      zipCode: '33602',
-      latitude: 27.9506,
-      longitude: -82.4572,
+      citySlug: 'new_york',
+      cityName: 'New York',
+      stateCode: 'NY',
+      zipCode: '10001',
+      latitude: 40.7128,
+      longitude: -74.0060,
     ),
     CityPreset(
       citySlug: 'chicago',
@@ -129,6 +66,14 @@ class MapController extends _$MapController {
       zipCode: '60601',
       latitude: 41.8858,
       longitude: -87.6279,
+    ),
+    CityPreset(
+      citySlug: 'los_angeles',
+      cityName: 'Los Angeles',
+      stateCode: 'CA',
+      zipCode: '90028',
+      latitude: 34.1022,
+      longitude: -118.3387,
     ),
     CityPreset(
       citySlug: 'detroit',
@@ -147,108 +92,28 @@ class MapController extends _$MapController {
       longitude: -90.0490,
     ),
     CityPreset(
-      citySlug: 'nashville',
-      cityName: 'Nashville',
-      stateCode: 'TN',
-      zipCode: '37201',
-      latitude: 36.1627,
-      longitude: -86.7816,
+      citySlug: 'houston',
+      cityName: 'Houston',
+      stateCode: 'TX',
+      zipCode: '77027',
+      latitude: 29.7418,
+      longitude: -95.4581,
     ),
     CityPreset(
-      citySlug: 'phoenix',
-      cityName: 'Phoenix',
-      stateCode: 'AZ',
-      zipCode: '85004',
-      latitude: 33.4484,
-      longitude: -112.0740,
+      citySlug: 'dallas',
+      cityName: 'Dallas',
+      stateCode: 'TX',
+      zipCode: '75201',
+      latitude: 32.7767,
+      longitude: -96.7970,
     ),
     CityPreset(
-      citySlug: 'little_rock',
-      cityName: 'Little Rock',
-      stateCode: 'AR',
-      zipCode: '72201',
-      latitude: 34.7465,
-      longitude: -92.2896,
-    ),
-    CityPreset(
-      citySlug: 'denver',
-      cityName: 'Denver',
-      stateCode: 'CO',
-      zipCode: '80202',
-      latitude: 39.7392,
-      longitude: -104.9903,
-    ),
-    CityPreset(
-      citySlug: 'indianapolis',
-      cityName: 'Indianapolis',
-      stateCode: 'IN',
-      zipCode: '46204',
-      latitude: 39.7684,
-      longitude: -86.1581,
-    ),
-    CityPreset(
-      citySlug: 'des_moines',
-      cityName: 'Des Moines',
-      stateCode: 'IA',
-      zipCode: '50309',
-      latitude: 41.5868,
-      longitude: -93.6250,
-    ),
-    CityPreset(
-      citySlug: 'wichita',
-      cityName: 'Wichita',
-      stateCode: 'KS',
-      zipCode: '67202',
-      latitude: 37.6872,
-      longitude: -97.3301,
-    ),
-    CityPreset(
-      citySlug: 'louisville',
-      cityName: 'Louisville',
-      stateCode: 'KY',
-      zipCode: '40202',
-      latitude: 38.2527,
-      longitude: -85.7585,
-    ),
-    CityPreset(
-      citySlug: 'new_orleans',
-      cityName: 'New Orleans',
-      stateCode: 'LA',
-      zipCode: '70112',
-      latitude: 29.9511,
-      longitude: -90.0715,
-    ),
-    CityPreset(
-      citySlug: 'kansas_city',
-      cityName: 'Kansas City',
-      stateCode: 'MO',
-      zipCode: '64106',
-      latitude: 39.0997,
-      longitude: -94.5786,
-    ),
-    CityPreset(
-      citySlug: 'las_vegas',
-      cityName: 'Las Vegas',
-      stateCode: 'NV',
-      zipCode: '89101',
-      latitude: 36.1699,
-      longitude: -115.1398,
-    ),
-    CityPreset(
-      citySlug: 'charlotte',
-      cityName: 'Charlotte',
-      stateCode: 'NC',
-      zipCode: '28202',
-      latitude: 35.2271,
-      longitude: -80.8431,
-    ),
-    CityPreset(
-      citySlug: 'columbus',
-      cityName: 'Columbus',
-      stateCode: 'OH',
-      zipCode: '43215',
-      latitude: 39.9612,
-      longitude: -82.9988,
+      citySlug: 'miami',
+      cityName: 'Miami',
+      stateCode: 'FL',
+      zipCode: '33127',
+      latitude: 25.7617,
+      longitude: -80.1918,
     ),
     CityPreset(
       citySlug: 'philadelphia',
@@ -257,70 +122,6 @@ class MapController extends _$MapController {
       zipCode: '19107',
       latitude: 39.9526,
       longitude: -75.1652,
-    ),
-    CityPreset(
-      citySlug: 'columbia',
-      cityName: 'Columbia',
-      stateCode: 'SC',
-      zipCode: '29201',
-      latitude: 34.0007,
-      longitude: -81.0348,
-    ),
-    CityPreset(
-      citySlug: 'birmingham',
-      cityName: 'Birmingham',
-      stateCode: 'AL',
-      zipCode: '35203',
-      latitude: 33.5186,
-      longitude: -86.8104,
-    ),
-    CityPreset(
-      citySlug: 'milwaukee',
-      cityName: 'Milwaukee',
-      stateCode: 'WI',
-      zipCode: '53202',
-      latitude: 43.0389,
-      longitude: -87.9065,
-    ),
-    CityPreset(
-      citySlug: 'seattle',
-      cityName: 'Seattle',
-      stateCode: 'WA',
-      zipCode: '98101',
-      latitude: 47.6062,
-      longitude: -122.3321,
-    ),
-    CityPreset(
-      citySlug: 'savannah',
-      cityName: 'Savannah',
-      stateCode: 'GA',
-      zipCode: '31401',
-      latitude: 32.0809,
-      longitude: -81.0912,
-    ),
-    CityPreset(
-      citySlug: 'los_angeles',
-      cityName: 'Los Angeles',
-      stateCode: 'CA',
-      zipCode: '90028',
-      latitude: 34.1022,
-      longitude: -118.3387,
-    ),
-    CityPreset(
-      citySlug: 'san_francisco',
-      cityName: 'San Francisco',
-      stateCode: 'CA',
-      zipCode: '94103',
-      latitude: 37.7749,
-      longitude: -122.4194,
-    ),
-    CityPreset(
-      citySlug: 'new_york',
-      cityName: 'New York',
-      stateCode: 'NY',
-      zipCode: '10001',
-      latitude: 40.7128,
-      longitude: -74.0060,
     ),
   ];
 
@@ -395,6 +196,30 @@ class MapController extends _$MapController {
       carFollowMode: false,
     );
     return closest;
+  }
+
+  /// Switches the mutually exclusive map tab (`HipHop` | `Crime`). Any Exact
+  /// Location Focus owned by the other tab is cleared so nothing bleeds over.
+  void setCategoryMode(MapCategoryMode mode) {
+    if (state.activeCategoryMode == mode) return;
+    final focus = state.exactLocationFocus;
+    final clearFocus = focus != null && !focus.category.isAllowedIn(mode);
+    state = state.copyWith(
+      activeCategoryMode: mode,
+      exactLocationFocus: clearFocus ? null : focus,
+    );
+  }
+
+  /// Filters Culture Spots on the HipHop tab by [category]; `null` = All Spots.
+  void setCultureSpotFilter(CultureSpotCategory? category) {
+    final focus = state.exactLocationFocus;
+    final clearFocus = focus != null &&
+        focus.category == HeroPinCategory.cultureSpots &&
+        category != null;
+    state = state.copyWith(
+      activeCultureSpotFilter: category,
+      exactLocationFocus: clearFocus ? null : focus,
+    );
   }
 
   void setScope(MapScope scope) {
@@ -697,6 +522,7 @@ class MapController extends _$MapController {
       HeroPinCategory.indieStream => !showCreatorPins,
       HeroPinCategory.livePins => !showLivePins,
       HeroPinCategory.cityLegends => !showMemorials && !showCreatorPins,
+      HeroPinCategory.cultureSpots => !showMemorials,
       null => false,
     };
     state = state.copyWith(

@@ -11,7 +11,7 @@ import 'widgets/roots_ego_graph_views.dart';
 import 'widgets/roots_sheets.dart';
 import 'widgets/roots_theme_tokens.dart';
 
-/// Interactive Hip-Hop Legends & Cross-Genre Lineage Family Tree (Roots & Streams).
+/// Interactive Hip-Hop Legends & Cross-Genre Lineage — the HipHop Family Tree.
 ///
 /// Adapts smoothly between a Mobile 1-Hop Ego-Graph (< 900px) and a Web/Wide
 /// 3-Column Interactive Ego-Graph (>= 900px) while keeping 30s Apple iTunes
@@ -126,7 +126,7 @@ class _RootsStreamsScreenState extends ConsumerState<RootsStreamsScreen> {
       backgroundColor: AppTheme.bgDark,
       appBar: AppBar(
         title: const Text(
-          'HipHop Maps • Roots & Streams',
+          'HipHop Maps • HipHop Family Tree',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
@@ -134,14 +134,16 @@ class _RootsStreamsScreenState extends ConsumerState<RootsStreamsScreen> {
         actions: <Widget>[
           TextButton.icon(
             key: const ValueKey<String>('roots-wristband-button'),
-            onPressed: () => unawaited(showDigitalWristbandSheet(context)),
-            icon: const Icon(
-              Icons.local_activity_rounded,
+            onPressed: () => unawaited(showBookmarksSheet(context)),
+            icon: Icon(
+              state.bookmarks.isEmpty
+                  ? Icons.bookmark_border
+                  : Icons.bookmark,
               color: AppTheme.accentAmber,
               size: 18,
             ),
             label: Text(
-              '🎟 (${state.bookmarks.length})',
+              'Bookmarks (${state.bookmarks.length})',
               style: const TextStyle(
                 color: AppTheme.accentAmber,
                 fontWeight: FontWeight.w800,
@@ -209,7 +211,7 @@ class _RootsStreamsScreenState extends ConsumerState<RootsStreamsScreen> {
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Trail saved to your Digital Wristband!'),
+                        content: Text('Trail added to your Bookmarks!'),
                       ),
                     );
                   },
@@ -338,6 +340,9 @@ class _SearchAutocompleteDropdown extends StatelessWidget {
                   leading: ArtistPortraitAvatar(
                     name: a.name,
                     imageUrl: a.imageUrl,
+                    fallbackImageUrl: ArtistPortraitAvatar.firstArtworkUrl(
+                      <Iterable<PreviewTrack>>[a.topTracks],
+                    ),
                     radius: 17,
                     borderColor: a.isHipHopLegend
                         ? AppTheme.accentCyan
@@ -513,9 +518,9 @@ class _PinnedBreadcrumbBar extends StatelessWidget {
               foregroundColor: AppTheme.accentAmber,
             ),
             onPressed: breadcrumbs.isEmpty ? null : onSaveTrail,
-            icon: const Icon(Icons.add_rounded, size: 15),
+            icon: const Icon(Icons.bookmark_add_outlined, size: 15),
             label: const Text(
-              'Save Trail',
+              'Bookmark Trail',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
             ),
           ),

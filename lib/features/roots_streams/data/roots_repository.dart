@@ -41,6 +41,7 @@ class RootsRepository implements RootsGraphSource {
   final DateTime Function() _clock;
 
   final Map<String, RootsBookmark> _memoryBookmarks = <String, RootsBookmark>{};
+  final Map<String, String> _resolvedPhotoCache = <String, String>{};
   bool _loadedBookmarksFromHive = false;
 
   FirebaseFirestore? get _firestore {
@@ -101,6 +102,67 @@ class RootsRepository implements RootsGraphSource {
         return (a.activeStartYear ?? 9999).compareTo(b.activeStartYear ?? 9999);
       });
     return List<RootsArtist>.unmodifiable(sorted);
+  }
+
+  /// Returns the strictly ranked Top 20 rappers (`cityRank` 1..20) for
+  /// [citySlug], ordered ascending by `cityRank`.
+  List<RootsArtist> getTop20ForCity(String citySlug) {
+    final normalized = citySlug.trim().toLowerCase();
+    if (normalized.isEmpty) return const <RootsArtist>[];
+
+    final ranked = CuratedRootsCatalog.artists
+        .where(
+          (a) =>
+              (a.originCitySlug ?? '').toLowerCase() == normalized &&
+              a.cityRank != null &&
+              a.cityRank! >= 1 &&
+              a.cityRank! <= 20,
+        )
+        .toList(growable: true)
+      ..sort((a, b) => a.cityRank!.compareTo(b.cityRank!));
+
+    return List<RootsArtist>.unmodifiable(ranked.take(20));
+  }
+
+  /// Resolves a crisp portrait/photo URL for [artist].
+  ///
+  /// Returns [RootsArtist.imageUrl] when present. Otherwise checks the
+  /// in-memory cache, bundled [RootsArtist.topTracks] artwork, and finally
+  /// fetches the artist's top track `artworkUrl` (upgraded `100x100bb` ->
+  /// `300x300bb`) from [ItunesPreviewService] and caches the hit in memory.
+  Future<String?> resolveArtistPhotoUrl(RootsArtist artist) async {
+    final direct = artist.imageUrl?.trim() ?? '';
+    if (direct.isNotEmpty) return direct;
+
+    final cacheKey = artist.mbid.trim().toLowerCase();
+    if (cacheKey.isNotEmpty) {
+      final cached = _resolvedPhotoCache[cacheKey];
+      if (cached != null && cached.isNotEmpty) return cached;
+    }
+
+    for (final track in artist.topTracks) {
+      final upgraded = _upgradeArtworkUrl(track.artworkUrl);
+      if (upgraded != null) {
+        if (cacheKey.isNotEmpty) _resolvedPhotoCache[cacheKey] = upgraded;
+        return upgraded;
+      }
+    }
+
+    final tracks = await _previewService.fetchForArtist(artist, limit: 1);
+    for (final track in tracks) {
+      final upgraded = _upgradeArtworkUrl(track.artworkUrl);
+      if (upgraded != null) {
+        if (cacheKey.isNotEmpty) _resolvedPhotoCache[cacheKey] = upgraded;
+        return upgraded;
+      }
+    }
+    return null;
+  }
+
+  static String? _upgradeArtworkUrl(String? rawUrl) {
+    final trimmed = rawUrl?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    return trimmed.replaceAll('100x100bb', '300x300bb');
   }
 
   @override
@@ -619,6 +681,8 @@ class RootsRepository implements RootsGraphSource {
       imageLicense: remote.imageLicense ?? local.imageLicense,
       imageCredit: remote.imageCredit ?? local.imageCredit,
       itunesArtistId: remote.itunesArtistId ?? local.itunesArtistId,
+      cityRank: local.cityRank ?? remote.cityRank,
+      neighborhood: local.neighborhood ?? remote.neighborhood,
       topTracks: remote.topTracks.isNotEmpty
           ? remote.topTracks
           : local.topTracks,

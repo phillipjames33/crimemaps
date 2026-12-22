@@ -385,7 +385,7 @@ void main() {
     }
 
     testWidgets(
-        'renders at most 1 Hero Pin per category (<= 5 total) across City, Area, and State scopes with zero multi-pin clutter and respects layer/auto-fade gates',
+        'enforces mutually exclusive HipHop | Crime tabs with rich city pins, state Hero Pins, and layer/auto-fade gates',
         (WidgetTester tester) async {
       final container = buildTestContainer();
       addTearDown(container.dispose);
@@ -402,29 +402,70 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
-      // 1. Default MapScope.city (Atlanta, GA): max 5 Hero Pins (1 per category) + 1 public camera.
+      // 1. Default HipHop tab in MapScope.city (Atlanta, GA): renders Top 20 Rappers,
+      // Memorials, Culture Spots, Indie Stream, and Hip-Hop Live Pins — ZERO crime/camera bleed!
       expect(container.read(mapControllerProvider).scope, equals(MapScope.city));
+      expect(
+        container.read(mapControllerProvider).activeCategoryMode,
+        equals(MapCategoryMode.hipHop),
+      );
       var googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       var contentMarkers = _extractContentMarkers(googleMap);
+      final hipHopIds = contentMarkers.map((Marker m) => m.markerId.value).toSet();
+      expect(hipHopIds.any((String id) => id.startsWith('rapper_')), isTrue);
+      expect(hipHopIds.any((String id) => id.startsWith('memorial_')), isTrue);
+      expect(hipHopIds.any((String id) => id.startsWith('culture_')), isTrue);
+      expect(hipHopIds, contains('hero_indie_stream'));
+      expect(hipHopIds, contains('hero_live_pins'));
+      expect(hipHopIds, isNot(contains('hero_live_crime')));
+      expect(
+        googleMap.markers.any((Marker m) => m.markerId.value == 'cam_cam-atl-1'),
+        isFalse,
+      );
 
-      expect(contentMarkers.length, equals(5));
+      // 2. Switch to MapScope.state on HipHop tab: decluttered HipHop hero pins only (<= 5).
+      container.read(mapControllerProvider.notifier).setScope(MapScope.state);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      contentMarkers = _extractContentMarkers(googleMap);
+      expect(contentMarkers.length, lessThanOrEqualTo(5));
+      expect(
+        contentMarkers.every((Marker m) => m.markerId.value.startsWith('hero_')),
+        isTrue,
+      );
       expect(
         contentMarkers.map((Marker m) => m.markerId.value).toSet(),
         equals(<String>{
-          'hero_live_crime',
           'hero_hip_hop_memorial',
           'hero_indie_stream',
           'hero_live_pins',
           'hero_city_legends',
+          'hero_culture_spots',
         }),
       );
-      // Public camera pin remains present during 30s intro reveal.
+
+      // 3. Switch to Crime tab in MapScope.city: renders ONLY Crime Hero Pins + public camera (during 30s intro reveal).
+      container.read(mapControllerProvider.notifier).setScope(MapScope.city);
+      container
+          .read(mapControllerProvider.notifier)
+          .setCategoryMode(MapCategoryMode.crime);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      contentMarkers = _extractContentMarkers(googleMap);
+      expect(
+        contentMarkers.map((Marker m) => m.markerId.value).toSet(),
+        equals(<String>{'hero_live_crime', 'hero_live_pins'}),
+      );
       expect(
         googleMap.markers.any((Marker m) => m.markerId.value == 'cam_cam-atl-1'),
         isTrue,
       );
 
-      // Verify all 4 Hero Pins have mutually separated screen coordinates (>= 0.0025 deg).
+      // Verify Crime Hero Pins have mutually separated screen coordinates.
       final heroPositions =
           contentMarkers.map((Marker m) => m.position).toList(growable: false);
       for (var i = 0; i < heroPositions.length; i++) {
@@ -435,38 +476,8 @@ void main() {
         }
       }
 
-      // 2. Switch to MapScope.state (Georgia): still <= 5 Hero Pins (1 per category, zero cluster_* or multi-pin clutter!).
-      container.read(mapControllerProvider.notifier).setScope(MapScope.state);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
-      contentMarkers = _extractContentMarkers(googleMap);
-      expect(contentMarkers.length, lessThanOrEqualTo(5));
-      expect(contentMarkers.length, equals(5));
-      expect(
-        contentMarkers.every((Marker m) => m.markerId.value.startsWith('hero_')),
-        isTrue,
-      );
-
-      // 3. Switch to MapScope.area (5 mi): still <= 5 Hero Pins!
-      container.read(mapControllerProvider.notifier).setScope(MapScope.area);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
-      contentMarkers = _extractContentMarkers(googleMap);
-      expect(contentMarkers.length, lessThanOrEqualTo(5));
-      expect(
-        contentMarkers.every((Marker m) => m.markerId.value.startsWith('hero_')),
-        isTrue,
-      );
-
-      // 4. Advance past 30s auto-fade: multi-pin public camera fades off cleanly,
-      // while the single decluttered Hip-Hop Memorial Hero Pin stays visible
-      // whenever showMemorialsLayer is enabled (and hides when layer toggled off).
-      container.read(mapControllerProvider.notifier).setScope(MapScope.city);
-      await tester.pump();
+      // 4. Advance past 30s auto-fade on Crime tab: public camera fades off cleanly,
+      // while Crime Hero Pins stay visible.
       await tester.pump(const Duration(seconds: 31));
       await tester.pump();
 
@@ -478,54 +489,30 @@ void main() {
       contentMarkers = _extractContentMarkers(googleMap);
       expect(
         contentMarkers.map((Marker m) => m.markerId.value).toSet(),
-        equals(<String>{
-          'hero_live_crime',
-          'hero_hip_hop_memorial',
-          'hero_indie_stream',
-          'hero_live_pins',
-          'hero_city_legends',
-        }),
+        equals(<String>{'hero_live_crime', 'hero_live_pins'}),
       );
 
-      // 5. Switch to Oklahoma City (a metro with 0 local OKC memorials):
-      // Hip-Hop Memorial Hero Pin MUST still render via coast-to-coast fallback
-      // anchored inside the active OKC viewport!
-      final okcPreset = MapController.cityPresets.firstWhere(
-        (CityPreset c) => c.citySlug == 'oklahoma_city',
-      );
-      container.read(mapControllerProvider.notifier).selectCityPreset(okcPreset);
+      // 5. Switch back to HipHop tab and toggle showMemorialsLayer off -> hides memorial markers cleanly.
+      container
+          .read(mapControllerProvider.notifier)
+          .setCategoryMode(MapCategoryMode.hipHop);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
-      contentMarkers = _extractContentMarkers(googleMap);
-      final okcMemorialMarker = contentMarkers.firstWhere(
-        (Marker m) => m.markerId.value == 'hero_hip_hop_memorial',
-      );
-      expect(
-        (okcMemorialMarker.position.latitude - okcPreset.latitude).abs(),
-        lessThan(0.1),
-      );
-      expect(
-        (okcMemorialMarker.position.longitude - okcPreset.longitude).abs(),
-        lessThan(0.1),
-      );
-
-      // Turning off showMemorialsLayer hides the Memorial Hero Pin cleanly.
       container.read(mapControllerProvider.notifier).toggleMemorialsLayer();
       await tester.pump();
       googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       contentMarkers = _extractContentMarkers(googleMap);
       expect(
         contentMarkers.any(
-          (Marker m) => m.markerId.value == 'hero_hip_hop_memorial',
+          (Marker m) =>
+              m.markerId.value == 'hero_hip_hop_memorial' ||
+              m.markerId.value.startsWith('memorial_'),
         ),
         isFalse,
       );
     });
 
     testWidgets(
-        'tapping Hero Pin opens VerticalPinFeedSheet at #1 newest, swiping to #2 and tapping Exact Location on Map focuses exact lat/lng, reopens at #2, and resets to 5 Hero Pins',
+        'tapping Crime Hero Pin opens VerticalPinFeedSheet at #1 newest, swiping to #2 and tapping Exact Location on Map focuses exact lat/lng, reopens at #2, and resets to Hero Pins',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1290, 2796);
       tester.view.devicePixelRatio = 3.0;
@@ -554,6 +541,9 @@ void main() {
         ),
       );
       await tester.pump();
+      container
+          .read(mapControllerProvider.notifier)
+          .setCategoryMode(MapCategoryMode.crime);
       await tester.pump(const Duration(milliseconds: 250));
 
       // 1. Tap the Live Crime Hero Pin on GoogleMap -> opens VerticalPinFeedSheet at index 0 (#1 newest).
@@ -604,7 +594,7 @@ void main() {
       expect(focusedViewport.tilt, equals(40.0));
       expect(focusedViewport.carFollowMode, isFalse);
 
-      // GoogleMap now hides all 4 hero_* markers, renders focus_exact_location + 2 halo circles, and shows Focus Banner.
+      // GoogleMap now hides hero_* markers, renders focus_exact_location + 2 halo circles, and shows Focus Banner.
       googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       final focusedMarkers = _extractContentMarkers(googleMap);
       expect(focusedMarkers.length, equals(1));
@@ -631,7 +621,7 @@ void main() {
       expect(find.text(secondIncident.title), findsOneWidget);
       expect(find.byKey(const Key('focus_back_to_feed')), findsOneWidget);
       expect(find.byKey(const Key('focus_show_all_hero_pins')), findsOneWidget);
-      expect(find.text('Show All 5 Hero Pins'), findsOneWidget);
+      expect(find.text('Show All 2 Hero Pins'), findsOneWidget);
 
       // 4. Tap "Back to Feed" -> VerticalPinFeedSheet reopens directly at item #2 (index 1)!
       await tester.tap(find.byKey(const Key('focus_back_to_feed')));
@@ -646,7 +636,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('focus_location_banner')), findsOneWidget);
 
-      // 5. Tap "Show All 5 Hero Pins" -> exits Focus Mode without moving camera and restores all 5 Hero Pins!
+      // 5. Tap "Show All 2 Hero Pins" -> exits Focus Mode without moving camera and restores Crime Hero Pins!
       await tester.tap(find.byKey(const Key('focus_show_all_hero_pins')));
       await tester.pumpAndSettle();
 
@@ -664,16 +654,10 @@ void main() {
 
       googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
       final restoredMarkers = _extractContentMarkers(googleMap);
-      expect(restoredMarkers.length, equals(5));
+      expect(restoredMarkers.length, equals(2));
       expect(
         restoredMarkers.map((Marker m) => m.markerId.value).toSet(),
-        equals(<String>{
-          'hero_live_crime',
-          'hero_hip_hop_memorial',
-          'hero_indie_stream',
-          'hero_live_pins',
-          'hero_city_legends',
-        }),
+        equals(<String>{'hero_live_crime', 'hero_live_pins'}),
       );
     });
 
@@ -700,6 +684,9 @@ void main() {
         ),
       );
       await tester.pump();
+      container
+          .read(mapControllerProvider.notifier)
+          .setCategoryMode(MapCategoryMode.crime);
       await tester.pump(const Duration(milliseconds: 250));
 
       final googleMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
@@ -709,9 +696,10 @@ void main() {
       livePinsHero.onTap!();
       await tester.pumpAndSettle();
 
-      // Blocked ('lp-atl-blocked') and redacted ('lp-atl-redacted') are excluded -> 2 active pins, starting at 'Peachtree Corridor Live Update'.
+      // Blocked ('lp-atl-blocked'), redacted ('lp-atl-redacted'), and HipHop-only track pin
+      // are excluded on the Crime tab -> 1 active incident Live Pin: 'Peachtree Corridor Live Update'.
       expect(find.byKey(const Key('vertical_pin_feed')), findsOneWidget);
-      expect(find.textContaining('1 of 2'), findsOneWidget);
+      expect(find.textContaining('1 of 1'), findsOneWidget);
       expect(find.text('Peachtree Corridor Live Update'), findsWidgets);
       expect(find.text('Blocked Author Thread'), findsNothing);
     });

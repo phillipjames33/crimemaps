@@ -56,25 +56,12 @@ class CreatorPinPlacement {
     'pasadena': 'los_angeles',
     'watts': 'los_angeles',
     'anaheim': 'los_angeles',
-    // San Francisco Bay Area
-    'oakland': 'san_francisco',
-    'berkeley': 'san_francisco',
-    'san_jose': 'san_francisco',
-    'richmond': 'san_francisco',
-    'vallejo': 'san_francisco',
     // Atlanta Metro
     'decatur': 'atlanta',
     'marietta': 'atlanta',
     'east_point': 'atlanta',
     'college_park': 'atlanta',
     'stone_mountain': 'atlanta',
-    // Oklahoma City Metro
-    'okc': 'oklahoma_city',
-    'edmond': 'oklahoma_city',
-    'norman': 'oklahoma_city',
-    'moore': 'oklahoma_city',
-    'midwest_city': 'oklahoma_city',
-    'yukon': 'oklahoma_city',
     // Dallas-Fort Worth Metro
     'fort_worth': 'dallas',
     'arlington': 'dallas',
@@ -93,6 +80,13 @@ class CreatorPinPlacement {
     'dearborn': 'detroit',
     'sugar_land': 'houston',
     'pasadena_tx': 'houston',
+    // Memphis / Philadelphia metros
+    'germantown': 'memphis',
+    'southaven': 'memphis',
+    'camden': 'philadelphia',
+    'chester': 'philadelphia',
+    'north_philly': 'philadelphia',
+    'west_philly': 'philadelphia',
   };
 
   static String _normalizeKey(String raw) {

@@ -1,5 +1,5 @@
 /**
- * Roots & Streams — CAP (Cross-Messenger App Distribution) Backend Handlers.
+ * HipHop Family Tree — AppDistro CAP (Cross-Messenger App Distribution) Backend Handlers.
  *
  * Exports:
  *  - `runRenderRootsCardImage` / `renderRootsCardImage`:
@@ -498,6 +498,7 @@ export function buildRootsDnaSvg(model: RootsDnaCardModel): string {
   <!-- Scannable QR Capsule -->
   ${qrBlock}
   <text x="${qrX + qrSize / 2}" y="${qrY - 14}" text-anchor="middle" fill="#FDE68A" font-family="Roboto" font-size="14" font-weight="700">SCAN FOR SONIC DNA</text>
+  <text x="64" y="1042" fill="#94A3B8" font-family="Roboto" font-size="14" font-weight="700">HIPHOP FAMILY TREE • DISTRIBUTED VIA APPDISTRO</text>
 </svg>`;
 }
 
@@ -606,6 +607,7 @@ export function buildRootsTrailSvg(model: RootsTrailCardModel): string {
   <!-- Scannable QR Capsule -->
   ${qrBlock}
   <text x="${qrX + qrSize / 2}" y="${qrY - 12}" text-anchor="middle" fill="#CBD5E1" font-family="Roboto" font-size="14" font-weight="700">SCAN TO STREAM TRAIL</text>
+  <text x="56" y="598" fill="#94A3B8" font-family="Roboto" font-size="13" font-weight="700">HIPHOP FAMILY TREE • DISTRIBUTED VIA APPDISTRO</text>
 </svg>`;
 }
 
@@ -709,7 +711,7 @@ function defaultDnaModel(id: string): RootsDnaCardModel {
 function defaultTrailModel(id: string): RootsTrailCardModel {
   return {
     id,
-    title: 'Roots & Streams Musical Trail',
+    title: 'HipHop Family Tree Musical Trail',
     subtitle: 'Explore cited musical mentorship, sample lineages, and 30s previews.',
     eraSpan: '1923 - 2026',
     artistChain: ['Ma Rainey', 'Tupac Shakur', 'Kendrick Lamar'],
@@ -1075,8 +1077,11 @@ export function buildRootsCapHtml(ctx: RootsPageRenderContext): string {
 <body>
   <main>
     <div class="topbar">
-      <a class="brand-link" href="/app/#/roots">HIPHOP MAPS &bull; ROOTS &amp; STREAMS</a>
-      <a class="btn" href="/app/#/roots">Open Interactive Tree &#8594;</a>
+      <a class="brand-link" href="/app/#/roots">HIPHOP MAPS &bull; HIPHOP FAMILY TREE</a>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <a class="badge-gold" href="/appdistro" style="text-decoration:none;margin:0;">Distributed via AppDistro</a>
+        <a class="btn" href="/app/#/roots">Open Interactive Tree &#8594;</a>
+      </div>
     </div>
     ${dnaBlock}
     ${trailHeaderBlock}

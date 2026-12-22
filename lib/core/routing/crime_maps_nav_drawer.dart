@@ -72,7 +72,7 @@ class CrimeMapsNavDrawer extends StatelessWidget {
     ),
     CrimeMapsNavDestination(
       route: '/roots',
-      label: 'Roots & Streams (Family Tree)',
+      label: 'HipHop Family Tree',
       subtitle: 'Hip-Hop legends, influences & sonic DNA',
       icon: Icons.account_tree_rounded,
       accent: AppTheme.accentCyan,

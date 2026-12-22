@@ -368,8 +368,15 @@ Future<void> showNeighborsOverflowSheet(
   );
 }
 
-/// Digital Wristband drawer/sheet displaying saved Artists, Tracks, Trails,
+/// Bookmarks drawer/sheet displaying bookmarked Artists, Songs, Trails,
 /// live Sonic DNA slices, Soundtrack playback, and CAP sharing tools.
+///
+/// Preferred consumer-facing entry point; alias of [showDigitalWristbandSheet].
+Future<void> showBookmarksSheet(BuildContext context) =>
+    showDigitalWristbandSheet(context);
+
+/// Legacy name kept so existing callers do not break. Opens the Bookmarks
+/// sheet.
 Future<void> showDigitalWristbandSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -434,9 +441,15 @@ class _DigitalWristbandSheetBody extends ConsumerWidget {
                     const SizedBox(height: 10),
                     Row(
                       children: <Widget>[
+                        const Icon(
+                          Icons.bookmark,
+                          color: AppTheme.accentAmber,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
-                            '🎟 Digital Wristband & Sonic DNA',
+                            'Bookmarks & Sonic DNA',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -717,7 +730,7 @@ class _DigitalWristbandSheetBody extends ConsumerWidget {
                                   onPressed: () {
                                     final url = state.lastShareResult!.shareUrl;
                                     final body = Uri.encodeComponent(
-                                      'Check out my HipHop Maps Roots & Sonic DNA: $url',
+                                      'Check out my HipHop Family Tree & Sonic DNA on HipHop Maps: $url',
                                     );
                                     unawaited(
                                       _launchExternalHttps('sms:?body=$body'),
@@ -730,7 +743,7 @@ class _DigitalWristbandSheetBody extends ConsumerWidget {
                                   onPressed: () {
                                     final url = state.lastShareResult!.shareUrl;
                                     final text = Uri.encodeComponent(
-                                      'Check out my HipHop Maps Roots & Sonic DNA: $url',
+                                      'Check out my HipHop Family Tree & Sonic DNA on HipHop Maps: $url',
                                     );
                                     unawaited(
                                       _launchExternalHttps(
@@ -750,10 +763,10 @@ class _DigitalWristbandSheetBody extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               _BookmarkSection(
-                title: 'Saved Artists (${artists.length})',
+                title: 'Bookmarked Artists (${artists.length})',
                 bookmarks: artists,
                 emptyLabel:
-                    'Tap "Save to Wristband" on any legend to anchor your Sonic DNA.',
+                    'Tap "Bookmark" on any legend to anchor your Sonic DNA.',
                 onTapItem: (RootsBookmark b) {
                   Navigator.of(context).pop();
                   final mbid = b.mbid ?? b.id;
@@ -764,9 +777,9 @@ class _DigitalWristbandSheetBody extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               _BookmarkSection(
-                title: 'Saved 30s Preview Tracks (${tracks.length})',
+                title: 'Bookmarked Songs (${tracks.length})',
                 bookmarks: tracks,
-                emptyLabel: 'Heart any 30s Apple Music preview to add it here.',
+                emptyLabel: 'Bookmark any 30s Apple Music preview to add it here.',
                 onTapItem: (RootsBookmark b) {
                   final preview = PreviewTrack(
                     id: b.id,
@@ -794,9 +807,10 @@ class _DigitalWristbandSheetBody extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               _BookmarkSection(
-                title: 'Saved Trails (${trails.length})',
+                title: 'Bookmarked Trails (${trails.length})',
                 bookmarks: trails,
-                emptyLabel: 'Tap "Save Trail" in the breadcrumb bar to keep lineage paths.',
+                emptyLabel:
+                'Tap "Bookmark Trail" in the breadcrumb bar to keep lineage paths.',
                 onTapItem: (RootsBookmark b) {
                   Navigator.of(context).pop();
                   if (b.mbid != null) {
@@ -905,7 +919,8 @@ class _BookmarkSection extends StatelessWidget {
   }
 }
 
-/// Displays mandatory open-data & music licensing credits for Roots & Streams.
+/// Displays mandatory open-data & music licensing credits for the HipHop
+/// Family Tree.
 Future<void> showMusicDataCreditsDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
@@ -914,7 +929,7 @@ Future<void> showMusicDataCreditsDialog(BuildContext context) {
         key: const ValueKey<String>('music-data-credits-dialog'),
         backgroundColor: AppTheme.surfaceDark,
         title: const Text(
-          'Music Data Credits & Licensing',
+          'HipHop Family Tree • Music Data Credits & Licensing',
           style: TextStyle(
             color: AppTheme.textPrimary,
             fontWeight: FontWeight.w800,

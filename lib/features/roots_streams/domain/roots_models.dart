@@ -585,6 +585,8 @@ class RootsArtist {
     this.memorialIds = const <String>[],
     this.itunesArtistId,
     this.isHipHopLegend = false,
+    this.cityRank,
+    this.neighborhood,
     this.mentors = const <EgoNeighbor>[],
     this.peers = const <EgoNeighbor>[],
     this.followers = const <EgoNeighbor>[],
@@ -613,6 +615,8 @@ class RootsArtist {
   final List<String> memorialIds;
   final int? itunesArtistId;
   final bool isHipHopLegend;
+  final int? cityRank;
+  final String? neighborhood;
   final List<EgoNeighbor> mentors;
   final List<EgoNeighbor> peers;
   final List<EgoNeighbor> followers;
@@ -669,6 +673,10 @@ class RootsArtist {
     int? itunesArtistId,
     bool clearItunesArtistId = false,
     bool? isHipHopLegend,
+    int? cityRank,
+    bool clearCityRank = false,
+    String? neighborhood,
+    bool clearNeighborhood = false,
     List<EgoNeighbor>? mentors,
     List<EgoNeighbor>? peers,
     List<EgoNeighbor>? followers,
@@ -709,6 +717,10 @@ class RootsArtist {
           ? null
           : (itunesArtistId ?? this.itunesArtistId),
       isHipHopLegend: isHipHopLegend ?? this.isHipHopLegend,
+      cityRank: clearCityRank ? null : (cityRank ?? this.cityRank),
+      neighborhood: clearNeighborhood
+          ? null
+          : (neighborhood ?? this.neighborhood),
       mentors: mentors ?? this.mentors,
       peers: peers ?? this.peers,
       followers: followers ?? this.followers,
@@ -739,6 +751,8 @@ class RootsArtist {
     'memorialIds': memorialIds,
     if (itunesArtistId != null) 'itunesArtistId': itunesArtistId,
     'isHipHopLegend': isHipHopLegend,
+    if (cityRank != null) 'cityRank': cityRank,
+    if (neighborhood != null) 'neighborhood': neighborhood,
     'mentors': mentors.map((n) => n.toJson()).toList(growable: false),
     'peers': peers.map((n) => n.toJson()).toList(growable: false),
     'followers': followers.map((n) => n.toJson()).toList(growable: false),
@@ -786,6 +800,8 @@ class RootsArtist {
       memorialIds: _parseStringList(json['memorialIds']),
       itunesArtistId: _asNullableInt(json['itunesArtistId']),
       isHipHopLegend: _asBool(json['isHipHopLegend']),
+      cityRank: _asNullableInt(json['cityRank']),
+      neighborhood: _asNullableString(json['neighborhood']),
       mentors: mentors,
       peers: peers,
       followers: followers,
@@ -819,6 +835,8 @@ class RootsArtist {
         _listEquals(other.memorialIds, memorialIds) &&
         other.itunesArtistId == itunesArtistId &&
         other.isHipHopLegend == isHipHopLegend &&
+        other.cityRank == cityRank &&
+        other.neighborhood == neighborhood &&
         _listEquals(other.mentors, mentors) &&
         _listEquals(other.peers, peers) &&
         _listEquals(other.followers, followers) &&
@@ -850,6 +868,8 @@ class RootsArtist {
     itunesArtistId,
     isHipHopLegend,
     Object.hash(
+      cityRank,
+      neighborhood,
       Object.hashAll(mentors),
       Object.hashAll(peers),
       Object.hashAll(followers),

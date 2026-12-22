@@ -538,13 +538,13 @@ void main() {
         expect(find.text('Tupac Shakur Memorial'), findsOneWidget);
         expect(find.text('Midnight on I-285'), findsNothing);
 
-        // Tap View on Map -> updates MapController viewport to Las Vegas memorial coords
+        // Tap View on Map -> centers Las Vegas memorial coords and snaps to nearest Top 10 preset (Los Angeles)
         await tester.tap(
           find.byKey(const ValueKey<String>('view-on-map-lp-mem-1')),
         );
         await tester.pumpAndSettle();
         final mapState = container.read(mapControllerProvider);
-        expect(mapState.activeCitySlug, equals('las_vegas'));
+        expect(mapState.activeCitySlug, equals('los_angeles'));
         expect(mapState.centerLat, closeTo(36.1147, 0.001));
         expect(mapState.centerLng, closeTo(-115.1636, 0.001));
       },

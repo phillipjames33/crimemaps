@@ -1370,7 +1370,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Musical Mentors / Roots ("Claim Your Lineage") section
+            // HipHop Family Tree Mentors ("Claim Your Lineage") section
             Container(
               key: const Key('creator_lineage_card'),
               padding: const EdgeInsets.all(13),
@@ -1396,7 +1396,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                       const SizedBox(width: 7),
                       const Expanded(
                         child: Text(
-                          'Musical Mentors / Roots (Optional — up to 3)',
+                          'HipHop Family Tree Mentors (Optional — up to 3)',
                           style: TextStyle(
                             fontSize: 12.8,
                             fontWeight: FontWeight.w800,

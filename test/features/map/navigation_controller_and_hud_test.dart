@@ -87,7 +87,7 @@ void main() {
       expect(container.read(navigationControllerProvider).route, isNull);
     });
 
-    test('previewRouteToQuery resolves built-in Oklahoma City preset offline',
+    test('previewRouteToQuery resolves built-in Top 10 city preset (Dallas) offline',
         () async {
       final container = ProviderContainer(
         overrides: <Override>[
@@ -101,13 +101,13 @@ void main() {
       final route = await container
           .read(navigationControllerProvider.notifier)
           .previewRouteToQuery(
-            origin: const GeoPoint(latitude: 32.7767, longitude: -96.7970),
-            query: 'Oklahoma City',
+            origin: const GeoPoint(latitude: 29.7418, longitude: -95.4581),
+            query: 'Dallas',
           );
 
       expect(route, isNotNull);
-      expect(route!.destinationLabel, equals('Oklahoma City, OK'));
-      expect(route.destination.latitude, closeTo(35.4676, 0.001));
+      expect(route!.destinationLabel, equals('Dallas, TX'));
+      expect(route.destination.latitude, closeTo(32.7767, 0.001));
     });
   });
 
@@ -163,7 +163,7 @@ void main() {
     });
 
     testWidgets(
-        'ScopeToggleBar puts City first, My Area second, filters Oklahoma City, and fires Navigate on search query',
+        'ScopeToggleBar puts City first, My Area second, filters Chicago, and fires Navigate on search query',
         (WidgetTester tester) async {
       String? navigatedQuery;
 
@@ -194,14 +194,14 @@ void main() {
       expect(cityBox.dx, lessThan(areaBox.dx));
       expect(areaBox.dx, lessThan(stateBox.dx));
 
-      // Oklahoma City preset is visible and filterable
+      // Chicago preset is visible and filterable
       await tester.enterText(
         find.byKey(const Key('city_preset_filter_field')),
-        'Oklahoma',
+        'Chicago',
       );
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('city_preset_oklahoma_city')),
+        find.byKey(const Key('city_preset_chicago')),
         findsOneWidget,
       );
 
@@ -274,7 +274,7 @@ void main() {
     });
 
     testWidgets(
-        'CrimeMapScreen snaps automatically to closest major city (Oklahoma City) on launch in MapScope.city',
+        'CrimeMapScreen snaps automatically to closest Top 10 city (Dallas) on launch in MapScope.city',
         (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: <Override>[
@@ -296,9 +296,9 @@ void main() {
 
       final viewport = container.read(mapControllerProvider);
       expect(viewport.scope, equals(MapScope.city));
-      expect(viewport.activeCitySlug, equals('oklahoma_city'));
-      expect(viewport.activeCityName, equals('Oklahoma City'));
-      expect(viewport.activeStateCode, equals('OK'));
+      expect(viewport.activeCitySlug, equals('dallas'));
+      expect(viewport.activeCityName, equals('Dallas'));
+      expect(viewport.activeStateCode, equals('TX'));
       expect(viewport.carFollowMode, isFalse);
       // Navigation HUD stays hidden on clean default launch
       expect(find.byKey(const Key('navigation_hud_card')), findsNothing);

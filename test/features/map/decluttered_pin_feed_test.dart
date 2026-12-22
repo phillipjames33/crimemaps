@@ -152,6 +152,7 @@ void main() {
         HeroPinCategory.indieStream,
         HeroPinCategory.livePins,
         HeroPinCategory.cityLegends,
+        HeroPinCategory.cultureSpots,
       ]);
 
       expect(HeroPinCategory.liveCrime.heroMarkerId, 'hero_live_crime');
@@ -194,6 +195,11 @@ void main() {
       expect(HeroPinCategory.cityLegends.accentArgb, 0xFF06B6D4);
       expect(HeroPinCategory.cityLegends.secondaryArgb, 0xFFF59E0B);
       expect(HeroPinCategory.cityLegends.markerZIndex, 15);
+      expect(HeroPinCategory.cityLegends.label, 'Top 20 Rappers');
+
+      expect(HeroPinCategory.cultureSpots.heroMarkerId, 'hero_culture_spots');
+      expect(HeroPinCategory.cultureSpots.label, 'Culture Spots');
+      expect(HeroPinCategory.cultureSpots.markerZIndex, 10);
     });
 
     test('ExactLocationFocus value equality, hashCode, copyWith, toString', () {
@@ -237,9 +243,9 @@ void main() {
   });
 
   group('Memorial date parsing & chronological sorting', () {
-    test('parses all 69 real HipHopMemorial seed dateLabels non-null', () async {
+    test('parses all 130 real HipHopMemorial seed dateLabels non-null', () async {
       final memorials = await CuratedMemorialRepository().fetchMemorials();
-      expect(memorials.length, 69);
+      expect(memorials.length, 130);
 
       for (final m in memorials) {
         final parsed = parseMemorialDateLabel(m.dateLabel);
@@ -251,7 +257,7 @@ void main() {
       }
 
       final sorted = sortMemorialsChronological(memorials);
-      expect(sorted.length, 69);
+      expect(sorted.length, memorials.length);
       for (var i = 0; i < sorted.length - 1; i++) {
         final cur = parseMemorialDateLabel(sorted[i].dateLabel)!;
         final next = parseMemorialDateLabel(sorted[i + 1].dateLabel)!;
@@ -609,10 +615,11 @@ void main() {
       expect(areaScope.includesLivePin(cityKeyPin), isFalse);
     });
 
-    test('DeclutteredHeroBundle filters blocked/redacted, respects toggles, <= 5 stacks',
+    test(
+        'DeclutteredHeroBundle filters blocked/redacted, respects toggles and MapCategoryMode',
         () {
       final t0 = DateTime.utc(2026, 12, 10, 12);
-      final bundle = DeclutteredHeroBundle.build(
+      final crimeBundle = DeclutteredHeroBundle.build(
         incidents: <Incident>[
           _makeIncident(id: 'inc-old', occurredAt: t0),
           _makeIncident(
@@ -656,6 +663,7 @@ void main() {
           ),
         ],
         blockedUserIds: const <String>{'bad-actor'},
+        categoryMode: MapCategoryMode.crime,
         enabledCategories: const <HeroPinCategory>{
           HeroPinCategory.liveCrime,
           HeroPinCategory.hipHopMemorial,
@@ -663,24 +671,24 @@ void main() {
         },
       );
 
-      expect(bundle.stacks.length, 5);
-      expect(bundle.heroPinCount, 3);
+      expect(crimeBundle.stacks.length, 6);
+      expect(crimeBundle.heroPinCount, 2);
       expect(
-        bundle.visibleStacks.map((s) => s.category).toList(),
+        crimeBundle.visibleStacks.map((s) => s.category).toList(),
         const <HeroPinCategory>[
           HeroPinCategory.liveCrime,
-          HeroPinCategory.hipHopMemorial,
           HeroPinCategory.livePins,
         ],
       );
-      expect(bundle.stackFor(HeroPinCategory.indieStream).isEmpty, isTrue);
-      expect(bundle.stackFor(HeroPinCategory.liveCrime).hero?.id, 'inc-new');
-      expect(bundle.stackFor(HeroPinCategory.liveCrime).totalCount, 2);
-      expect(bundle.stackFor(HeroPinCategory.liveCrime).stackBadgeLabel, '2');
-      expect(bundle.stackFor(HeroPinCategory.livePins).totalCount, 1);
-      expect(bundle.stackFor(HeroPinCategory.livePins).hero?.id, 'lp-good');
+      expect(crimeBundle.stackFor(HeroPinCategory.hipHopMemorial).isEmpty, isTrue);
+      expect(crimeBundle.stackFor(HeroPinCategory.indieStream).isEmpty, isTrue);
+      expect(crimeBundle.stackFor(HeroPinCategory.liveCrime).hero?.id, 'inc-new');
+      expect(crimeBundle.stackFor(HeroPinCategory.liveCrime).totalCount, 2);
+      expect(crimeBundle.stackFor(HeroPinCategory.liveCrime).stackBadgeLabel, '2');
+      expect(crimeBundle.stackFor(HeroPinCategory.livePins).totalCount, 1);
+      expect(crimeBundle.stackFor(HeroPinCategory.livePins).hero?.id, 'lp-good');
 
-      final stack = bundle.stackFor(HeroPinCategory.liveCrime);
+      final stack = crimeBundle.stackFor(HeroPinCategory.liveCrime);
       final focusExisting = stack.items[1].toExactLocationFocus(1);
       expect(stack.resolveFocusIndex(focusExisting), 1);
 

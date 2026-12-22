@@ -22,6 +22,45 @@
         }
       },
       {
+        "source": "/api/appdistro/execute",
+        "function": {
+          "functionId": "appDistroExecute",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/appdistro/apps",
+        "function": {
+          "functionId": "appDistroRegistry",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/appdistro/apps/**",
+        "function": {
+          "functionId": "appDistroRegistry",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/og/appdistro/**",
+        "function": {
+          "functionId": "renderAppDistroOg",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/d/**",
+        "function": {
+          "functionId": "renderAppDistroReceipt",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/appdistro",
+        "destination": "/appdistro.html"
+      },
+      {
         "source": "/api/og/pin/**",
         "function": {
           "functionId": "renderPinOgImage",

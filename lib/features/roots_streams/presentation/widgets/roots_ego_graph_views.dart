@@ -639,6 +639,9 @@ class CenterArtistHubCard extends ConsumerWidget {
               ArtistPortraitAvatar(
                 name: artist.name,
                 imageUrl: artist.imageUrl,
+                fallbackImageUrl: ArtistPortraitAvatar.firstArtworkUrl(
+                  <Iterable<PreviewTrack>>[previews, artist.topTracks],
+                ),
                 radius: 36,
                 borderColor: artist.isHipHopLegend
                     ? AppTheme.accentCyan
@@ -668,15 +671,13 @@ class CenterArtistHubCard extends ConsumerWidget {
                           key: const ValueKey<String>(
                             'roots-save-to-wristband-icon',
                           ),
-                          tooltip: isSaved
-                              ? 'Saved to Wristband'
-                              : 'Save to Wristband',
+                          tooltip: isSaved ? 'Bookmarked' : 'Bookmark',
                           onPressed: () =>
                               unawaited(controller.toggleArtistBookmark(artist)),
                           icon: Icon(
                             isSaved
-                                ? Icons.bookmark_rounded
-                                : Icons.bookmark_border_rounded,
+                                ? Icons.bookmark
+                                : Icons.bookmark_border,
                             color: isSaved
                                 ? AppTheme.accentAmber
                                 : AppTheme.accentCyan,
@@ -684,12 +685,69 @@ class CenterArtistHubCard extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    if ((artist.neighborhood ?? '').trim().isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 2),
+                      Text(
+                        '${artist.originDisplay} • ${artist.neighborhood!.trim()}',
+                        key: ValueKey<String>(
+                          'roots-artist-neighborhood-${artist.mbid}',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
+                        if (artist.cityRank != null)
+                          Container(
+                            key: ValueKey<String>(
+                              'roots-city-rank-badge-${artist.mbid}',
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: <Color>[
+                                  Color(0xFFF59E0B),
+                                  Color(0xFFFBBF24),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: const Color(0xFFFDE68A),
+                                width: 0.9,
+                              ),
+                              boxShadow: <BoxShadow>[
+                                BoxShadow(
+                                  color: AppTheme.accentAmber.withValues(
+                                    alpha: 0.28,
+                                  ),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              '#${artist.cityRank} in ${artist.originCity}',
+                              style: const TextStyle(
+                                color: Color(0xFF0A0F1A),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.25,
+                              ),
+                            ),
+                          ),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -825,10 +883,10 @@ class CenterArtistHubCard extends ConsumerWidget {
                 onPressed: () =>
                     unawaited(controller.toggleArtistBookmark(artist)),
                 icon: Icon(
-                  isSaved ? Icons.check_rounded : Icons.local_activity_rounded,
+                  isSaved ? Icons.bookmark : Icons.bookmark_border,
                   size: 16,
                 ),
-                label: Text(isSaved ? 'Saved to Wristband' : 'Save to Wristband'),
+                label: Text(isSaved ? 'Bookmarked' : 'Bookmark'),
               ),
             ],
           ),
@@ -1100,13 +1158,11 @@ class _ArtistPreviewRow extends StatelessWidget {
           ),
           IconButton(
             key: ValueKey<String>('preview-bookmark-${track.id}'),
-            tooltip: isBookmarked ? 'Remove from Wristband' : 'Save track',
+            tooltip: isBookmarked ? 'Remove Bookmark' : 'Bookmark track',
             visualDensity: VisualDensity.compact,
             onPressed: onToggleBookmark,
             icon: Icon(
-              isBookmarked
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
+              isBookmarked ? Icons.bookmark : Icons.bookmark_border,
               size: 19,
               color: isBookmarked
                   ? RootsEdgeVisual.roseAccent

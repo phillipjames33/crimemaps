@@ -22,6 +22,8 @@ import '../../../monetization/presentation/paywall_screen.dart';
 import '../../../monetization/presentation/rewarded_3d_choice_sheet.dart';
 import '../../../roots_streams/data/curated_roots_catalog.dart';
 import '../../../roots_streams/domain/roots_models.dart';
+import '../../../roots_streams/presentation/widgets/roots_theme_tokens.dart';
+import '../../data/curated_memorial_repository.dart';
 import '../../domain/memorial_model.dart';
 
 /// Dark modal bottom sheet displayed when tapping a Hip-Hop Memorial portrait
@@ -229,9 +231,139 @@ class MemorialDetailSheet extends ConsumerWidget {
     _openPaywall(context);
   }
 
-  void _showArtistPhotoDialog(BuildContext context) {
-    final asset = memorial.artistPhotoAsset;
-    if (asset == null || asset.trim().isEmpty) return;
+  /// Resolves a bundled local portrait asset path for [memorial], preferring
+  /// an explicit [HipHopMemorial.artistPhotoAsset] and falling back to
+  /// `memorial.portraitUrl` when it points to a bundled `assets/` file.
+  static String? resolvePortraitAssetPath(HipHopMemorial memorial) {
+    final explicit = (memorial.artistPhotoAsset ?? '').trim();
+    if (explicit.isNotEmpty) return explicit;
+    final rawPortrait = memorial.portraitUrl.trim();
+    if (rawPortrait.startsWith('assets/')) return rawPortrait;
+    return null;
+  }
+
+  /// Resolves a crisp network portrait for this memorial's linked HipHop
+  /// Family Tree artist (Wikimedia portrait first, then Apple iTunes artwork),
+  /// routed through the CORS-safe mugshot proxy on Web when allowlisted.
+  static String? resolvePortraitNetworkUrl(RootsArtist? artist) {
+    if (artist == null) return null;
+    return ArtistPortraitAvatar.resolveDisplayUrl(artist.imageUrl) ??
+        ArtistPortraitAvatar.resolveDisplayUrl(
+          ArtistPortraitAvatar.firstArtworkUrl(
+            <Iterable<PreviewTrack>>[artist.topTracks],
+          ),
+        );
+  }
+
+  /// Resolves ordered, deduplicated free network portrait URLs for [memorial]:
+  /// 1. `memorial.portraitUrl` (when `http`/`https` and not a paid Street View URL),
+  /// 2. linked `rootsArtist?.imageUrl`,
+  /// 3. `ArtistPortraitAvatar.firstArtworkUrl` from the linked artist's tracks.
+  ///
+  /// Every URL is normalized via [ArtistPortraitAvatar.resolveDisplayUrl].
+  static List<String> resolvePortraitNetworkUrls(
+    HipHopMemorial memorial,
+    RootsArtist? artist,
+  ) {
+    final candidates = <String>[];
+
+    void addCandidate(String? raw) {
+      final trimmed = (raw ?? '').trim();
+      if (trimmed.isEmpty) return;
+      if (FreeStreetViewLocationCard.isPaidStreetViewUrl(trimmed)) return;
+      final resolved = ArtistPortraitAvatar.resolveDisplayUrl(trimmed);
+      if (resolved != null && !candidates.contains(resolved)) {
+        candidates.add(resolved);
+      }
+    }
+
+    final rawPortrait = memorial.portraitUrl.trim();
+    if (rawPortrait.startsWith('http://') ||
+        rawPortrait.startsWith('https://')) {
+      addCandidate(rawPortrait);
+    }
+
+    if (artist != null) {
+      addCandidate(artist.imageUrl);
+      addCandidate(
+        ArtistPortraitAvatar.firstArtworkUrl(
+          <Iterable<PreviewTrack>>[artist.topTracks],
+        ),
+      );
+    }
+
+    return candidates;
+  }
+
+  /// Portrait image: bundled licensed asset first, then curated
+  /// `memorial.portraitUrl` and linked artist network portraits, then a clean
+  /// memorial icon fallback.
+  Widget _portraitImage({
+    required String? asset,
+    required List<String> networkUrls,
+    required double iconSize,
+    int? memCacheWidth,
+  }) {
+    Widget iconFallback() => Container(
+          color: AppTheme.surfaceElevated,
+          child: Center(
+            child: Icon(
+              Icons.person_rounded,
+              size: iconSize,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+        );
+
+    Widget buildNetworkChain(List<String> urls, {required bool isPrimary}) {
+      if (urls.isEmpty) return iconFallback();
+      final url = urls.first;
+      final rest = urls.sublist(1);
+      return Image.network(
+        url,
+        key: isPrimary
+            ? Key('memorial_portrait_network_${memorial.id}')
+            : ValueKey<String>('memorial_portrait_fallback_${memorial.id}_$url'),
+        fit: BoxFit.cover,
+        cacheWidth: memCacheWidth,
+        filterQuality: FilterQuality.medium,
+        loadingBuilder: (
+          BuildContext context,
+          Widget child,
+          ImageChunkEvent? loadingProgress,
+        ) =>
+            loadingProgress == null ? child : iconFallback(),
+        errorBuilder: (
+          BuildContext context,
+          Object error,
+          StackTrace? stackTrace,
+        ) =>
+            buildNetworkChain(rest, isPrimary: false),
+      );
+    }
+
+    if (asset == null || asset.trim().isEmpty) {
+      return buildNetworkChain(networkUrls, isPrimary: true);
+    }
+    return Image.asset(
+      asset,
+      fit: BoxFit.cover,
+      errorBuilder: (
+        BuildContext context,
+        Object error,
+        StackTrace? stackTrace,
+      ) =>
+          buildNetworkChain(networkUrls, isPrimary: true),
+    );
+  }
+
+  void _showArtistPhotoDialog(
+    BuildContext context, {
+    required String? assetPath,
+    required List<String> networkUrls,
+  }) {
+    final hasAsset = assetPath != null && assetPath.trim().isNotEmpty;
+    if (!hasAsset && networkUrls.isEmpty) return;
 
     unawaited(
       showDialog<void>(
@@ -252,24 +384,10 @@ class MemorialDetailSheet extends ConsumerWidget {
                 children: <Widget>[
                   SizedBox(
                     height: 280,
-                    child: Image.asset(
-                      asset,
-                      fit: BoxFit.cover,
-                      errorBuilder: (
-                        BuildContext context,
-                        Object error,
-                        StackTrace? stackTrace,
-                      ) =>
-                          Container(
-                        color: AppTheme.surfaceElevated,
-                        child: const Center(
-                          child: Icon(
-                            Icons.person_rounded,
-                            size: 56,
-                            color: AppTheme.textSecondary,
-                          ),
-                        ),
-                      ),
+                    child: _portraitImage(
+                      asset: assetPath,
+                      networkUrls: networkUrls,
+                      iconSize: 56,
                     ),
                   ),
                   Padding(
@@ -375,6 +493,13 @@ class MemorialDetailSheet extends ConsumerWidget {
     final regionColor = _regionColor(memorial.region);
     final regionLabel = _regionLabel(memorial.region);
     final rootsArtist = resolveRootsArtist(memorial);
+    final portraitAssetPath = resolvePortraitAssetPath(memorial);
+    final portraitNetworkUrls = resolvePortraitNetworkUrls(
+      memorial,
+      rootsArtist,
+    );
+    final hasPortrait =
+        portraitAssetPath != null || portraitNetworkUrls.isNotEmpty;
     final isPro = ref.watch(
       monetizationControllerProvider.select(
         (asyncState) => asyncState.valueOrNull?.isPro ?? false,
@@ -526,10 +651,14 @@ class MemorialDetailSheet extends ConsumerWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: <Widget>[
-                          if (memorial.artistPhotoAsset != null) ...<Widget>[
+                          if (hasPortrait) ...<Widget>[
                             GestureDetector(
                               key: Key('memorial_sheet_portrait_${memorial.id}'),
-                              onTap: () => _showArtistPhotoDialog(context),
+                              onTap: () => _showArtistPhotoDialog(
+                                context,
+                                assetPath: portraitAssetPath,
+                                networkUrls: portraitNetworkUrls,
+                              ),
                               child: Stack(
                                 children: <Widget>[
                                   Container(
@@ -554,22 +683,11 @@ class MemorialDetailSheet extends ConsumerWidget {
                                       ],
                                     ),
                                     clipBehavior: Clip.antiAlias,
-                                    child: Image.asset(
-                                      memorial.artistPhotoAsset!,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (
-                                        BuildContext context,
-                                        Object error,
-                                        StackTrace? stackTrace,
-                                      ) =>
-                                          Container(
-                                        color: AppTheme.surfaceElevated,
-                                        child: const Icon(
-                                          Icons.person_rounded,
-                                          color: AppTheme.textSecondary,
-                                          size: 34,
-                                        ),
-                                      ),
+                                    child: _portraitImage(
+                                      asset: portraitAssetPath,
+                                      networkUrls: portraitNetworkUrls,
+                                      iconSize: 34,
+                                      memCacheWidth: 252,
                                     ),
                                   ),
                                   Positioned(
@@ -781,7 +899,7 @@ class MemorialDetailSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
 
-            // Dignified, 100% ad-free Roots & Streams family tree bridge.
+            // Dignified, 100% ad-free HipHop Family Tree bridge.
             if (rootsArtist != null) ...<Widget>[
               Container(
                 key: Key('memorial_roots_bridge_card_${memorial.id}'),
@@ -869,7 +987,7 @@ class MemorialDetailSheet extends ConsumerWidget {
                         ),
                         icon: const Icon(Icons.account_tree_rounded, size: 17),
                         label: const Text(
-                          'Explore Musical Family Tree (Roots & Streams) →',
+                          'Explore HipHop Family Tree →',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

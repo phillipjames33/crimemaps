@@ -1,25 +1,34 @@
-# Messenger-Native App Distribution: Master Blueprint
+# AppDistro — Messenger-Native App Distribution: Master Blueprint
 
-**Crime Maps as App #1, then a neutral platform for millions of chat-native apps**
+**Official Platform Name: `AppDistro` | Live Flagship App #1: `HipHop Maps` (`hiphop-maps`), then a neutral platform for millions of chat-native apps**
 
 | | |
 |---|---|
-| **Author** | `master-synthesizer` (Chief Architect / Devil's Advocate), synthesizing swarm reports #176 (`viral-monetization`), #177 (`platform-architect`), #178 (`apple-google-proto`), #179 (`wildcard-moonshot`), #180 (`whatsapp-tg-proto`) |
-| **Date** | 2026-12-14 |
-| **Scope** | Strategy + architecture + compliance + 4-week execution. **No code was changed to produce this doc.** |
-| **Live assets referenced** | `crimemaps-515702.web.app`, [pin.html](file:///c:/Users/phill/Downloads/crimemaps/hosting/pin.html), [firebase.json](file:///c:/Users/phill/Downloads/crimemaps/firebase.json), [functions/src/index.ts](file:///c:/Users/phill/Downloads/crimemaps/functions/src/index.ts), [firestore.rules](file:///c:/Users/phill/Downloads/crimemaps/firestore.rules) |
+| **Platform** | **`AppDistro`** (`https://crimemaps-515702.web.app/appdistro`, `/.well-known/chatapp.json`) |
+| **Core Architecture** | **1 Core Service Layer** (Identity, Permissions, State, Payments, Agent-Callable Actions, **Receipts**) rendered into **3 Surfaces** (**Preview**, **WebView**, **OS Layer**) |
+| **Author** | `master-synthesizer` (Chief Architect / Devil's Advocate), synthesizing swarm reports #176 (`viral-monetization`), #177 (`platform-architect`), #178 (`apple-google-proto`), #179 (`wildcard-moonshot`), #180 (`whatsapp-tg-proto`), aligned with Wave 1 `AppDistro` launch |
+| **Date** | 2026-12-22 |
+| **Scope** | Strategy + architecture + compliance + live Firebase AppDistro Core Service Layer (`functions/src/appdistro/`). |
+| **Live assets referenced** | `crimemaps-515702.web.app`, [appdistro.html](file:///c:/Users/phill/Downloads/crimemaps/hosting/appdistro.html), [chatapp.json](file:///c:/Users/phill/Downloads/crimemaps/hosting/.well-known/chatapp.json), [pin.html](file:///c:/Users/phill/Downloads/crimemaps/hosting/pin.html), [firebase.json](file:///c:/Users/phill/Downloads/crimemaps/firebase.json), [functions/src/index.ts](file:///c:/Users/phill/Downloads/crimemaps/functions/src/index.ts), [firestore.rules](file:///c:/Users/phill/Downloads/crimemaps/firestore.rules) |
 
 > [!IMPORTANT]
-> **The one-sentence answer to the "impossible" challenge:** You can't put an app store inside six messengers, and you don't need to. Every messenger is forced to render three things: a **URL preview**, an **in-app webview**, and the **OS layer around it** (Wallet, keyboard, share sheet, text selection). Own what happens at those three surfaces and add one native adapter per messenger where its API allows it. Then Crime Maps, and later any web app, is "installed" in every chat **without anyone being asked to visit an app store**.
+> **The one-sentence answer to the "impossible" challenge:** You can't put an app store inside six messengers, and you don't need to. **AppDistro** puts **1 Core Service Layer** (**Identity, Permissions, State, Payments, Agent-Callable Actions, Receipts**) behind the **3 Surfaces** every messenger is forced to render: a **Preview** (`1200x630` Living Receipt OG PNG), an **in-app WebView** (`< 50 KB` Micro-Shell), and the **OS Layer** around it (Universal/App Links, `chatapp.json`, Wallet, keyboard, share sheet). Add one native adapter per messenger where its API allows it, and **HipHop Maps (App #1)** — and later any web app — is "installed" in every chat **without anyone being asked to visit an app store**.
 
 ---
 
 ## 0. Executive Summary
 
-**The unified solution: CAP (Chat-App Protocol), a three-layer neutral distribution stack**
+**The unified solution: `AppDistro` (powered by CAP — Chat-App Protocol), 1 Core Service Layer rendered into 3 Surfaces + Receipts**
 
-1. **Universal layer (works in 100% of threads on day 7).** A living OG card is rendered at the edge for every shared object, and tapping it opens a **Tier-A Micro-Shell of 50 KB or less**: instant, no login, interactive. This is the only rich primitive that works in a **mixed iPhone + Android + SMS/RCS group chat**. Everything else is an upgrade on top of it.
-2. **Native adapters (one per messenger, built only where official APIs allow).** Telegram is the richest surface (inline guest mode, full-screen Mini App, Stars). The others:
+0. **AppDistro Core Service Layer (`functions/src/appdistro/appDistroService.ts`):**
+   - **Registry (`appdistro_apps/{appId}`):** Built-in flagship App #1 **`hiphop-maps`** (**HipHop Maps** — Top 20 Rappers, **HipHop Family Tree**, Culture Spots & Civic Safety across the Top 10 U.S. Hip-Hop Cities) merged with dynamically onboarded 3rd-party apps via `/api/appdistro/apps`.
+   - **Identity (`resolveAppDistroIdentity`):** Progressive `cap_uid` (`t0_guest` signed opaque ID → `t1_messenger` verified hash → `t2_passkey` linked UID).
+   - **Permissions (`evaluateAppDistroPermission`):** Action-level auth tier scope, per-`capUid` rate limiting, PII scrubbing, and content-policy enforcement.
+   - **Payments (`resolveAppDistroBillingRail`):** Channel-aware billing router (`Telegram` → Telegram Stars, `iMessage` / iOS host → Apple IAP, `Discord` → Discord SKU, `WhatsApp`/`RCS`/`SMS`/`Web` → Stripe Payment Element).
+   - **Agent-Callable Actions (`POST /api/appdistro/execute`):** Structured actions (`city_top20`, `family_tree`, `culture_spots`, `sonic_dna`, `live_pin_share`) that execute deterministically and emit persistent, versioned **Receipts** (`appdistro_receipts/{receiptId}`) with shareable `/d/<appId>/<receiptId>` and `/api/og/appdistro/<appId>/<receiptId>.png` links.
+
+1. **Surface 1 & 2 — Universal Layer (Preview + WebView, works in 100% of threads):** A living `1200x630` Receipt OG card is rendered at the edge (`/api/og/appdistro/<appId>/<receiptId>.png`), and tapping it opens a **Tier-A Receipt Micro-Shell of 50 KB or less** (`/d/<appId>/<receiptId>`): instant, no login, interactive, with 1-tap share-back. This is the only rich primitive that works in a **mixed iPhone + Android + SMS/RCS group chat**. Everything else is an upgrade on top of it.
+2. **Native adapters (one per messenger, built only where official APIs allow):** Telegram is the richest surface (inline guest mode, full-screen Mini App, Stars). The others:
    - **Apple:** iMessage live layout, App Clip, and Guideline 4.7 mini apps.
    - **Google:** RBM Discover agent with TALL webviews.
    - **WhatsApp:** Flows plus a CTA URL.
@@ -27,9 +36,9 @@
    - **Messenger/IG:** generic templates.
 
    Every 1:1-only adapter ends with a **share-back into the group**, so their 1:1 limits feed the universal layer instead of capping it.
-3. **OS overlay layer (retention + moat).** Wallet passes give lock-screen push with no app install. A **declarative-JSON keyboard dock**, Android `ACTION_PROCESS_TEXT`, a share extension, OCR-able image capsules, and a `.vcf` intent router follow the user into *every* messenger at once.
+3. **Surface 3 — OS overlay layer (retention + moat):** Verified discovery manifests (`/.well-known/chatapp.json`, `/.well-known/assetlinks.json`), Wallet passes for lock-screen push with no app install, a **declarative-JSON keyboard dock**, Android `ACTION_PROCESS_TEXT`, a share extension, OCR-able image capsules, and a `.vcf` intent router follow the user into *every* messenger at once.
 
-All three layers share one **Session Bus** (Live Pins, generalized), one **progressive identity** (`cap_uid`), one **attribution graph** (`?r=&h=&ch=`), and one **channel-aware billing router** (IAP / Stars / Stripe). That router turns each platform's payment rules from a risk into a lookup table.
+All three surfaces share one **Core Service Layer** (**Receipts & Session Bus**), one **progressive identity** (`cap_uid`), one **attribution graph** (`?r=&h=&ch=`), and one **channel-aware billing router** (IAP / Stars / Discord SKU / Stripe). That router turns each platform's payment rules from a risk into a lookup table.
 
 ### Top 5 Breakthroughs (ranked by ROI × legality × speed)
 
@@ -397,32 +406,36 @@ sequenceDiagram
 
 ---
 
-## Appendix A: `chatapp.json` v1 (Crime Maps)
+## Appendix A: `chatapp.json` v1 (`AppDistro` × `HipHop Maps`)
 
 ```json
 {
-  "protocol": "cap/1.0",
-  "appId": "crimemaps",
-  "name": "Crime Maps",
+  "platform": "AppDistro",
+  "protocol": "appdistro/cap/1.0",
+  "appId": "hiphop-maps",
+  "rank": 1,
+  "name": "HipHop Maps",
   "entryUrl": "https://crimemaps-515702.web.app/app/",
-  "microShellUrl": "https://crimemaps-515702.web.app/m/crimemaps/",
+  "microShellUrl": "https://crimemaps-515702.web.app/d/hiphop-maps/",
   "allowedOrigins": ["https://crimemaps-515702.web.app"],
   "endpoints": {
-    "card": "/api/cap/card/{sessionId}",
-    "inlineSearch": "/api/cap/search",
-    "action": "/api/cap/action",
-    "flow": "/api/cap/flow/{flowId}"
+    "registry": "/api/appdistro/apps",
+    "execute": "/api/appdistro/execute",
+    "receipt": "/d/{appId}/{receiptId}",
+    "ogImage": "/api/og/appdistro/{appId}/{receiptId}.png"
   },
-  "capabilities": ["state_sync", "votes", "comments", "payments", "location", "inline_search", "wallet_pass"],
+  "capabilities": ["state_sync", "receipts", "agent_actions", "votes", "comments", "payments", "location", "inline_search", "audio_previews"],
   "actions": [
-    { "id": "vote_up", "label": "▲ Upvote", "authTier": 0, "inlineCapable": true },
-    { "id": "reply", "label": "💬 Reply", "authTier": 0, "opens": "microShell" },
-    { "id": "share_group", "label": "📤 Drop in group", "authTier": 0 },
-    { "id": "open_map", "label": "🗺 Full Map", "opens": "entryUrl" }
+    { "id": "city_top20", "label": "Top 20 City Rappers", "authTier": 0 },
+    { "id": "family_tree", "label": "HipHop Family Tree", "authTier": 0 },
+    { "id": "culture_spots", "label": "Culture Spots Guide", "authTier": 0 },
+    { "id": "sonic_dna", "label": "Sonic DNA Passport", "authTier": 0 },
+    { "id": "live_pin_share", "label": "Share Live Pin", "authTier": 0 }
   ],
   "skus": [
     { "id": "boost_24h_zip", "type": "digital" },
     { "id": "boost_7d_city", "type": "digital" },
+    { "id": "boost_30d_metro", "type": "digital" },
     { "id": "pro_monthly", "type": "subscription" }
   ],
   "safety": { "previewFaces": false, "presumedInnocent": true, "removalUrl": "/removal.html", "removalFee": 0 }

@@ -16,7 +16,7 @@ import '../geo_radio_controller.dart';
 /// Persistent mini-player docked at the bottom of the shell / Roots screen.
 ///
 /// Cleanly switches between full-length Indie Radio / Podcast streams and
-/// Roots & Streams 30-second CDN previews without letting previews hijack the
+/// HipHop Family Tree 30-second CDN previews without letting previews hijack the
 /// Indie Radio queue.
 class PersistentMiniPlayer extends ConsumerWidget {
   const PersistentMiniPlayer({
@@ -319,7 +319,7 @@ class _PreviewMiniPlayerBody extends ConsumerWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${track.artistName} · Roots & Streams',
+                          '${track.artistName} · HipHop Family Tree',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

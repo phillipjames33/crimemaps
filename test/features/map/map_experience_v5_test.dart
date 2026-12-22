@@ -276,21 +276,25 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(container.read(mapControllerProvider).introRevealActive, isFalse);
 
-      // Open Filter Control Panel and toggle Cameras: Always On & Memorials: Always On.
+      // Open Filter Control Panel on HipHop tab -> toggle Memorials: Always On.
       await tester.tap(find.byKey(const Key('map_filter_toggle_button')));
       await tester.pumpAndSettle();
 
-      final camerasSwitch = find.byKey(const Key('switch_cameras_always_on'));
       final memorialsSwitch = find.byKey(const Key('switch_memorials_always_on'));
-      await tester.ensureVisible(camerasSwitch);
-      await tester.tap(camerasSwitch);
-      await tester.pumpAndSettle();
-      expect(container.read(mapControllerProvider).camerasAlwaysOn, isTrue);
-
       await tester.ensureVisible(memorialsSwitch);
       await tester.tap(memorialsSwitch);
       await tester.pumpAndSettle();
       expect(container.read(mapControllerProvider).memorialsAlwaysOn, isTrue);
+
+      // Switch to Crime tab -> toggle Cameras: Always On.
+      await tester.tap(find.byKey(const Key('map_tab_crime')));
+      await tester.pumpAndSettle();
+
+      final camerasSwitch = find.byKey(const Key('switch_cameras_always_on'));
+      await tester.ensureVisible(camerasSwitch);
+      await tester.tap(camerasSwitch);
+      await tester.pumpAndSettle();
+      expect(container.read(mapControllerProvider).camerasAlwaysOn, isTrue);
     });
   });
 
@@ -339,7 +343,7 @@ void main() {
       final viewport = container.read(mapControllerProvider);
       expect(viewport.centerLat, closeTo(35.4676, 0.001));
       expect(viewport.centerLng, closeTo(-97.5164, 0.001));
-      expect(viewport.activeCitySlug, equals('oklahoma_city'));
+      expect(viewport.activeCitySlug, equals('dallas'));
     });
 
     testWidgets('shows clean snackbar when location permission is denied (simulated fallback)',
@@ -388,17 +392,17 @@ void main() {
         citySlug: 'atlanta',
         cityName: 'Atlanta',
       );
-      final okcTrack = _buildTrack(
-        id: 'track-okc-001',
-        citySlug: 'oklahoma_city',
-        cityName: 'Oklahoma City',
-        zipCode: '73102',
+      final chiTrack = _buildTrack(
+        id: 'track-chi-001',
+        citySlug: 'chicago',
+        cityName: 'Chicago',
+        zipCode: '60601',
       );
 
       final loc1a = CreatorPinPlacement.placeTrack(atlTrack1);
       final loc1b = CreatorPinPlacement.placeTrack(atlTrack1);
       final loc2 = CreatorPinPlacement.placeTrack(atlTrack2);
-      final locOkc = CreatorPinPlacement.placeTrack(okcTrack);
+      final locChi = CreatorPinPlacement.placeTrack(chiTrack);
 
       // Deterministic across repeated invocations.
       expect(loc1a.latitude, equals(loc1b.latitude));
@@ -412,10 +416,10 @@ void main() {
         isTrue,
       );
 
-      // Oklahoma City track resolves near OKC.
-      expect(locOkc.latitude, closeTo(35.4676, 0.02));
-      expect(locOkc.longitude, closeTo(-97.5164, 0.02));
-      expect(locOkc.cityLabel, equals('Oklahoma City, OK'));
+      // Chicago track resolves near Chicago downtown.
+      expect(locChi.latitude, closeTo(41.8858, 0.02));
+      expect(locChi.longitude, closeTo(-87.6279, 0.02));
+      expect(locChi.cityLabel, equals('Chicago, IL'));
 
       // Sinusoidal bounce stays smoothly within [0.92, 1.08] and varies across ticks.
       final bounceValues = <double>[

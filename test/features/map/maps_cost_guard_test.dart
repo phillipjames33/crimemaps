@@ -538,7 +538,7 @@ void main() {
       // Enter a city preset and tap Navigate in the search bar
       await tester.enterText(
         find.byKey(const Key('map_search_field')),
-        'Oklahoma City',
+        'Chicago',
       );
       await tester.pumpAndSettle();
 
@@ -607,7 +607,7 @@ void main() {
 
       await tester.enterText(
         find.byKey(const Key('map_search_field')),
-        'Oklahoma City',
+        'Chicago',
       );
       await tester.pumpAndSettle();
 

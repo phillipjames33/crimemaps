@@ -1,10 +1,12 @@
 /**
- * Secure, allowlisted HTTPS Mugshot Photo Proxy (`mugshotPhotoProxy`).
+ * Secure, allowlisted HTTPS Media & Mugshot Photo Proxy (`mugshotPhotoProxy`).
  *
  * Supports three SSRF-safe modes:
  *  1. `?url=<https://...>` — proxies allowlisted official `.gov`, INTERPOL,
- *     county sheriff, and JailBase image URLs with browser-compatible headers,
- *     Content-Type normalization, FBI scale fallback, CORS, and 24h caching.
+ *     county sheriff, JailBase, Wikimedia Commons (`upload.wikimedia.org`,
+ *     `commons.wikimedia.org`), and Apple Music/iTunes (`*.mzstatic.com`)
+ *     image URLs with browser-compatible headers, Content-Type normalization,
+ *     FBI scale fallback, CORS, and 24h caching.
  *  2. `?leeBookingId=<digits>` — fetches a single Lee County Sheriff's Office (FL)
  *     booking JSON record from `sheriffleefl.org/public-api/bookings/<id>` and
  *     streams its official base64 JPEG mugshot as binary `image/jpeg`.
@@ -63,11 +65,19 @@ export const EXACT_ALLOWED_MUGSHOT_HOSTS: ReadonlySet<string> = new Set([
   'sheriffleefl.org',
   'www.ccsheriff.net',
   'ccsheriff.net',
+  'upload.wikimedia.org',
+  'commons.wikimedia.org',
+  'is1-ssl.mzstatic.com',
+  'is2-ssl.mzstatic.com',
+  'is3-ssl.mzstatic.com',
+  'is4-ssl.mzstatic.com',
+  'is5-ssl.mzstatic.com',
 ]);
 
 /**
  * Validates that [rawUrl] is an HTTPS URL pointing strictly to an allowlisted
- * official government, sheriff, INTERPOL, or JailBase image host (SSRF-safe).
+ * official government, sheriff, INTERPOL, JailBase, Wikimedia Commons, or
+ * Apple Music/iTunes (`*.mzstatic.com`) image host (SSRF-safe).
  */
 export function isAllowedMugshotImageUrl(rawUrl: string): boolean {
   let parsed: URL;
@@ -93,6 +103,7 @@ export function isAllowedMugshotImageUrl(rawUrl: string): boolean {
   if (EXACT_ALLOWED_MUGSHOT_HOSTS.has(host)) return true;
   if (host.endsWith('.gov')) return true;
   if (host.endsWith('.jailbase.com')) return true;
+  if (host.endsWith('.mzstatic.com') && host.length > '.mzstatic.com'.length) return true;
   if (host.startsWith('jailbase') && host.endsWith('.s3.amazonaws.com')) return true;
   return false;
 }
@@ -127,6 +138,10 @@ function normalizeImageContentType(rawHeader: string | null, buf: Buffer): strin
   const raw = (rawHeader ?? '').split(';')[0].trim().toLowerCase();
 
   if (raw === 'image/jpg') return 'image/jpeg';
+  if (raw === 'image/svg+xml') {
+    // Reject active XML/SVG payloads unless binary magic bytes prove a raster image.
+    return sniffed;
+  }
   if (raw.startsWith('image/')) {
     // Trust magic bytes if header claims SVG/HTML/etc. isn't binary, or keep valid raster MIME.
     return sniffed ?? raw;

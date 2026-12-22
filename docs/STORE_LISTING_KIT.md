@@ -10,7 +10,7 @@ Use this copy-paste kit together with [APP_STORE_COMPLIANCE.md](./APP_STORE_COMP
 | :--- | :--- | :--- | :--- |
 | **App Name** | 30 chars | 30 chars | `HipHop Maps` |
 | **Subtitle (iOS)** | — | 30 chars | `Music Roots, Streams & Safety` |
-| **Short Description (Android)** | 80 chars | — | `Hip-Hop Legends Family Tree, 69 Memorials, Indie Stream & Civic Safety Map.` |
+| **Short Description (Android)** | 80 chars | — | `Top 10 Hip-Hop Cities, 200 Rappers, 164 Culture Spots, 129 Memorials & Safety.` |
 | **Primary Category** | Music & Audio / Navigation | Music | Music (Secondary: Navigation / Reference) |
 | **Support URL** | Required | Required | `https://crimemaps-515702.web.app/` |
 | **Privacy Policy URL** | Required | Required | `https://crimemaps-515702.web.app/privacy.html` |
@@ -28,25 +28,21 @@ hiphop,music roots,hip hop memorials,indie music,podcasts,civic safety,crime map
 ```text
 DISCLAIMER: HipHop Maps is an independent private application and is NOT affiliated with, endorsed by, or representing any government entity, police department, sheriff's office, or law enforcement agency.
 
-Explore the Hip-Hop Legends Family Tree (Roots & Streams), 69 Hip-Hop Memorials, 100% indie local music & podcasts, and street-smart civic safety & navigation on one dark car-nav map across 35 U.S. cities.
+Explore the Top 10 Hip-Hop Cities on one dark car-nav map — 200 Top 20 Rappers, 164 Culture Spots, 129 Memorials, HipHop Family Tree, 100% indie local streams, AppDistro messenger sharing & a dedicated Crime tab.
 
-HIP-HOP LEGENDS FAMILY TREE (ROOTS & STREAMS)
-• Trace cited mentorship & sampling roots from 1920s Blues, Gospel & Soul pioneers (Ma Rainey, James Brown, Isaac Hayes, George Clinton) to Hip-Hop Legends across 35 metros.
-• Audition 30s previews, explore Museum Trails & Sonic DNA, and jump in 1 tap to any artist's hometown map or memorial.
+TWO-TAB MAP (HIPHOP | CRIME)
+• HipHop Tab: Top 20 Rappers photo pins (#1–#20/city), 164 Culture Spots (Studios, Venues, Record Shops, Street Art, Landmarks), 129 Memorials (110 in Top 10), Indie Streams & Hip-Hop Live Pins — zero crime bleed.
+• Crime Tab: 1-tap switch to live civic safety, incidents, mugshots, civic cameras & historical zones — zero hip-hop bleed.
 
-COAST-TO-COAST HIP-HOP MEMORIALS
-• Explore 69 cultural history sites across 30 U.S. cities with verified addresses, Street View, open-licensed portraits, 1-tap Roots links & navigation.
+TOP 10 CITIES, 200 RAPPERS & HIPHOP FAMILY TREE
+• Covers Atlanta, New York, Chicago, Los Angeles, Detroit, Memphis, Houston, Dallas, Miami & Philadelphia with ranked Top 20 Rappers pinned to real neighborhoods, 30s Apple Music previews & cited roots back to 1920s Blues, Gospel, Jazz, Funk & Soul.
+• Save artists & Museum Trails to Bookmarks, build your Sonic DNA Passport & share live AppDistro cards in Apple Messages, Google Messages, WhatsApp & Telegram.
 
 INDIE STREAM/PODCAST & CREATOR PORTAL
-• Stream 100% creator-owned local music & podcasts with Glowing Creator Pins and a background mini-player.
-• Verified creators owning 100% of master & publishing rights upload MP3/WAV/M4A audio + cover art to their city/ZIP, tag up to 3 root influences & get DMCA Safe Harbor protection.
-
-STREET-SMART CIVIC SAFETY MAP & NAVIGATION
-• Opens to your closest major U.S. city across 35 metros incl. OKC, Atlanta, Chicago, Dallas, Houston, Miami, Phoenix, Nashville, Charlotte, Las Vegas, Detroit, Memphis, LA & NYC.
-• Dark car-nav Google routing with maneuver HUD, ETA, 1-tap Google Maps handoff, Street View & Pro 3D Flyovers.
+• Stream 100% creator-owned local music & podcasts with Glowing Creator Pins. Verified creators owning 100% of master & publishing rights upload MP3/WAV/M4A + clean art, tag up to 3 roots & get DMCA Safe Harbor protection.
 
 OFFICIAL PUBLIC DATA SOURCES
-HipHop Maps aggregates public records strictly from official open-data portals:
+Public records aggregated strictly from official open-data portals:
 • Chicago PD: https://data.cityofchicago.org/
 • San Francisco PD: https://data.sfgov.org/
 • Dallas PD: https://www.dallasopendata.com/
@@ -83,14 +79,14 @@ HIPHOP MAPS PRO (OPTIONAL SUBSCRIPTION)
 • Upgrade (Monthly or Annual) for ad-free Indie Stream/Podcast, 3D Flyovers, 365-day heatmaps, unlimited geofence alerts & offline camera sync. Auto-renews unless canceled 24h before renewal.
 ```
 
-### Release Notes (v1.0.0 — verified <= 500 chars)
+### Release Notes (v1.0.0 (12) — verified <= 500 chars)
 ```text
-HipHop Maps launch highlights:
-• Hip-Hop Legends Family Tree (Roots & Streams) with 30s previews, Trails & Sonic DNA across 35 U.S. cities
-• 69 Coast-to-Coast Hip-Hop Memorials with 1-tap Roots lineage links
-• Indie Stream/Podcast, Glowing Creator Pins & Creator Portal uploads
-• Street-smart dark car-nav map across 35 cities with Google turn-by-turn routing, 24 official public feeds & Civic Camera Transparency
-• Presumption of Innocence, 45-day auto-expiry & 100% free record removal
+HipHop Maps v1.0.0 (12) — Top 10 Cities + AppDistro:
+• Two-Tab Map: cleanly switch between HipHop & Crime with zero overlap
+• Top 10 Hip-Hop Cities (ATL, NYC, CHI, LA, DET, MEM, HOU, DAL, MIA, PHL) with 200 ranked Top 20 Rappers & circular Artist Photo Pins
+• NEW 164 Culture Spots (Studios, Venues, Record Shops, Street Art, Landmarks) & 129 verified Memorials
+• Renamed to HipHop Family Tree & Bookmarks + AppDistro messenger sharing
+• Presumed Innocent, 45-day TTL & 100% free removal
 ```
 
 ---
@@ -114,7 +110,7 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 | Data Category | Collected? | Shared with 3rd Parties? | Optional / Guest Supported? | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
 | **Email Address, Phone Number & User ID** | Yes (if signed in; email & phone required to publish) | No (Firebase Auth & private `users/{uid}` only) | Yes — full map & free removal work as guest | Account management, creator/publisher contact verification, Pro sync |
-| **Approximate / Precise Location** | Processed on-device; coarse geohash query sent to Firestore | No | Yes — 35 city presets work without GPS | Closest-city centering, turn-by-turn navigation, nearby public incidents, local Indie Stream/Podcast, on-device civic camera proximity alerts |
+| **Approximate / Precise Location** | Processed on-device; coarse geohash query sent to Firestore | No | Yes — Top 10 Hip-Hop city presets work without GPS | Closest-city centering, turn-by-turn navigation, nearby Culture Spots & Memorials, public incidents, local Indie Stream/Podcast, on-device civic camera proximity alerts |
 | **Purchase History** | Yes (via RevenueCat) | No (Apple/Google/RevenueCat processors) | Optional | Unlock HipHop Maps Pro & Creator Boosts |
 | **User Content (Audio / Submissions)** | Only if uploaded by user | No | Optional | Indie Stream/Podcast audio/podcast streaming & moderated historical notes |
 | **Device / Advertising ID** | Free tier only (AdMob) | Advertising (Free tier only; zero ads for Pro) | Disabled for Pro subscribers | Non-intrusive sponsor support on Free tier |
@@ -134,7 +130,7 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 
 ## 5. App Reviewer Testing Guide (Copy-Paste into Review Notes)
 
-1. **No Account Required & Closest-City Map:** Launch directly onto the full-screen dark car-nav Map (automatically centered on the closest major city, with 35 city presets including Oklahoma City, Atlanta, Chicago, Dallas, and Miami inside the top search pill's filter panel) and tap any Hip-Hop Memorial portrait pin or incident pin.
+1. **No Account Required & Two-Tab Top 10 Hip-Hop Map:** Launch directly onto the full-screen dark car-nav Map (default **HipHop** tab centered on the closest Top 10 Hip-Hop city: Atlanta, New York, Chicago, Los Angeles, Detroit, Memphis, Houston, Dallas, Miami, or Philadelphia), browse Artist Photo Pins, Culture Spot filters, and Memorial photo pins, then tap **Crime** in the top segmented bar to switch cleanly to public safety incidents & civic cameras.
 2. **Test 100% Free Record Removal:** Tap any booking/arrest record pin to verify the visible *"Presumed innocent until proven guilty"* notice and tap **Request Record Removal / Expungement** — confirm it works with zero login and zero fee.
 3. **Test Civic Camera Transparency:** Open the upper-left **`☰`** drawer → **Civic Camera Radar** to inspect publicly mapped civic infrastructure cameras (OpenStreetMap). Private residential camera submissions are rejected across client, Firestore rules, and Cloud Functions.
 4. **Test Indie Stream/Podcast & Creator Portal:** Open **`☰`** → **Indie Stream/Podcast** to filter `All | Music | Podcasts` and inspect one-click **Report Copyright Infringement (DMCA)** on every card; open **Creator Portal** to verify the mandatory 100% ownership warranty checkbox, electronic signature, and signed-in upload flow.

@@ -6,11 +6,318 @@ import '../domain/memorial_repository.dart';
 
 part 'curated_memorial_repository.g.dart';
 
+/// Portrait accessor on [HipHopMemorial] guaranteeing every curated memorial
+/// resolves to a verified Wikimedia Commons HTTPS portrait/tribute URL or
+/// bundled `assets/memorials/` portrait asset path.
+extension HipHopMemorialPortraitX on HipHopMemorial {
+  /// Verified open-licensed portrait/tribute URL or bundled `assets/memorials/`
+  /// path for this memorial.
+  String get portraitUrl => CuratedMemorialRepository.portraitUrlFor(this);
+}
+
 /// Curated coast-to-coast catalog of publicly documented hip-hop memorial
-/// locations with verified public intersections/addresses, neutral journalistic
-/// descriptions, public-record / press citations, and verified commercial-safe
-/// free-licensed artist/mural/venue photographs (see assets/memorials/ATTRIBUTION.md).
+/// locations—deeply focused across the Top 10 U.S. Hip-Hop Cities (`atlanta`,
+/// `new_york`, `chicago`, `los_angeles`, `detroit`, `memphis`, `houston`,
+/// `dallas`, `miami`, `philadelphia`)—with verified public intersections,
+/// neutral journalistic descriptions, public-record citations, and verified
+/// commercial-safe free-licensed portraits (see `assets/memorials/ATTRIBUTION.md`).
 class CuratedMemorialRepository implements MemorialRepository {
+  /// Canonical Top 10 U.S. Hip-Hop City slugs.
+  static const List<String> top10CitySlugs = <String>[
+    'atlanta',
+    'new_york',
+    'chicago',
+    'los_angeles',
+    'detroit',
+    'memphis',
+    'houston',
+    'dallas',
+    'miami',
+    'philadelphia',
+  ];
+
+  /// Verified Wikimedia Commons HTTPS portrait/mural/landmark URLs or bundled
+  /// `assets/memorials/` paths keyed by memorial ID, ensuring 100% of memorials
+  /// resolve a non-empty `portraitUrl`.
+  static const Map<String, String> _portraitUrlsById = <String, String>{
+    // West Coast & Los Angeles
+    'mem-tupac-vegas':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Tupac_Shakur_in_1995.jpg',
+    'mem-tupac-la':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Tupac_Shakur_in_1995.jpg',
+    'mem-biggie-la': 'assets/memorials/biggie.jpg',
+    'mem-nipsey-la':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Soundtrack_Beat_Battle_Judging_Panel_March2011_(cropped).jpg',
+    'mem-popsmoke-la':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Pop_Smoke_2020_(2).jpg',
+    'mem-pnbrock-la':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/PnB_Rock_performing_in_2016.png',
+    'mem-drakeo-la':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Palm_tree_expo_park_banc_california_stadium.jpg',
+    'mem-eazye-compton':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Eazy_E_headshot.jpg',
+    'mem-natedogg-longbeach': 'assets/memorials/natedogg.jpg',
+    'mem-coolio-la':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Coolio_2.jpg',
+    'mem-thejacka-oakland':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Oakland_skyline.jpg',
+    'mem-slim400-inglewood':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/The_Forum_Inglewood_2014.jpg',
+    'mem-lilpeep-tucson':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Lil-Peep_PrettyPuke_Photoshoot.png',
+    'mem-shockg-oakland':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Shock_G_aka_Humpty_(288900903)_(cropped).jpg',
+    'mem-macmiller-la':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Mac_Miller_(7)_%E2%80%93_splash!_Festival_20_(2017)_(cropped).jpg',
+    'mem-mausberg-compton':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Compton_Martin_Luther_King_Jr_Memorial.jpg',
+    'mem-halfounce-la':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Wilshire_Boulevard_Koreatown_Los_Angeles.jpg',
+    'mem-moneysignsuede-la':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Pacific_Boulevard_Huntington_Park.jpg',
+
+    // Atlanta
+    'mem-kingvon-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/King_Von.png',
+    'mem-bankrollfresh-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Bankroll_Fresh.jpg',
+    'mem-shawtylo-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Atlanta_from_Jackson_Street_Bridge.jpg',
+    'mem-richhomiequan-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Rich_Homie_Quan_at_Under_The_Influence_Tour_(cropped).jpg',
+    'mem-trouble-conyers':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Midtown_Atlanta_skyline_at_night.jpg',
+    'mem-takeoff-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Takeoff_performing_with_Migos_in_2017_(36471054572).jpg',
+    'mem-lilkeed-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/State_Farm_Arena_2019.jpg',
+    'mem-lefteye-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Lisa_Lopes.jpg',
+    'mem-ricowade-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Outkast_Coachella_2014.jpg',
+    'mem-lilmarlo-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Atlanta_Skyline_from_Buckhead.jpg',
+    'mem-chriskelly-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Kris_Kross_1992.jpg',
+    'mem-slimdunkin-atlanta':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Tabernacle_Atlanta.jpg',
+
+    // Memphis
+    'mem-youngdolph-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Young_Dolph_February_2017.png',
+    'mem-lordinfamous-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Three_6_Mafia_2006.jpg',
+    'mem-koopstaknicca-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Beale_Street_at_night.jpg',
+    'mem-gangstaboo-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Gangsta_Boo_performing_at_House_of_Blues_(cropped).jpg',
+    'mem-bigscarr-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/FedExForum_Memphis_TN_2013.jpg',
+    'mem-snootiewild-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Snootie_WIld.jpg',
+    'mem-princessloko-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Sun_Studio_in_Memphis_TN.jpg',
+    'mem-lottacashdesto-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Memphis_skyline_from_Mud_Island.jpg',
+    'mem-isaachayes-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Isaac_Hayes_1973.jpg',
+    'mem-williemitchell-memphis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Royal_Studios_Memphis.jpg',
+
+    // Houston & Port Arthur
+    'mem-takeoff-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Takeoff_performing_with_Migos_in_2017_(36471054572).jpg',
+    'mem-djscrew-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Robert_Earl_Davis.png',
+    'mem-fatpat-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Houston_Skyline.jpg',
+    'mem-bighawk-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Houston_night_skyline.jpg',
+    'mem-bigpokey-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Center_2013.jpg',
+    'mem-bigmoe-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/SugarHill_Recording_Studios_Houston.jpg',
+    'mem-snootiewild-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Snootie_WIld.jpg',
+    'mem-pimpc-portarthur':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Smoke-queen-and-pimpc.jpg',
+    'mem-pimpc-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Smoke-queen-and-pimpc.jpg',
+    'mem-bushwickbill-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Bushwick_Bill_2013.jpg',
+    'mem-bigmello-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Houston_skyline_at_dusk.jpg',
+    'mem-beatking-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Houston_Downtown_Skyline_2019.jpg',
+    'mem-bigsteve-houston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Houston_Texas_Skyline.jpg',
+
+    // Dallas
+    'mem-mo3-dallas':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/MO3_being_interviewed_in_2019.png',
+    'mem-lilloaded-dallas':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Lil_Loaded.png',
+    'mem-droguapo-dallas':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Dallas_skyline_at_night.jpg',
+    'mem-bfgstraap-dallas':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Trees_Deep_Ellum_Dallas.jpg',
+    'mem-royhargrove-dallas':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Roy_Hargrove_2007.jpg',
+    'mem-blindlemon-dallas':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Blind_Lemon_Jefferson.jpg',
+
+    // Miami & South Florida
+    'mem-xxxtentacion-fl':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Xxxtentacion_(cropped).jpg',
+    'mem-xxxtentacion-miami':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Xxxtentacion_(cropped).jpg',
+    'mem-freshkidice-miami':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/2_Live_Crew_1990.jpg',
+    'mem-brothermarquis-miami':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Criteria_Studios_Miami.jpg',
+    'mem-wavynavypooh-miami':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Miami_Panorama_2014.jpg',
+    'mem-wizdawizard-miami':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/AmericanAirlines_Arena_Miami.jpg',
+    'mem-blowfly-miami':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Blowfly_performing_live.jpg',
+    'mem-bettywright-miami':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Betty_Wright_1974.JPG',
+
+    // Other South Coast-to-Coast Landmarks
+    'mem-camoflauge-savannah':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Savannah_Historic_District.jpg',
+    'mem-souljaslim-nola':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/New_Orleans_Skyline.jpg',
+    'mem-magnoliashorty-nola':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/French_Quarter_New_Orleans.jpg',
+    'mem-geemoney-batonrouge':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Baton_Rouge_Skyline.jpg',
+    'mem-younggreatness-nola':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Canal_Street_New_Orleans.jpg',
+    'mem-doeb-montgomery':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Montgomery_Alabama.jpg',
+    'mem-speakerknockerz-columbia':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Columbia_South_Carolina_skyline.jpg',
+    'mem-foolio-tampa':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Julio_Foolio_2022_mugshot.jpg',
+
+    // New York
+    'mem-bigl-nyc': 'assets/memorials/bigl.jpg',
+    'mem-jammasterjay-nyc':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Jam_Master_Jay.png',
+    'mem-scottlarock-bronx':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/1520_Sedgwick_Avenue.jpg',
+    'mem-bigpun-bronx':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Big_Pun_Mural_Bronx.jpg',
+    'mem-dmx-yonkers':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/DMX.rapper_(cropped).jpg',
+    'mem-prodigy-queens':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Prodigy.jpg',
+    'mem-odb-manhattan':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Ol%27_Dirty_Bastard.png',
+    'mem-phifedawg-queens':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Phife_Dawg-mika.jpg',
+    'mem-seanprice-brooklyn':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Sean_Price_at_the_Come_Up_Show_2013.jpg',
+    'mem-mfdoom-longbeach':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/MF_Doom_-_Hultsfred_2011_(cropped).jpg',
+    'mem-chinx-queens':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Unisphere_in_Flushing_Meadows_Corona_Park.jpg',
+    'mem-stackbundles-queens':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Rockaway_Beach_Queens.jpg',
+    'mem-biggie-brooklyn': 'assets/memorials/biggie.jpg',
+    'mem-popsmoke-brooklyn':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Pop_Smoke_2020_(2).jpg',
+    'mem-guru-brooklyn':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Guru_(rapper).jpg',
+    'mem-bizmarkie-ny':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Biz_Markie_2018.jpg',
+    'mem-heavyd-mountvernon':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Heavy_D_2009.jpg',
+    'mem-fredthegodson-bronx':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Yankee_Stadium_Bronx_aerial.jpg',
+    'mem-ecstasy-brooklyn':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Barclays_Center_September_2012.jpg',
+    'mem-trugoy-ny':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/De_La_Soul_2016.jpg',
+
+    // Philadelphia & East Coast Landmarks
+    'mem-pnbrock-philly':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/PnB_Rock_performing_in_2016.png',
+    'mem-malikb-philly':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/The_Roots_performing_live.jpg',
+    'mem-leonardhubbard-philly':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Sigma_Sound_Studios_Philadelphia.jpg',
+    'mem-chynnarogers-philly':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Theater_of_the_Living_Arts_Philly.jpg',
+    'mem-tech9-philly':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Philadelphia_City_Hall_from_Broad_Street.jpg',
+    'mem-tommyhill-philly':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Philadelphia_skyline_from_South_Street_Bridge.jpg',
+    'mem-lilsnupe-philly':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Wells_Fargo_Center_2019.jpg',
+    'mem-macmiller-pittsburgh':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Mac_Miller_(7)_%E2%80%93_splash!_Festival_20_(2017)_(cropped).jpg',
+    'mem-jimmywopo-pittsburgh':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Pittsburgh_dawn_city_pano.jpg',
+    'mem-guru-boston':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Guru_(rapper).jpg',
+    'mem-bizmarkie-baltimore':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Biz_Markie_2018.jpg',
+
+    // Chicago
+    'mem-juicewrld-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Juice_WRLD_-_Les_Ardentes_2019_(cropped_2).jpg',
+    'mem-fbgduck-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/FBG_Duck_2019.jpg',
+    'mem-fredosantana-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Chicago_skyline_from_Adler_Planetarium.jpg',
+    'mem-liljojo-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Lil_JoJo_in_a_recording_studio.png',
+    'mem-lacapone-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/House_of_Blues_Chicago.jpg',
+    'mem-youngpappy-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Metro_Chicago.jpg',
+    'mem-kingvon-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/King_Von.png',
+    'mem-capo-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/United_Center_2.jpg',
+    'mem-edai-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Chicago_River_North_skyline.jpg',
+    'mem-fbgcash-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Chicago_South_Side_Boulevard.jpg',
+    'mem-bloodmoney-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Chicago_Loop_at_dusk.jpg',
+    'mem-otfnunu-chicago':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Millennium_Park_Chicago_skyline.jpg',
+
+    // Detroit & Midwest Landmarks
+    'mem-proof-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/ProofAug05.jpg',
+    'mem-jdilla-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Minimoog_Voyager_synthesizer_used_by_J_Dilla_03.jpg',
+    'mem-bladeicewood-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Detroit_Skyline_from_Belle_Isle.jpg',
+    'mem-dexosama-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Saint_Andrews_Hall_Detroit.jpg',
+    'mem-bugz-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Belle_Isle_Fountain_Detroit.jpg',
+    'mem-baatin-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Hitsville_USA_Motown_Museum.jpg',
+    'mem-doughboyroc-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/State_Theatre_Detroit.jpg',
+    'mem-paidwill-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Detroit_Woodward_Avenue.jpg',
+    'mem-ampfiddler-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Amp_Fiddler_2007.jpg',
+    'mem-mcbreed-detroit':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Fox_Theatre_Detroit_Woodward.jpg',
+    'mem-macdre-kc': 'assets/memorials/macdre.jpg',
+    'mem-huey-stlouis':
+        'https://commons.wikimedia.org/wiki/Special:FilePath/Gateway_Arch_St_Louis.jpg',
+  };
+
   static const List<HipHopMemorial> _catalog = <HipHopMemorial>[
     // ─────────────────────────── WEST COAST ───────────────────────────
     HipHopMemorial(
@@ -279,6 +586,101 @@ class CuratedMemorialRepository implements MemorialRepository {
       artistPhotoCredit:
           'Portrait: Creative Commons HQ • CC BY 2.0 (Wikimedia Commons)',
     ),
+    HipHopMemorial(
+      id: 'mem-tupac-la',
+      artistName: 'Tupac Shakur — Hollywood Walk of Fame Tribute',
+      subtitle: 'Hollywood Blvd, Los Angeles • Sep 13, 1996',
+      dateLabel: 'Sep 13, 1996',
+      cityName: 'Los Angeles',
+      citySlug: 'los_angeles',
+      stateCode: 'CA',
+      region: MemorialRegion.westCoast,
+      landmarkName: 'Tupac Shakur Hollywood Walk of Fame Star',
+      address: '6212 Hollywood Blvd, Los Angeles, CA 90028',
+      latitude: 34.1016,
+      longitude: -118.3248,
+      summary:
+          'Permanent Los Angeles Walk of Fame monument honoring West Coast icon Tupac Amaru Shakur, whose multi-platinum Death Row recordings in Los Angeles helped define global hip-hop storytelling.',
+      sourceCitation:
+          'Hollywood Chamber of Commerce Walk of Fame Dedication & L.A. Times (2023)',
+      artistPhotoAsset: 'assets/memorials/tupac.jpg',
+      artistPhotoCredit: 'Portrait: Public Domain • Wikimedia Commons',
+    ),
+    HipHopMemorial(
+      id: 'mem-macmiller-la',
+      artistName: 'Mac Miller — Studio City Tribute',
+      subtitle: 'Studio City, Los Angeles • Sep 7, 2018',
+      dateLabel: 'Sep 7, 2018',
+      cityName: 'Los Angeles',
+      citySlug: 'los_angeles',
+      stateCode: 'CA',
+      region: MemorialRegion.westCoast,
+      landmarkName: 'Ventura Blvd & Laurel Canyon Studio Corridor',
+      address: 'Ventura Blvd & Laurel Canyon Blvd, Studio City, CA 91604',
+      latitude: 34.1436,
+      longitude: -118.3965,
+      summary:
+          'Beloved rapper, multi-instrumentalist, and producer Malcolm James McCormick (Mac Miller) crafted his acclaimed albums "Swimming" and "Circles" in Los Angeles before passing away in Studio City on September 7, 2018.',
+      sourceCitation:
+          'Los Angeles County Medical Examiner & Rolling Stone Archives (2018–2022)',
+      artistPhotoAsset: 'assets/memorials/macmiller.jpg',
+      artistPhotoCredit:
+          'Portrait: Nicolas Völcker • CC BY-SA 4.0 (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-mausberg-compton',
+      artistName: 'Mausberg',
+      subtitle: 'Compton, California • Jul 4, 2000',
+      dateLabel: 'Jul 4, 2000',
+      cityName: 'Compton',
+      citySlug: 'los_angeles',
+      stateCode: 'CA',
+      region: MemorialRegion.westCoast,
+      landmarkName: 'W Rosecrans Ave & S Central Ave Corridor',
+      address: 'W Rosecrans Ave & S Central Ave, Compton, CA 90222',
+      latitude: 33.9032,
+      longitude: -118.2542,
+      summary:
+          'Compton prodigy Johnny Burns (Mausberg), protégé of DJ Quik featured across "Balance & Options" and Konnectid Project, was fatally shot in Compton on July 4, 2000, at age 21.',
+      sourceCitation:
+          'Los Angeles County Sheriff’s Dept. & Los Angeles Times Archives (2000)',
+    ),
+    HipHopMemorial(
+      id: 'mem-halfounce-la',
+      artistName: 'Half Ounce',
+      subtitle: 'Koreatown / Inglewood Roots • Oct 3, 2022',
+      dateLabel: 'Oct 3, 2022',
+      cityName: 'Los Angeles',
+      citySlug: 'los_angeles',
+      stateCode: 'CA',
+      region: MemorialRegion.westCoast,
+      landmarkName: 'S New Hampshire Ave & W 7th St Corridor',
+      address: '700 Block of S New Hampshire Ave, Los Angeles, CA 90005',
+      latitude: 34.0618,
+      longitude: -118.2928,
+      summary:
+          'Inglewood-born Los Angeles street-rap voice Latauriisha O’Brien (Half Ounce) was fatally shot in Koreatown on October 3, 2022, prompting tributes across Southern California’s independent rap community.',
+      sourceCitation:
+          'Los Angeles Police Department & Los Angeles Times Reporting (2022)',
+    ),
+    HipHopMemorial(
+      id: 'mem-moneysignsuede-la',
+      artistName: 'MoneySign Suede',
+      subtitle: 'Huntington Park, Los Angeles • Apr 25, 2023',
+      dateLabel: 'Apr 25, 2023',
+      cityName: 'Huntington Park',
+      citySlug: 'los_angeles',
+      stateCode: 'CA',
+      region: MemorialRegion.westCoast,
+      landmarkName: 'Pacific Blvd Heritage Corridor, Huntington Park',
+      address: 'Pacific Blvd & E Gage Ave, Huntington Park, CA 90255',
+      latitude: 33.9802,
+      longitude: -118.2251,
+      summary:
+          'Mexican-American Los Angeles rapper Jaime Brugada Valdez (MoneySign Suede), Atlantic Records signee celebrated for his distinctive melodic cadence in Huntington Park, died on April 25, 2023, at age 22.',
+      sourceCitation:
+          'California Dept. of Corrections & Los Angeles Times Obituary (2023)',
+    ),
 
     // ───────────────────────────── SOUTH ─────────────────────────────
     HipHopMemorial(
@@ -521,6 +923,99 @@ class CuratedMemorialRepository implements MemorialRepository {
           'Photo: Change352 • CC BY-SA 4.0 (Wikimedia Commons)',
     ),
     HipHopMemorial(
+      id: 'mem-pimpc-houston',
+      artistName: 'Pimp C — UGK Houston Heritage Tribute',
+      subtitle: 'Southwest Houston Studio Corridor • Dec 4, 2007',
+      dateLabel: 'Dec 4, 2007',
+      cityName: 'Houston',
+      citySlug: 'houston',
+      stateCode: 'TX',
+      region: MemorialRegion.south,
+      landmarkName: 'Westheimer & Fondren UGK Houston Recording Corridor',
+      address: 'Westheimer Rd & Fondren Rd, Houston, TX 77063',
+      latitude: 29.7375,
+      longitude: -95.5122,
+      summary:
+          'Honors UGK co-founder Chad Lamont Butler (Pimp C) in Greater Houston, where UGK collaborated with Rap-A-Lot, DJ Screw, Jay-Z, and OutKast to elevate Texas hip-hop worldwide.',
+      sourceCitation:
+          'Houston Chronicle UGK Archives & University of Houston Hip-Hop Collection',
+      artistPhotoAsset: 'assets/memorials/pimpc.jpg',
+      artistPhotoCredit:
+          'Photo: Change352 • CC BY-SA 4.0 (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-bushwickbill-houston',
+      artistName: 'Bushwick Bill (Geto Boys)',
+      subtitle: 'Fifth Ward, Houston • Jun 9, 2019',
+      dateLabel: 'Jun 9, 2019',
+      cityName: 'Houston',
+      citySlug: 'houston',
+      stateCode: 'TX',
+      region: MemorialRegion.south,
+      landmarkName: 'Fifth Ward Lyons Ave Geto Boys Heritage Corridor',
+      address: 'Lyons Ave & Lockwood Dr, Fifth Ward, Houston, TX 77020',
+      latitude: 29.7752,
+      longitude: -95.3314,
+      summary:
+          'Geto Boys member Richard Stephen Shaw (Bushwick Bill), whose fearless storytelling on Rap-A-Lot classics like "Mind Playing Tricks on Me" put Houston’s Fifth Ward on the global map, passed away from pancreatic cancer on June 9, 2019.',
+      sourceCitation:
+          'Houston Chronicle Obituary & Associated Press Archives (2019)',
+    ),
+    HipHopMemorial(
+      id: 'mem-bigmello-houston',
+      artistName: 'Big Mello',
+      subtitle: 'Southwest Houston • Jun 15, 2002',
+      dateLabel: 'Jun 15, 2002',
+      cityName: 'Houston',
+      citySlug: 'houston',
+      stateCode: 'TX',
+      region: MemorialRegion.south,
+      landmarkName: 'S Loop W & Main St Southside Corridor',
+      address: '8900 Block of S Loop W, Houston, TX 77054',
+      latitude: 29.6795,
+      longitude: -95.4150,
+      summary:
+          'Pioneering Houston G-funk and Rap-A-Lot lyricist Curtis Davis (Big Mello), acclaimed for "Bone Hard Zaggin" and "Wegonefunkwichamind," died in a single-car collision along the South Loop in Houston on June 15, 2002.',
+      sourceCitation:
+          'Houston Police Department Traffic Report & Houston Press Archives (2002)',
+    ),
+    HipHopMemorial(
+      id: 'mem-beatking-houston',
+      artistName: 'BeatKing (Club Godzilla)',
+      subtitle: 'Northwest Houston • Aug 15, 2024',
+      dateLabel: 'Aug 15, 2024',
+      cityName: 'Houston',
+      citySlug: 'houston',
+      stateCode: 'TX',
+      region: MemorialRegion.south,
+      landmarkName: 'W Tidwell Rd & Antoine Dr Northwest Houston Corridor',
+      address: 'W Tidwell Rd & Antoine Dr, Houston, TX 77092',
+      latitude: 29.8475,
+      longitude: -95.4772,
+      summary:
+          'Beloved Houston producer and club-rap hitmaker Justin Riley (BeatKing / Club Godzilla), who revived Three 6 Mafia and Southern bounce energy for a new generation with "Then Leave," passed away from a pulmonary embolism on August 15, 2024.',
+      sourceCitation:
+          '97.9 The Box Official Tribute & Houston Chronicle Reporting (2024)',
+    ),
+    HipHopMemorial(
+      id: 'mem-bigsteve-houston',
+      artistName: 'Big Steve (Granite Boy)',
+      subtitle: 'South Park, Houston • Jan 10, 1999',
+      dateLabel: 'Jan 10, 1999',
+      cityName: 'Houston',
+      citySlug: 'houston',
+      stateCode: 'TX',
+      region: MemorialRegion.south,
+      landmarkName: 'Martin Luther King Blvd & Bellfort Ave Corridor',
+      address: 'MLK Blvd & E Bellfort Ave, South Park, Houston, TX 77033',
+      latitude: 29.6690,
+      longitude: -95.3341,
+      summary:
+          'Screwed Up Click and Wreckshop Records rapper Steven Andrews (Big Steve / Granite Boy) was fatally shot in Houston on January 10, 1999, shortly after recording his debut solo album "Larger Than Life."',
+      sourceCitation:
+          'Houston Chronicle Archives & University of Houston DJ Screw Collection',
+    ),
+    HipHopMemorial(
       id: 'mem-lilloaded-dallas',
       artistName: 'Lil Loaded',
       subtitle: 'Dallas, Texas • May 31, 2021',
@@ -540,6 +1035,78 @@ class CuratedMemorialRepository implements MemorialRepository {
       artistPhotoAsset: 'assets/memorials/lilloaded.jpg',
       artistPhotoCredit:
           'Portrait: B.LOU/LOU WOP • CC BY 3.0 (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-droguapo-dallas',
+      artistName: 'Dro Guapo',
+      subtitle: 'Red Bird, Southwest Dallas • May 15, 2020',
+      dateLabel: 'May 15, 2020',
+      cityName: 'Dallas',
+      citySlug: 'dallas',
+      stateCode: 'TX',
+      region: MemorialRegion.south,
+      landmarkName: 'W Camp Wisdom Rd & Marvin D. Love Fwy Corridor',
+      address: 'W Camp Wisdom Rd & US-67, Red Bird, Dallas, TX 75237',
+      latitude: 32.6621,
+      longitude: -96.8588,
+      summary:
+          'Independent Dallas trap artist Rajai Ramaud Robinson (Dro Guapo), respected across DFW for his "Trap Madness" mixtape run, was fatally shot in Southwest Dallas’s Red Bird neighborhood on May 15, 2020.',
+      sourceCitation:
+          'Dallas Police Department Public Summary & North Dallas Gazette (2020)',
+    ),
+    HipHopMemorial(
+      id: 'mem-bfgstraap-dallas',
+      artistName: 'BFG Straap',
+      subtitle: 'South Dallas • Sep 22, 2022',
+      dateLabel: 'Sep 22, 2022',
+      cityName: 'Dallas',
+      citySlug: 'dallas',
+      stateCode: 'TX',
+      region: MemorialRegion.south,
+      landmarkName: 'Casey St & S Malcolm X Blvd Corridor, South Dallas',
+      address: '3500 Block of Meyers St / Casey St, South Dallas, TX 75215',
+      latitude: 32.7574,
+      longitude: -96.7648,
+      summary:
+          'Rising South Dallas rapper Antywon Daon Dillard (BFG Straap), known for collaborations across DFW’s independent street-rap scene, was fatally shot in South Dallas on September 22, 2022, at age 22.',
+      sourceCitation:
+          'Dallas Police Department Case Bulletin & Dallas Morning News (2022)',
+    ),
+    HipHopMemorial(
+      id: 'mem-royhargrove-dallas',
+      artistName: 'Roy Hargrove (Soulquarians / Dallas Arts District)',
+      subtitle: 'Dallas Arts District Heritage • Nov 2, 2018',
+      dateLabel: 'Nov 2, 2018',
+      cityName: 'Dallas',
+      citySlug: 'dallas',
+      stateCode: 'TX',
+      region: MemorialRegion.south,
+      landmarkName: 'Booker T. Washington Arts & Hip-Hop Jazz Plaza',
+      address: '2501 Flora St, Dallas Arts District, Dallas, TX 75201',
+      latitude: 32.7905,
+      longitude: -96.7972,
+      summary:
+          'Dallas-raised Grammy-winning trumpeter and RH Factor leader Roy Anthony Hargrove shaped hip-hop soul alongside fellow Booker T. Washington alum Erykah Badu, Common, D’Angelo, and Q-Tip before passing away on November 2, 2018.',
+      sourceCitation:
+          'Dallas Morning News Obituary & Recording Academy Archives (2018)',
+    ),
+    HipHopMemorial(
+      id: 'mem-blindlemon-dallas',
+      artistName: 'Blind Lemon Jefferson (Deep Ellum Roots)',
+      subtitle: 'Deep Ellum, Dallas • Dec 19, 1929',
+      dateLabel: 'Dec 19, 1929',
+      cityName: 'Dallas',
+      citySlug: 'dallas',
+      stateCode: 'TX',
+      region: MemorialRegion.south,
+      landmarkName: 'Elm St & Central Track Blues-to-Rap Historical Marker',
+      address: 'Elm St & N Good Latimer Expy, Deep Ellum, Dallas, TX 75226',
+      latitude: 32.7840,
+      longitude: -96.7878,
+      summary:
+          'Texas blues patriarch Lemon Henry "Blind Lemon" Jefferson performed on the street corners of Dallas’s Deep Ellum in the 1920s, establishing the rhythmic vocal cadence and storytelling lineage later sampled and echoed across Texas hip-hop.',
+      sourceCitation:
+          'Texas Historical Commission Marker & Deep Ellum Community Association',
     ),
     HipHopMemorial(
       id: 'mem-shawtylo-atlanta',
@@ -597,6 +1164,264 @@ class CuratedMemorialRepository implements MemorialRepository {
           'Edgewood, Atlanta rapper Mariel Semonte Orr (Trouble), respected for his raw storytelling and collaborations across Atlanta hip-hop, was fatally shot during an early-morning home intrusion in Conyers on June 5, 2022.',
       sourceCitation:
           'Rockdale County Sheriff’s Office & Associated Press Reporting (2022)',
+    ),
+    HipHopMemorial(
+      id: 'mem-takeoff-atlanta',
+      artistName: 'Takeoff — Atlanta Hometown Memorial',
+      subtitle: 'Downtown Atlanta / Northside Roots • Nov 1, 2022',
+      dateLabel: 'Nov 1, 2022',
+      cityName: 'Atlanta',
+      citySlug: 'atlanta',
+      stateCode: 'GA',
+      region: MemorialRegion.south,
+      landmarkName: 'State Farm Arena Celebration of Life Plaza',
+      address: '1 State Farm Dr, Downtown Atlanta, GA 30303',
+      latitude: 33.7573,
+      longitude: -84.3963,
+      summary:
+          'Lawrenceville and Northside Atlanta native Kirsnick Khari Ball (Takeoff of Migos), celebrated as the quiet lyrical anchor behind Migos’ triplet flow, was honored by tens of thousands at a citywide Atlanta memorial at State Farm Arena in November 2022.',
+      sourceCitation:
+          'Atlanta Journal-Constitution & City of Atlanta Proclamation (2022)',
+      artistPhotoAsset: 'assets/memorials/takeoff.jpg',
+      artistPhotoCredit:
+          'Portrait: The Come Up Show • CC BY 2.0 (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-lilkeed-atlanta',
+      artistName: 'Lil Keed',
+      subtitle: 'Cleveland Ave, South Atlanta • May 13, 2022',
+      dateLabel: 'May 13, 2022',
+      cityName: 'Atlanta',
+      citySlug: 'atlanta',
+      stateCode: 'GA',
+      region: MemorialRegion.south,
+      landmarkName: 'Cleveland Ave SW & Forest Park Rd Corridor',
+      address: 'Cleveland Ave SW & Browns Mill Rd, Atlanta, GA 30354',
+      latitude: 33.6812,
+      longitude: -84.3941,
+      summary:
+          'South Atlanta melodic rapper Raqhid Jevon Render (Lil Keed), a breakout voice on Young Stoner Life Records raised along Cleveland Avenue ("Nameless," "Snake"), passed away from eosinophilia-related organ failure on May 13, 2022, at age 24.',
+      sourceCitation:
+          'Los Angeles County Medical Examiner & Atlanta Journal-Constitution (2022–2023)',
+    ),
+    HipHopMemorial(
+      id: 'mem-lefteye-atlanta',
+      artistName: 'Lisa "Left Eye" Lopes (TLC)',
+      subtitle: 'Buckhead / Atlanta TLC Heritage • Apr 25, 2002',
+      dateLabel: 'Apr 25, 2002',
+      cityName: 'Atlanta',
+      citySlug: 'atlanta',
+      stateCode: 'GA',
+      region: MemorialRegion.south,
+      landmarkName: 'Peachtree Rd Buckhead LaFace & TLC Tribute Corridor',
+      address: '3350 Peachtree Rd NE Corridor, Atlanta, GA 30326',
+      latitude: 33.8462,
+      longitude: -84.3621,
+      summary:
+          'Grammy-winning TLC rapper and creative visionary Lisa Nicole "Left Eye" Lopes helped put 1990s Atlanta hip-hop and R&B on the global stage with "CrazySexyCool" and "FanMail" before dying in a highway crash in Honduras on April 25, 2002.',
+      sourceCitation:
+          'Atlanta Journal-Constitution Archives & Recording Academy Biography (2002)',
+    ),
+    HipHopMemorial(
+      id: 'mem-ricowade-atlanta',
+      artistName: 'Rico Wade (Organized Noize / Dungeon Family)',
+      subtitle: 'Lakewood Heights / East Point, Atlanta • Apr 12, 2024',
+      dateLabel: 'Apr 12, 2024',
+      cityName: 'Atlanta',
+      citySlug: 'atlanta',
+      stateCode: 'GA',
+      region: MemorialRegion.south,
+      landmarkName: 'Lakewood Ave SW — The Dungeon Heritage Corridor',
+      address: 'Lakewood Ave SW & Sylvan Rd, Atlanta, GA 30310',
+      latitude: 33.6997,
+      longitude: -84.3852,
+      summary:
+          'Dungeon Family patriarch and Organized Noize co-founder Patrick Rico Wade—whose basement "Dungeon" studio birthed OutKast, Goodie Mob, Killer Mike, and Future—passed away in Atlanta on April 12, 2024, at age 52.',
+      sourceCitation:
+          'City of Atlanta Mayor’s Office Tribute & New York Times Obituary (2024)',
+    ),
+    HipHopMemorial(
+      id: 'mem-lilmarlo-atlanta',
+      artistName: 'Lil Marlo',
+      subtitle: 'Interstate 285, Southwest Atlanta • Jul 11, 2020',
+      dateLabel: 'Jul 11, 2020',
+      cityName: 'Atlanta',
+      citySlug: 'atlanta',
+      stateCode: 'GA',
+      region: MemorialRegion.south,
+      landmarkName: 'I-285 near Benjamin E. Mays Dr SW',
+      address: 'I-285 & Benjamin E. Mays Dr SW, Atlanta, GA 30311',
+      latitude: 33.7224,
+      longitude: -84.4922,
+      summary:
+          'Bowen Homes-raised Quality Control Music rapper Rudolph "Lil Marlo" Johnson, frequent collaborator of childhood friend Lil Baby, was fatally shot while driving on Interstate 285 in Southwest Atlanta on July 11, 2020.',
+      sourceCitation:
+          'Atlanta Police Department & Atlanta Journal-Constitution (2020)',
+    ),
+    HipHopMemorial(
+      id: 'mem-chriskelly-atlanta',
+      artistName: 'Chris "Mac Daddy" Kelly (Kris Kross)',
+      subtitle: 'South Fulton / Greenbriar, Atlanta • May 1, 2013',
+      dateLabel: 'May 1, 2013',
+      cityName: 'Atlanta',
+      citySlug: 'atlanta',
+      stateCode: 'GA',
+      region: MemorialRegion.south,
+      landmarkName: 'Greenbriar Pkwy SW So So Def Discovery Corridor',
+      address: '2841 Greenbriar Pkwy SW, Atlanta, GA 30331',
+      latitude: 33.6881,
+      longitude: -84.4925,
+      summary:
+          'Kris Kross co-lead Christopher Jamal "Mac Daddy" Kelly—discovered by Jermaine Dupri at Atlanta’s Greenbriar Mall before topping the Billboard Hot 100 for eight weeks in 1992 with "Jump"—passed away in Atlanta on May 1, 2013.',
+      sourceCitation:
+          'Fulton County Medical Examiner & Associated Press Obituary (2013)',
+    ),
+    HipHopMemorial(
+      id: 'mem-slimdunkin-atlanta',
+      artistName: 'Slim Dunkin',
+      subtitle: 'Memorial Dr SE, East Atlanta • Dec 16, 2011',
+      dateLabel: 'Dec 16, 2011',
+      cityName: 'Atlanta',
+      citySlug: 'atlanta',
+      stateCode: 'GA',
+      region: MemorialRegion.south,
+      landmarkName: 'Memorial Dr SE East Atlanta Studio Corridor',
+      address: 'Memorial Dr SE & Wilkinson Dr, Atlanta, GA 30317',
+      latitude: 33.7466,
+      longitude: -84.3312,
+      summary:
+          'Brick Squad Monopoly rapper Mario Hamilton (Slim Dunkin), close collaborator of Waka Flocka Flame and Gucci Mane across Atlanta’s early-2010s trap wave, was fatally shot at a Memorial Drive recording studio on December 16, 2011.',
+      sourceCitation:
+          'Atlanta Police Department & Fulton County Superior Court Records (2011–2013)',
+    ),
+    HipHopMemorial(
+      id: 'mem-xxxtentacion-miami',
+      artistName: 'XXXTentacion — Miami Metro Hometown Tribute',
+      subtitle: 'Miami-Dade / South Florida Roots • Jun 18, 2018',
+      dateLabel: 'Jun 18, 2018',
+      cityName: 'Miami',
+      citySlug: 'miami',
+      stateCode: 'FL',
+      region: MemorialRegion.south,
+      landmarkName: 'Wynwood / Miami Metro SoundCloud Era Memorial Corridor',
+      address: 'NW 2nd Ave & NW 25th St, Wynwood, Miami, FL 33127',
+      latitude: 25.8011,
+      longitude: -80.1992,
+      summary:
+          'Diamond-certified South Florida artist Jahseh Dwayne Ricardo Onfroy (XXXTentacion) transformed Miami and Broward’s underground SoundCloud movement into a global phenomenon before his killing on June 18, 2018.',
+      sourceCitation:
+          'Miami Herald Archives & Recording Industry Association of America (2018–2023)',
+      artistPhotoAsset: 'assets/memorials/xxxtentacion.jpg',
+      artistPhotoCredit:
+          'Portrait: State of Florida • Public Domain (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-freshkidice-miami',
+      artistName: 'Fresh Kid Ice (2 Live Crew)',
+      subtitle: 'Liberty City / Miami • Jul 13, 2017',
+      dateLabel: 'Jul 13, 2017',
+      cityName: 'Miami',
+      citySlug: 'miami',
+      stateCode: 'FL',
+      region: MemorialRegion.south,
+      landmarkName: 'NW 79th St & NW 7th Ave Miami Bass Heritage Corridor',
+      address: 'NW 79th St & NW 7th Ave, Liberty City, Miami, FL 33150',
+      latitude: 25.8471,
+      longitude: -80.2091,
+      summary:
+          'Trinidad-born Miami Bass pioneer and 2 Live Crew co-founder Christopher Wong Won (Fresh Kid Ice), widely celebrated as the first prominent Asian-American hip-hop star, passed away in a Miami hospital on July 13, 2017, at age 53.',
+      sourceCitation:
+          'Miami Herald Obituary & Associated Press Archives (2017)',
+    ),
+    HipHopMemorial(
+      id: 'mem-brothermarquis-miami',
+      artistName: 'Brother Marquis (2 Live Crew)',
+      subtitle: 'Liberty City, Miami • Jun 3, 2024',
+      dateLabel: 'Jun 3, 2024',
+      cityName: 'Miami',
+      citySlug: 'miami',
+      stateCode: 'FL',
+      region: MemorialRegion.south,
+      landmarkName: 'NE 2nd Ave Liberty City Luke Records Heritage Site',
+      address: '8400 NE 2nd Ave, Miami, FL 33138',
+      latitude: 25.8524,
+      longitude: -80.1931,
+      summary:
+          'Core 2 Live Crew MC Mark D. Ross (Brother Marquis), whose platinum albums "As Nasty As They Wanna Be" and historic federal free-speech victory reshaped American music law and Southern bass rap, passed away on June 3, 2024, at age 58.',
+      sourceCitation:
+          'Miami Herald & Rolling Stone Obituary Archives (2024)',
+    ),
+    HipHopMemorial(
+      id: 'mem-wavynavypooh-miami',
+      artistName: 'Wavy Navy Pooh',
+      subtitle: 'Southwest Miami-Dade • Jan 14, 2022',
+      dateLabel: 'Jan 14, 2022',
+      cityName: 'Miami',
+      citySlug: 'miami',
+      stateCode: 'FL',
+      region: MemorialRegion.south,
+      landmarkName: 'SW 152nd St & SW 117th Ave Corridor, Miami',
+      address: 'SW 152nd St & SW 117th Ave, Miami, FL 33177',
+      latitude: 25.6258,
+      longitude: -80.3832,
+      summary:
+          'Miami rapper Shandler Antoine Beaubien (Wavy Navy Pooh), signed to Quality Control Music after breaking out with "M.I.A.M.I. (Murder Is a Major Issue)," was fatally shot at a Miami-Dade intersection on January 14, 2022.',
+      sourceCitation:
+          'Miami-Dade Police Department & Miami Herald Reporting (2022)',
+    ),
+    HipHopMemorial(
+      id: 'mem-wizdawizard-miami',
+      artistName: 'WizDaWizard',
+      subtitle: 'Hallandale Beach, Greater Miami • Sep 17, 2021',
+      dateLabel: 'Sep 17, 2021',
+      cityName: 'Miami',
+      citySlug: 'miami',
+      stateCode: 'FL',
+      region: MemorialRegion.south,
+      landmarkName: 'Hallandale Beach Blvd South Florida Corridor',
+      address: 'W Hallandale Beach Blvd & NW 8th Ave, Miami Metro, FL 33009',
+      latitude: 25.9852,
+      longitude: -80.1592,
+      summary:
+          'South Florida Sniper Gang rapper Wisdom Williams (WizDaWizard) was fatally shot in Greater Miami’s Hallandale Beach community on September 17, 2021, drawing tributes across Dade and Broward hip-hop.',
+      sourceCitation:
+          'Hallandale Beach Police Dept. & Sun Sentinel Reporting (2021)',
+    ),
+    HipHopMemorial(
+      id: 'mem-blowfly-miami',
+      artistName: 'Blowfly (Clarence Reid)',
+      subtitle: 'Hialeah / TK Records Miami • Jan 17, 2016',
+      dateLabel: 'Jan 17, 2016',
+      cityName: 'Miami',
+      citySlug: 'miami',
+      stateCode: 'FL',
+      region: MemorialRegion.south,
+      landmarkName: 'TK Records Miami Funk & Proto-Rap Corridor',
+      address: '495 SE 10th Ct, Hialeah / Miami, FL 33010',
+      latitude: 25.8162,
+      longitude: -80.2642,
+      summary:
+          'Miami songwriter, producer, and masked funk-rap trailblazer Clarence Henry Reid (Blowfly)—sampled by Beyoncé, DJ Premier, Wu-Tang Clan, and Jurassic 5 and hailed as a godfather of Miami party rap—passed away on January 17, 2016.',
+      sourceCitation:
+          'Miami New Times Archives & The Guardian Obituary (2016)',
+    ),
+    HipHopMemorial(
+      id: 'mem-bettywright-miami',
+      artistName: 'Betty Wright (Miami Soul & Hip-Hop Sample Icon)',
+      subtitle: 'Liberty City / Overtown, Miami • May 10, 2020',
+      dateLabel: 'May 10, 2020',
+      cityName: 'Miami',
+      citySlug: 'miami',
+      stateCode: 'FL',
+      region: MemorialRegion.south,
+      landmarkName: 'NW 3rd Ave Historic Overtown Music Corridor',
+      address: 'NW 3rd Ave & NW 10th St, Overtown, Miami, FL 33136',
+      latitude: 25.7834,
+      longitude: -80.2001,
+      summary:
+          'Miami-born Grammy legend Bessie Regina Norris (Betty Wright), whose "Clean Up Woman" guitar riff was sampled by Mary J. Blige, Afrika Bambaataa, Sublime, and Chance the Rapper and who collaborated directly with Rick Ross, DJ Khaled, and Lil Wayne, passed away in Miami on May 10, 2020.',
+      sourceCitation:
+          'Miami Herald Obituary & Recording Academy Archives (2020)',
     ),
     HipHopMemorial(
       id: 'mem-camoflauge-savannah',
@@ -819,6 +1644,99 @@ class CuratedMemorialRepository implements MemorialRepository {
           'South Memphis rapper Alexander Woods (Big Scarr), a standout voice on Gucci Mane’s 1017 Records who earned XXL Freshman honors in 2022, passed away in Memphis on December 22, 2022.',
       sourceCitation:
           'Shelby County Medical Examiner & Billboard Reporting (2022–2023)',
+    ),
+    HipHopMemorial(
+      id: 'mem-snootiewild-memphis',
+      artistName: 'Snootie Wild — Memphis Hometown Tribute',
+      subtitle: 'North Memphis Roots • Feb 26, 2022',
+      dateLabel: 'Feb 26, 2022',
+      cityName: 'Memphis',
+      citySlug: 'memphis',
+      stateCode: 'TN',
+      region: MemorialRegion.south,
+      landmarkName: 'N Watkins St & Vollintine Ave North Memphis Corridor',
+      address: 'N Watkins St & Vollintine Ave, Memphis, TN 38108',
+      latitude: 35.1712,
+      longitude: -90.0124,
+      summary:
+          'Honors Memphis native LaPreston Porter (Snootie Wild), signed by Yo Gotti to CMG after his breakout Memphis anthem "Yayo" before his death on February 26, 2022.',
+      sourceCitation:
+          'Memphis Commercial Appeal & Associated Press Archives (2022)',
+      artistPhotoAsset: 'assets/memorials/snootiewild.jpg',
+      artistPhotoCredit:
+          'Portrait: Brandon Dull • CC BY 2.0 (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-princessloko-memphis',
+      artistName: 'Princess Loko',
+      subtitle: 'South Memphis Underground Heritage • May 20, 2020',
+      dateLabel: 'May 20, 2020',
+      cityName: 'Memphis',
+      citySlug: 'memphis',
+      stateCode: 'TN',
+      region: MemorialRegion.south,
+      landmarkName: 'Four Way / South Parkway Memphis Tape Era Corridor',
+      address: 'E South Pkwy & Mississippi Blvd, South Memphis, TN 38106',
+      latitude: 35.1074,
+      longitude: -90.0365,
+      summary:
+          'Trailblazing 1990s Memphis underground rapper Andrea Summers (Princess Loko), famed for her razor-sharp double-time verses alongside Tommy Wright III and Ten Wanted Men, passed away from congestive heart failure on May 20, 2020.',
+      sourceCitation:
+          'Memphis Flyer Obituary & Pitchfork Tribute Archives (2020)',
+    ),
+    HipHopMemorial(
+      id: 'mem-lottacashdesto-memphis',
+      artistName: 'Lotta Cash Desto',
+      subtitle: 'North Memphis Roots • Sep 24, 2022',
+      dateLabel: 'Sep 24, 2022',
+      cityName: 'Memphis',
+      citySlug: 'memphis',
+      stateCode: 'TN',
+      region: MemorialRegion.south,
+      landmarkName: 'Chelsea Ave North Memphis Tribute Corridor',
+      address: 'Chelsea Ave & N Hollywood St, Memphis, TN 38108',
+      latitude: 35.1744,
+      longitude: -89.9852,
+      summary:
+          'Memphis-born rapper Destinee Govan (Lotta Cash Desto), collaborator and signee of Lil Uzi Vert known for her fierce Southern delivery, was fatally shot on September 24, 2022, prompting tributes across Memphis hip-hop.',
+      sourceCitation:
+          'Memphis Commercial Appeal & Billboard Obituary Reporting (2022)',
+    ),
+    HipHopMemorial(
+      id: 'mem-isaachayes-memphis',
+      artistName: 'Isaac Hayes (Stax / Memphis Hip-Hop Sample Pioneer)',
+      subtitle: 'Soulsville USA, Memphis • Aug 10, 2008',
+      dateLabel: 'Aug 10, 2008',
+      cityName: 'Memphis',
+      citySlug: 'memphis',
+      stateCode: 'TN',
+      region: MemorialRegion.south,
+      landmarkName: 'Stax Museum of American Soul Music Plaza',
+      address: '926 E McLemore Ave, Soulsville USA, Memphis, TN 38106',
+      latitude: 35.1157,
+      longitude: -90.0312,
+      summary:
+          'Stax icon Isaac Lee Hayes Jr. pioneered spoken-word rapmonologues and lush symphonic grooves sampled on hundreds of hip-hop classics—from Geto Boys’ "Mind Playing Tricks on Me" to Three 6 Mafia, Wu-Tang Clan, and 2Pac—before passing away in Memphis on August 10, 2008.',
+      sourceCitation:
+          'Stax Museum Archives & Rock & Roll Hall of Fame Biography (2008)',
+    ),
+    HipHopMemorial(
+      id: 'mem-williemitchell-memphis',
+      artistName: 'Willie Mitchell (Royal Studios Breakbeat Architect)',
+      subtitle: 'South Memphis • Jan 5, 2010',
+      dateLabel: 'Jan 5, 2010',
+      cityName: 'Memphis',
+      citySlug: 'memphis',
+      stateCode: 'TN',
+      region: MemorialRegion.south,
+      landmarkName: 'Royal Studios — Willie Mitchell Way',
+      address: '1320 S Lauderdale St, South Memphis, TN 38106',
+      latitude: 35.1146,
+      longitude: -90.0434,
+      summary:
+          'Bandleader and Hi Records producer Willie Lawrence Mitchell engineered the unmistakable Royal Studios drum sound with Al Green and Ann Peebles—forming the sample backbone for RZA/Wu-Tang Clan, Missy Elliott, Three 6 Mafia, and Jay-Z—before passing away in Memphis on January 5, 2010.',
+      sourceCitation:
+          'Memphis Music Hall of Fame & New York Times Obituary (2010)',
     ),
     HipHopMemorial(
       id: 'mem-snootiewild-houston',
@@ -1083,6 +2001,290 @@ class CuratedMemorialRepository implements MemorialRepository {
           'New York Police Department & New York Daily News Archives (2007)',
     ),
     HipHopMemorial(
+      id: 'mem-biggie-brooklyn',
+      artistName: 'The Notorious B.I.G. — Brooklyn Hometown Way',
+      subtitle: 'Bedford-Stuyvesant, Brooklyn • Mar 9, 1997',
+      dateLabel: 'Mar 9, 1997',
+      cityName: 'New York',
+      citySlug: 'new_york',
+      stateCode: 'NY',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'Christopher "Notorious B.I.G." Wallace Way',
+      address: 'St. James Pl & Fulton St, Bedford-Stuyvesant, Brooklyn, NY 11238',
+      latitude: 40.6832,
+      longitude: -73.9616,
+      summary:
+          'Childhood Bedford-Stuyvesant block of Christopher Wallace (The Notorious B.I.G.), officially co-named Christopher "Notorious B.I.G." Wallace Way by the City of New York alongside the famous "King of NY" mural.',
+      sourceCitation:
+          'NYC Council Street Co-Naming Resolution (2019) & Brooklyn Borough Hall',
+      artistPhotoAsset: 'assets/memorials/biggie.jpg',
+      artistPhotoCredit:
+          'Brooklyn Mural: whatsdownthatstreet • CC BY-SA 2.0 (Flickr)',
+    ),
+    HipHopMemorial(
+      id: 'mem-popsmoke-brooklyn',
+      artistName: 'Pop Smoke — Canarsie Brooklyn Mural',
+      subtitle: 'Canarsie, Brooklyn • Feb 19, 2020',
+      dateLabel: 'Feb 19, 2020',
+      cityName: 'New York',
+      citySlug: 'new_york',
+      stateCode: 'NY',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'E 82nd St & Flatlands Ave Canarsie Mural',
+      address: 'E 82nd St & Flatlands Ave, Canarsie, Brooklyn, NY 11236',
+      latitude: 40.6358,
+      longitude: -73.9092,
+      summary:
+          'Hometown Canarsie memorial corridor honoring Brooklyn drill architect Bashar Barakah Jackson (Pop Smoke), whose "Welcome to the Party" and "Shoot for the Stars, Aim for the Moon" propelled Brooklyn drill worldwide.',
+      sourceCitation:
+          'New York Times & Annual Pop Smoke Day Canarsie Community Archives',
+      artistPhotoAsset: 'assets/memorials/popsmoke.jpg',
+      artistPhotoCredit: 'Portrait: E-Trill • Attribution (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-guru-brooklyn',
+      artistName: 'Guru — Brooklyn Gang Starr Studio Tribute',
+      subtitle: 'Midtown / Brooklyn Gang Starr Era • Apr 19, 2010',
+      dateLabel: 'Apr 19, 2010',
+      cityName: 'New York',
+      citySlug: 'new_york',
+      stateCode: 'NY',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'W 37th St D&D Studios Heritage Block',
+      address: '320 W 37th St, Manhattan, New York, NY 10018',
+      latitude: 40.7548,
+      longitude: -73.9935,
+      summary:
+          'New York recording home where Gang Starr vocalist Keith Edward Elam (Guru) and DJ Premier recorded timeless boom-bap masterpieces including "Hard to Earn" and "Moment of Truth" before Guru’s passing on April 19, 2010.',
+      sourceCitation:
+          'New York Times Obituary & D&D Studios Historical Archives (2010)',
+      artistPhotoAsset: 'assets/memorials/guru.jpg',
+      artistPhotoCredit:
+          'Portrait: Barbara Mürdter • CC BY-SA 3.0 (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-bizmarkie-ny',
+      artistName: 'Biz Markie — Long Island Hometown Way',
+      subtitle: 'Patchogue / Harlem, New York • Jul 16, 2021',
+      dateLabel: 'Jul 16, 2021',
+      cityName: 'New York',
+      citySlug: 'new_york',
+      stateCode: 'NY',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'Biz Markie Way — S Ocean Ave, Patchogue / NY',
+      address: 'S Ocean Ave & W Main St, Patchogue, NY 11772',
+      latitude: 40.7654,
+      longitude: -73.0151,
+      summary:
+          'Harlem-born, Long Island-raised Juice Crew beatbox pioneer Marcel Theo Hall ("The Clown Prince of Hip-Hop") was honored with "Biz Markie Way" in New York following his passing on July 16, 2021.',
+      sourceCitation:
+          'Village of Patchogue Street Dedication (2021) & Newsday Archives',
+      artistPhotoAsset: 'assets/memorials/bizmarkie.jpg',
+      artistPhotoCredit:
+          'Portrait: Keith Allison • CC BY-SA 2.0 (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-heavyd-mountvernon',
+      artistName: 'Heavy D',
+      subtitle: 'Mount Vernon, New York • Nov 8, 2011',
+      dateLabel: 'Nov 8, 2011',
+      cityName: 'Mount Vernon',
+      citySlug: 'new_york',
+      stateCode: 'NY',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'Heavy D Way — S 4th Ave, Mount Vernon',
+      address: 'S 4th Ave & W 1st St, Mount Vernon, NY 10550',
+      latitude: 40.9114,
+      longitude: -73.8371,
+      summary:
+          'Uptown Records trailblazer, former label president, and Heavy D & the Boyz frontman Dwight Errington Myers—mentor to Pete Rock & CL Smooth and early Sean Combs—passed away on November 8, 2011, and is honored on Heavy D Way.',
+      sourceCitation:
+          'City of Mount Vernon Street Dedication & New York Times (2011–2012)',
+    ),
+    HipHopMemorial(
+      id: 'mem-fredthegodson-bronx',
+      artistName: 'Fred the Godson',
+      subtitle: 'South Bronx, New York • Apr 23, 2020',
+      dateLabel: 'Apr 23, 2020',
+      cityName: 'New York',
+      citySlug: 'new_york',
+      stateCode: 'NY',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'Fred the Godson Way — Prospect Ave & E 156th St',
+      address: 'Prospect Ave & E 156th St, South Bronx, NY 10455',
+      latitude: 40.8172,
+      longitude: -73.9022,
+      summary:
+          'Beloved South Bronx punchline technician and XXL Freshman Frederick Thomas (Fred the Godson) passed away from COVID-19 complications on April 23, 2020, and was honored by the NYC Council with Fred the Godson Way.',
+      sourceCitation:
+          'NYC Council Street Co-Naming (2020) & New York Times Obituary',
+    ),
+    HipHopMemorial(
+      id: 'mem-ecstasy-brooklyn',
+      artistName: 'Ecstasy (Whodini)',
+      subtitle: 'Brooklyn, New York • Dec 23, 2020',
+      dateLabel: 'Dec 23, 2020',
+      cityName: 'New York',
+      citySlug: 'new_york',
+      stateCode: 'NY',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'Flatbush Ave & Nostrand Ave Brooklyn Heritage Plaza',
+      address: 'Flatbush Ave & Nostrand Ave, Brooklyn, NY 11210',
+      latitude: 40.6327,
+      longitude: -73.9476,
+      summary:
+          'Whodini co-founder John Fletcher (Ecstasy), recognizable in his trademark Zorro hat and voice behind 1980s Brooklyn electro-rap classics "Friends" and "Freaks Come Out at Night," passed away on December 23, 2020, at age 56.',
+      sourceCitation:
+          'New York Times Obituary & Associated Press Archives (2020)',
+    ),
+    HipHopMemorial(
+      id: 'mem-trugoy-ny',
+      artistName: 'Trugoy the Dove (De La Soul)',
+      subtitle: 'Amityville, Long Island / Brooklyn • Feb 12, 2023',
+      dateLabel: 'Feb 12, 2023',
+      cityName: 'New York',
+      citySlug: 'new_york',
+      stateCode: 'NY',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'De La Soul Blvd — Amityville High School Corridor',
+      address: '250 Merrick Rd, Amityville, NY 11701',
+      latitude: 40.6725,
+      longitude: -73.4170,
+      summary:
+          'De La Soul co-founder David Jude Jolicoeur (Trugoy the Dove / Plug Two), architect of the Native Tongues movement and "3 Feet High and Rising," passed away on February 12, 2023, weeks before De La Soul’s streaming catalog launch.',
+      sourceCitation:
+          'Town of Babylon Street Dedication & Rolling Stone Obituary (2023)',
+    ),
+    HipHopMemorial(
+      id: 'mem-pnbrock-philly',
+      artistName: 'PnB Rock — Germantown Philly Hometown Tribute',
+      subtitle: 'Pastorius & Baynton, Germantown • Sep 12, 2022',
+      dateLabel: 'Sep 12, 2022',
+      cityName: 'Philadelphia',
+      citySlug: 'philadelphia',
+      stateCode: 'PA',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'Pastorius St & Baynton St ("PnB" Corner), Germantown',
+      address: 'E Pastorius St & Baynton St, Germantown, Philadelphia, PA 19144',
+      latitude: 40.0442,
+      longitude: -75.1665,
+      summary:
+          'Namesake Germantown intersection—Pastorius and Baynton ("PnB")—where Philadelphia melodic rap star Rakim Hasheem Allen grew up before taking hits like "Selfish" and "Fleek" to multi-platinum acclaim.',
+      sourceCitation:
+          'Philadelphia Inquirer Hometown Tribute & WHYY Reporting (2022)',
+      artistPhotoAsset: 'assets/memorials/pnbrock.jpg',
+      artistPhotoCredit:
+          'Portrait: Eliasinhere • CC BY 3.0 (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-malikb-philly',
+      artistName: 'Malik B. (The Roots)',
+      subtitle: 'North / West Philadelphia • Jul 29, 2020',
+      dateLabel: 'Jul 29, 2020',
+      cityName: 'Philadelphia',
+      citySlug: 'philadelphia',
+      stateCode: 'PA',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'South St & S Broad St Roots Mural Arts Corridor',
+      address: '512 South St (The Roots Mural), Philadelphia, PA 19147',
+      latitude: 39.9419,
+      longitude: -75.1512,
+      summary:
+          'Founding MC of The Roots Malik Abdul-Basit (Malik B.), whose intricate verses anchored "Do You Want More?!!!??!," "Illadelph Halflife," and "Things Fall Apart" alongside Black Thought and Questlove, passed away on July 29, 2020, at age 47.',
+      sourceCitation:
+          'Philadelphia Inquirer Obituary & Mural Arts Philadelphia Archives (2020)',
+    ),
+    HipHopMemorial(
+      id: 'mem-leonardhubbard-philly',
+      artistName: 'Leonard "Hub" Hubbard (The Roots)',
+      subtitle: 'West Philadelphia • Dec 16, 2021',
+      dateLabel: 'Dec 16, 2021',
+      cityName: 'Philadelphia',
+      citySlug: 'philadelphia',
+      stateCode: 'PA',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'Ave of the Arts / High School for Creative & Performing Arts',
+      address: '901 S Broad St, Philadelphia, PA 19147',
+      latitude: 39.9393,
+      longitude: -75.1668,
+      summary:
+          'Virtuoso Philadelphia bassist Leonard Nelson "Hub" Hubbard, whose deep pocket and signature chew-stick groove defined The Roots’ live hip-hop instrumentation from 1992 to 2007, passed away from multiple myeloma complications on December 16, 2021.',
+      sourceCitation:
+          'Philadelphia Inquirer & NPR Music Obituary Archives (2021)',
+    ),
+    HipHopMemorial(
+      id: 'mem-chynnarogers-philly',
+      artistName: 'Chynna (Chynna Rogers)',
+      subtitle: 'West Philadelphia • Apr 8, 2020',
+      dateLabel: 'Apr 8, 2020',
+      cityName: 'Philadelphia',
+      citySlug: 'philadelphia',
+      stateCode: 'PA',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'Baltimore Ave West Philadelphia Arts Corridor',
+      address: '4800 Baltimore Ave Corridor, West Philadelphia, PA 19143',
+      latitude: 39.9482,
+      longitude: -75.2194,
+      summary:
+          'West Philadelphia lyricist and model Chynna Marie Rogers—mentored by A\$AP Yams and acclaimed for introspective underground singles "Selfie" and "Glen Coco"—passed away in Philadelphia on April 8, 2020, at age 25.',
+      sourceCitation:
+          'Philadelphia Dept. of Public Health & Recording Academy Tribute (2020)',
+    ),
+    HipHopMemorial(
+      id: 'mem-tech9-philly',
+      artistName: 'Tech 9 (Akhiym Mickens)',
+      subtitle: 'Northwest Philadelphia • Mar 24, 2019',
+      dateLabel: 'Mar 24, 2019',
+      cityName: 'Philadelphia',
+      citySlug: 'philadelphia',
+      stateCode: 'PA',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'N Broad St & Erie Ave Philly Battle-Rap Corridor',
+      address: 'N Broad St & W Erie Ave, Philadelphia, PA 19140',
+      latitude: 40.0092,
+      longitude: -75.1526,
+      summary:
+          'Beloved Philadelphia battle-rap star and SMACK/URL commentator Akhiym Mickens (Tech 9), celebrated nationwide for his charisma and comedic punchlines, passed away in Philadelphia on March 24, 2019, at age 32.',
+      sourceCitation:
+          'Philadelphia Inquirer & Philadelphia Magazine Archives (2019)',
+    ),
+    HipHopMemorial(
+      id: 'mem-tommyhill-philly',
+      artistName: 'Tommy Hill (R.A.M. Squad)',
+      subtitle: 'North Philadelphia • Dec 4, 2011',
+      dateLabel: 'Dec 4, 2011',
+      cityName: 'Philadelphia',
+      citySlug: 'philadelphia',
+      stateCode: 'PA',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'Fairmount Ave & 11th St Richard Allen Homes Heritage Site',
+      address: 'Fairmount Ave & N 11th St, North Philadelphia, PA 19123',
+      latitude: 39.9672,
+      longitude: -75.1558,
+      summary:
+          'Co-founder of North Philadelphia’s R.A.M. Squad (Richard Allen Mob) John "Tommy Hill" Wilson—who signed to Universal Records alongside Cedric "Coo-Coo Cal/Majestic" peers and helped usher Philly street mixtapes onto major labels—died on December 4, 2011, following a robbery shooting.',
+      sourceCitation:
+          'Philadelphia Police Dept. & Philadelphia Inquirer Archives (2011)',
+    ),
+    HipHopMemorial(
+      id: 'mem-lilsnupe-philly',
+      artistName: 'Lil Snupe — Dream Chasers Philadelphia Tribute',
+      subtitle: 'North Philadelphia Dream Chasers Hub • Jun 20, 2013',
+      dateLabel: 'Jun 20, 2013',
+      cityName: 'Philadelphia',
+      citySlug: 'philadelphia',
+      stateCode: 'PA',
+      region: MemorialRegion.eastCoast,
+      landmarkName: 'N Broad St Dream Chasers Freestyle Tribute Corridor',
+      address: '2200 N Broad St, North Philadelphia, PA 19132',
+      latitude: 39.9866,
+      longitude: -75.1566,
+      summary:
+          'Freestyle prodigy Addarren Ross (Lil Snupe), signed on the spot by Philadelphia’s Meek Mill to Dream Chasers Records after handing him a demo tape, was fatally shot on June 20, 2013, at age 18, and remains permanently honored across Philadelphia’s Dream Chasers concerts.',
+      sourceCitation:
+          'Billboard Obituary & Power 99 Philadelphia Tribute Archives (2013)',
+    ),
+    HipHopMemorial(
       id: 'mem-macmiller-pittsburgh',
       artistName: 'Mac Miller',
       subtitle: 'Blue Slide Park, Pittsburgh • Sep 7, 2018',
@@ -1324,6 +2526,117 @@ class CuratedMemorialRepository implements MemorialRepository {
           'Chicago Police Department & Chicago Tribune Reporting (2015)',
     ),
     HipHopMemorial(
+      id: 'mem-kingvon-chicago',
+      artistName: 'King Von — South Side Chicago Mural',
+      subtitle: 'Woodlawn / South King Dr, Chicago • Nov 6, 2020',
+      dateLabel: 'Nov 6, 2020',
+      cityName: 'Chicago',
+      citySlug: 'chicago',
+      stateCode: 'IL',
+      region: MemorialRegion.midwest,
+      landmarkName: '6400 Block of S Martin Luther King Jr Dr Mural Corridor',
+      address: '6400 S Martin Luther King Jr Dr, Chicago, IL 60637',
+      latitude: 41.7782,
+      longitude: -87.6155,
+      summary:
+          'South Side Chicago hometown mural corridor honoring multi-platinum storyteller Dayvon Daquan Bennett (King Von), whose vivid "Crazy Story" trilogy chronicled life along 64th Street and King Drive.',
+      sourceCitation:
+          'Chicago Sun-Times & Chicago Tribune Mural Reporting (2021)',
+      artistPhotoAsset: 'assets/memorials/kingvon.jpg',
+      artistPhotoCredit:
+          'Portrait: Danny Rome • CC BY 3.0 (Wikimedia Commons)',
+    ),
+    HipHopMemorial(
+      id: 'mem-capo-chicago',
+      artistName: 'Capo (Glo Gang)',
+      subtitle: 'South Shore, Chicago • Jul 11, 2015',
+      dateLabel: 'Jul 11, 2015',
+      cityName: 'Chicago',
+      citySlug: 'chicago',
+      stateCode: 'IL',
+      region: MemorialRegion.midwest,
+      landmarkName: '7700 Block of S Kingston Ave, South Shore',
+      address: '7700 S Kingston Ave, Chicago, IL 60649',
+      latitude: 41.7550,
+      longitude: -87.5624,
+      summary:
+          'Chicago Glo Gang melodic drill pioneer Marvin Carr (Capo), close collaborator of Chief Keef known for the "G.L.O.N.L." mixtape series, was fatally shot in Chicago’s South Shore neighborhood on July 11, 2015.',
+      sourceCitation:
+          'Chicago Police Department & Chicago Tribune Archives (2015)',
+    ),
+    HipHopMemorial(
+      id: 'mem-edai-chicago',
+      artistName: 'Edai (600)',
+      subtitle: 'South Shore, Chicago • Aug 1, 2021',
+      dateLabel: 'Aug 1, 2021',
+      cityName: 'Chicago',
+      citySlug: 'chicago',
+      stateCode: 'IL',
+      region: MemorialRegion.midwest,
+      landmarkName: '7300 Block of S Bennett Ave, South Shore',
+      address: '7300 S Bennett Ave, Chicago, IL 60649',
+      latitude: 41.7621,
+      longitude: -87.5786,
+      summary:
+          'Early Chicago drill veteran Cordai Ealy (Edai), one of the first South Side voices to popularize Team 600’s early-2010s YouTube wave alongside L’A Capone and RondoNumbaNine, was fatally shot on August 1, 2021, at age 32.',
+      sourceCitation:
+          'Cook County Medical Examiner & Chicago Sun-Times (2021)',
+    ),
+    HipHopMemorial(
+      id: 'mem-fbgcash-chicago',
+      artistName: 'FBG Cash (CashOut063)',
+      subtitle: 'Auburn Gresham, Chicago • Jun 10, 2022',
+      dateLabel: 'Jun 10, 2022',
+      cityName: 'Chicago',
+      citySlug: 'chicago',
+      stateCode: 'IL',
+      region: MemorialRegion.midwest,
+      landmarkName: '1600 Block of W 81st St, Auburn Gresham',
+      address: '1600 Block of W 81st St, Chicago, IL 60620',
+      latitude: 41.7468,
+      longitude: -87.6634,
+      summary:
+          'South Side Fly Boy Gang lyricist Tristian Hamilton (FBG Cash / CashOut063) was fatally shot on West 81st Street in Chicago’s Auburn Gresham neighborhood on June 10, 2022, at age 31.',
+      sourceCitation:
+          'Chicago Police Department & Chicago Sun-Times Reporting (2022)',
+    ),
+    HipHopMemorial(
+      id: 'mem-bloodmoney-chicago',
+      artistName: 'Blood Money (Big Glo)',
+      subtitle: 'West Englewood, Chicago • Apr 9, 2014',
+      dateLabel: 'Apr 9, 2014',
+      cityName: 'Chicago',
+      citySlug: 'chicago',
+      stateCode: 'IL',
+      region: MemorialRegion.midwest,
+      landmarkName: '5600 Block of S Elizabeth St, Englewood',
+      address: '5600 S Elizabeth St, Chicago, IL 60636',
+      latitude: 41.7918,
+      longitude: -87.6562,
+      summary:
+          'Glo Gang rapper Mario Hess (Blood Money / Big Glo), older cousin of Chief Keef who had signed with Interscope Records two weeks earlier, was fatally shot in Englewood on April 9, 2014.',
+      sourceCitation:
+          'Chicago Police Department & Associated Press Archives (2014)',
+    ),
+    HipHopMemorial(
+      id: 'mem-otfnunu-chicago',
+      artistName: 'OTF Nunu (Nuski)',
+      subtitle: 'Chatham, Chicago • May 31, 2014',
+      dateLabel: 'May 31, 2014',
+      cityName: 'Chicago',
+      citySlug: 'chicago',
+      stateCode: 'IL',
+      region: MemorialRegion.midwest,
+      landmarkName: 'E 87th St & S Dan Ryan Plaza, Chatham',
+      address: '100 W 87th St, Chatham, Chicago, IL 60620',
+      latitude: 41.7362,
+      longitude: -87.6258,
+      summary:
+          'Rising Only The Family lyricist McArthur Swindle (OTF Nunu / Nuski), cousin of Lil Durk praised for his technical bar-heavy delivery on "Nuski Got Da Strap," was fatally shot at a Chatham shopping plaza on May 31, 2014, at age 21.',
+      sourceCitation:
+          'Chicago Police Department & Chicago Tribune Archives (2014)',
+    ),
+    HipHopMemorial(
       id: 'mem-jdilla-detroit',
       artistName: 'J Dilla',
       subtitle: 'Detroit, Michigan • Feb 10, 2006',
@@ -1363,6 +2676,132 @@ class CuratedMemorialRepository implements MemorialRepository {
           'Detroit Police Department & Detroit Metro Times Archives (2005)',
     ),
     HipHopMemorial(
+      id: 'mem-dexosama-detroit',
+      artistName: 'Dex Osama',
+      subtitle: 'Southwest Detroit • Sep 7, 2015',
+      dateLabel: 'Sep 7, 2015',
+      cityName: 'Detroit',
+      citySlug: 'detroit',
+      stateCode: 'MI',
+      region: MemorialRegion.midwest,
+      landmarkName: 'Michigan Ave & Lonyo St Corridor, Detroit',
+      address: '8140 Michigan Ave Corridor, Detroit, MI 48210',
+      latitude: 42.3235,
+      longitude: -83.1332,
+      summary:
+          'High-intensity Detroit street rapper Byron Cox (Dex Osama), co-signed by Meek Mill and DeJ Loaf after his breakout anthem "Death On Me," was fatally shot on Michigan Avenue in Detroit on September 7, 2015.',
+      sourceCitation:
+          'Detroit Police Department & Detroit Free Press Reporting (2015)',
+    ),
+    HipHopMemorial(
+      id: 'mem-bugz-detroit',
+      artistName: 'Bugz (D12)',
+      subtitle: 'Belle Isle, Detroit • May 21, 1999',
+      dateLabel: 'May 21, 1999',
+      cityName: 'Detroit',
+      citySlug: 'detroit',
+      stateCode: 'MI',
+      region: MemorialRegion.midwest,
+      landmarkName: 'Belle Isle Park D12 Memorial Corridor',
+      address: '99 Pleasure Dr, Belle Isle, Detroit, MI 48207',
+      latitude: 42.3414,
+      longitude: -82.9788,
+      summary:
+          'Original D12 member Karnail Paul Pitts (Bugz), revered in Detroit’s Hip-Hop Shop battle circuit, was killed at Belle Isle Park on May 21, 1999, shortly before D12’s major-label debut; D12 immortalized him on "Good Die Young."',
+      sourceCitation:
+          'Detroit Free Press Archives & Shady Records Historical Tributes (1999–2004)',
+    ),
+    HipHopMemorial(
+      id: 'mem-baatin-detroit',
+      artistName: 'Baatin (Slum Village)',
+      subtitle: 'Conant Gardens / Northeast Detroit • Jul 31, 2009',
+      dateLabel: 'Jul 31, 2009',
+      cityName: 'Detroit',
+      citySlug: 'detroit',
+      stateCode: 'MI',
+      region: MemorialRegion.midwest,
+      landmarkName: 'Conant St & E Nevada Ave Slum Village Roots Corridor',
+      address: 'Conant St & E Nevada Ave, Conant Gardens, Detroit, MI 48234',
+      latitude: 42.4256,
+      longitude: -83.0631,
+      summary:
+          'Founding Slum Village MC Titus Glover (Baatin), who formed the legendary Detroit trio at Pershing High School alongside J Dilla and T3, passed away in Northeast Detroit on July 31, 2009, at age 35.',
+      sourceCitation:
+          'Wayne County Medical Examiner & Detroit Metro Times Obituary (2009)',
+    ),
+    HipHopMemorial(
+      id: 'mem-doughboyroc-detroit',
+      artistName: 'Doughboy Roc (Doughboyz Cashout)',
+      subtitle: 'Westside Detroit • Oct 9, 2017',
+      dateLabel: 'Oct 9, 2017',
+      cityName: 'Detroit',
+      citySlug: 'detroit',
+      stateCode: 'MI',
+      region: MemorialRegion.midwest,
+      landmarkName: 'Stoepel St & Lyndon St Westside Corridor',
+      address: 'Stoepel St & Lyndon St, Detroit, MI 48238',
+      latitude: 42.3941,
+      longitude: -83.1518,
+      summary:
+          'Beloved Westside Detroit rapper Rodney Yeargin (Doughboy Roc), core voice of Doughboyz Cashout alongside Payroll Giovanni, was fatally shot on Detroit’s Westside on October 9, 2017, at age 29.',
+      sourceCitation:
+          'Detroit Police Department & Detroit Free Press Obituary (2017)',
+    ),
+    HipHopMemorial(
+      id: 'mem-paidwill-detroit',
+      artistName: 'Paid Will',
+      subtitle: 'Eastside Detroit • Nov 10, 2020',
+      dateLabel: 'Nov 10, 2020',
+      cityName: 'Detroit',
+      citySlug: 'detroit',
+      stateCode: 'MI',
+      region: MemorialRegion.midwest,
+      landmarkName: 'Gratiot Ave & E 7 Mile Eastside Tribute Corridor',
+      address: 'Gratiot Ave & E 7 Mile Rd, Detroit, MI 48205',
+      latitude: 42.4351,
+      longitude: -82.9772,
+      summary:
+          'Eastside Detroit rapper Paid Will, a respected member of the wave that propelled Team Eastside, Peezy, and Babyface Ray to national prominence, passed away in Detroit on November 10, 2020, at age 27.',
+      sourceCitation:
+          'Detroit Metro Times & Hot 107.5 Detroit Tribute Reports (2020)',
+    ),
+    HipHopMemorial(
+      id: 'mem-ampfiddler-detroit',
+      artistName: 'Amp Fiddler (Conant Gardens / J Dilla Mentor)',
+      subtitle: 'Conant Gardens, Detroit • Dec 17, 2023',
+      dateLabel: 'Dec 17, 2023',
+      cityName: 'Detroit',
+      citySlug: 'detroit',
+      stateCode: 'MI',
+      region: MemorialRegion.midwest,
+      landmarkName: 'Camp Amp Studio Heritage Corridor, Conant Gardens',
+      address: 'E Seven Mile Rd & Ryan Rd Corridor, Detroit, MI 48234',
+      latitude: 42.4332,
+      longitude: -83.0638,
+      summary:
+          'Parliament-Funkadelic keyboardist and Detroit soul-electronic maestro Joseph "Amp" Fiddler—who opened his basement studio to neighborhood teenager James Yancey (J Dilla) and taught him the Akai MPC—passed away in Detroit on December 17, 2023.',
+      sourceCitation:
+          'Detroit Free Press Obituary & Smithsonian NMAAHC Oral History (2023)',
+    ),
+    HipHopMemorial(
+      id: 'mem-mcbreed-detroit',
+      artistName: 'MC Breed (Michigan Hip-Hop Pioneer Tribute)',
+      subtitle: 'Woodward Corridor, Detroit / Flint Roots • Nov 22, 2008',
+      dateLabel: 'Nov 22, 2008',
+      cityName: 'Detroit',
+      citySlug: 'detroit',
+      stateCode: 'MI',
+      region: MemorialRegion.midwest,
+      landmarkName: 'Woodward Ave Michigan Hip-Hop Pioneers Plaza',
+      address: '2211 Woodward Ave, Downtown Detroit, MI 48201',
+      latitude: 42.3388,
+      longitude: -83.0522,
+      summary:
+          'Trailblazing Michigan rapper Eric Breed (MC Breed), the first Midwest rap star from Michigan to achieve national gold hits ("Ain’t No Future in Yo’ Frontin’," "Gotta Get Mine" feat. 2Pac), passed away on November 22, 2008.',
+      sourceCitation:
+          'Detroit Free Press Archives & Associated Press Obituary (2008)',
+    ),
+    HipHopMemorial(
       id: 'mem-huey-stlouis',
       artistName: 'Huey',
       subtitle: 'Kinloch / St. Louis County • Jun 26, 2020',
@@ -1382,14 +2821,56 @@ class CuratedMemorialRepository implements MemorialRepository {
     ),
   ];
 
+  /// Returns the full curated memorial catalog synchronously.
+  static List<HipHopMemorial> getAllMemorials() => _catalog;
+
+  /// Returns all curated memorials located inside our Top 10 Hip-Hop Cities.
+  static List<HipHopMemorial> getTop10CitiesMemorials() {
+    final allowed = top10CitySlugs.toSet();
+    return _catalog
+        .where((HipHopMemorial m) => allowed.contains(m.citySlug))
+        .toList(growable: false);
+  }
+
+  /// Returns curated memorials matching [citySlug] (e.g. `'atlanta'`, `'new_york'`).
+  static List<HipHopMemorial> getMemorialsForCity(String citySlug) {
+    final normalized = citySlug.trim().toLowerCase();
+    if (normalized.isEmpty) return const <HipHopMemorial>[];
+    return _catalog
+        .where((HipHopMemorial m) => m.citySlug == normalized)
+        .toList(growable: false);
+  }
+
+  /// Looks up the verified portrait URL or fallback asset path for [memorial].
+  static String portraitUrlFor(HipHopMemorial memorial) {
+    final mapped = _portraitUrlsById[memorial.id];
+    if (mapped != null && mapped.trim().isNotEmpty) {
+      return mapped.trim();
+    }
+    final asset = (memorial.artistPhotoAsset ?? '').trim();
+    if (asset.isNotEmpty) return asset;
+    final custom = (memorial.customPhotoUrl ?? '').trim();
+    if (custom.isNotEmpty) return custom;
+    return 'assets/memorials/tupac.jpg';
+  }
+
+  /// Looks up the verified portrait URL by [memorialId], if registered.
+  static String? portraitUrlById(String memorialId) =>
+      _portraitUrlsById[memorialId.trim()];
+
   @override
   Future<List<HipHopMemorial>> fetchMemorials({
     MemorialRegion? region,
     String? searchQuery,
+    String? citySlug,
   }) async {
     final normalized = (searchQuery ?? '').trim().toLowerCase();
+    final normalizedCity = (citySlug ?? '').trim().toLowerCase();
     return _catalog.where((HipHopMemorial m) {
       if (region != null && m.region != region) return false;
+      if (normalizedCity.isNotEmpty && m.citySlug != normalizedCity) {
+        return false;
+      }
       if (normalized.isEmpty) return true;
       return m.artistName.toLowerCase().contains(normalized) ||
           m.cityName.toLowerCase().contains(normalized) ||

@@ -406,6 +406,17 @@ service cloud.firestore {
       allow write: if false; // Backend Cloud Function (createRootsTrail) / Admin SDK only
     }
 
+    // ─────────────────── AppDistro Registry & Living Receipts ───────────────────
+    match /appdistro_apps/{appId} {
+      allow read: if true;
+      allow write: if false; // Admin SDK / platform onboarding only
+    }
+
+    match /appdistro_receipts/{receiptId} {
+      allow read: if true;
+      allow write: if false; // Backend Cloud Function (appDistroExecute) / Admin SDK only
+    }
+
     // ─────────────────────── Default deny ───────────────────────
     match /{document=**} {
       allow read, write: if false;

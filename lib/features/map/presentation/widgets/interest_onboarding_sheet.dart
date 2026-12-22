@@ -261,7 +261,7 @@ class _InterestOnboardingSheetState
                         ),
                         SizedBox(height: 4),
                         Text(
-                          'Choose the layers you want live on your map to eliminate clutter. Re-open anytime from Customize My Map.',
+                          'Personalize HipHop Maps — curate Top 20 Rappers, Culture Spots, HipHop Family Tree & civic layers to eliminate clutter. Re-open anytime from Customize My Map.',
                           style: TextStyle(
                             color: AppTheme.textSecondary,
                             fontSize: 12,
@@ -501,7 +501,7 @@ class _Day0ProIntroCard extends StatelessWidget {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Your curated map is live. Go Pro anytime for full civic intelligence:',
+                        'Your curated HipHop Maps experience is live. Go Pro anytime for full access:',
                         style: TextStyle(
                           color: AppTheme.textSecondary,
                           fontSize: 11.5,
@@ -530,7 +530,7 @@ class _Day0ProIntroCard extends StatelessWidget {
             const SizedBox(height: 10),
             const _Day0ProPerkRow(
               icon: Icons.block_rounded,
-              text: '100% Ad-Free across map, radio & memorials',
+              text: '100% Ad-Free across HipHop Maps, Culture Spots & memorials',
             ),
             const SizedBox(height: 6),
             const _Day0ProPerkRow(

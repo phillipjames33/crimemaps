@@ -39,37 +39,51 @@ _MapViewportState _$MapViewportStateFromJson(
   highSeverityOnly: json['highSeverityOnly'] as bool? ?? false,
   showMugshotsOnly: json['showMugshotsOnly'] as bool? ?? false,
   showSavedOnly: json['showSavedOnly'] as bool? ?? false,
+  activeCategoryMode:
+      $enumDecodeNullable(
+        _$MapCategoryModeEnumMap,
+        json['activeCategoryMode'],
+      ) ??
+      MapCategoryMode.hipHop,
+  activeCultureSpotFilter: $enumDecodeNullable(
+    _$CultureSpotCategoryEnumMap,
+    json['activeCultureSpotFilter'],
+  ),
 );
 
-Map<String, dynamic> _$MapViewportStateToJson(_MapViewportState instance) =>
-    <String, dynamic>{
-      'scope': _$MapScopeEnumMap[instance.scope]!,
-      'centerLat': instance.centerLat,
-      'centerLng': instance.centerLng,
-      'zoom': instance.zoom,
-      'tilt': instance.tilt,
-      'bearing': instance.bearing,
-      'activeCitySlug': instance.activeCitySlug,
-      'activeCityName': instance.activeCityName,
-      'activeStateCode': instance.activeStateCode,
-      'activeZipCode': instance.activeZipCode,
-      'carFollowMode': instance.carFollowMode,
-      'showMemorialsLayer': instance.showMemorialsLayer,
-      'showIncidentsLayer': instance.showIncidentsLayer,
-      'showTerritoriesLayer': instance.showTerritoriesLayer,
-      'showCamerasLayer': instance.showCamerasLayer,
-      'showCreatorPinsLayer': instance.showCreatorPinsLayer,
-      'showLivePinsLayer': instance.showLivePinsLayer,
-      'showResidentialDensityLayer': instance.showResidentialDensityLayer,
-      'camerasAlwaysOn': instance.camerasAlwaysOn,
-      'memorialsAlwaysOn': instance.memorialsAlwaysOn,
-      'introRevealActive': instance.introRevealActive,
-      'searchQuery': instance.searchQuery,
-      'selectedCategory': _$IncidentCategoryEnumMap[instance.selectedCategory],
-      'highSeverityOnly': instance.highSeverityOnly,
-      'showMugshotsOnly': instance.showMugshotsOnly,
-      'showSavedOnly': instance.showSavedOnly,
-    };
+Map<String, dynamic> _$MapViewportStateToJson(
+  _MapViewportState instance,
+) => <String, dynamic>{
+  'scope': _$MapScopeEnumMap[instance.scope]!,
+  'centerLat': instance.centerLat,
+  'centerLng': instance.centerLng,
+  'zoom': instance.zoom,
+  'tilt': instance.tilt,
+  'bearing': instance.bearing,
+  'activeCitySlug': instance.activeCitySlug,
+  'activeCityName': instance.activeCityName,
+  'activeStateCode': instance.activeStateCode,
+  'activeZipCode': instance.activeZipCode,
+  'carFollowMode': instance.carFollowMode,
+  'showMemorialsLayer': instance.showMemorialsLayer,
+  'showIncidentsLayer': instance.showIncidentsLayer,
+  'showTerritoriesLayer': instance.showTerritoriesLayer,
+  'showCamerasLayer': instance.showCamerasLayer,
+  'showCreatorPinsLayer': instance.showCreatorPinsLayer,
+  'showLivePinsLayer': instance.showLivePinsLayer,
+  'showResidentialDensityLayer': instance.showResidentialDensityLayer,
+  'camerasAlwaysOn': instance.camerasAlwaysOn,
+  'memorialsAlwaysOn': instance.memorialsAlwaysOn,
+  'introRevealActive': instance.introRevealActive,
+  'searchQuery': instance.searchQuery,
+  'selectedCategory': _$IncidentCategoryEnumMap[instance.selectedCategory],
+  'highSeverityOnly': instance.highSeverityOnly,
+  'showMugshotsOnly': instance.showMugshotsOnly,
+  'showSavedOnly': instance.showSavedOnly,
+  'activeCategoryMode': _$MapCategoryModeEnumMap[instance.activeCategoryMode]!,
+  'activeCultureSpotFilter':
+      _$CultureSpotCategoryEnumMap[instance.activeCultureSpotFilter],
+};
 
 const _$MapScopeEnumMap = {
   MapScope.area: 'area',
@@ -82,4 +96,17 @@ const _$IncidentCategoryEnumMap = {
   IncidentCategory.property: 'property',
   IncidentCategory.trafficDui: 'trafficDui',
   IncidentCategory.other: 'other',
+};
+
+const _$MapCategoryModeEnumMap = {
+  MapCategoryMode.hipHop: 'hipHop',
+  MapCategoryMode.crime: 'crime',
+};
+
+const _$CultureSpotCategoryEnumMap = {
+  CultureSpotCategory.studio: 'studio',
+  CultureSpotCategory.label: 'label',
+  CultureSpotCategory.mediaRadioPodcast: 'mediaRadioPodcast',
+  CultureSpotCategory.venueClub: 'venueClub',
+  CultureSpotCategory.streetwear: 'streetwear',
 };

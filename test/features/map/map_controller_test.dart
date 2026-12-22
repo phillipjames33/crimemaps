@@ -53,83 +53,59 @@ void main() {
     });
 
     test(
-        'includes Oklahoma City near top and 35 major U.S. cities across mugshot-permitting states',
+        'includes exact Top 10 Hip-Hop U.S. cities in ranked preset order',
         () {
-      expect(MapController.cityPresets.length, greaterThanOrEqualTo(34));
+      expect(MapController.cityPresets.length, equals(10));
 
-      final okcIndex = MapController.cityPresets.indexWhere(
-        (CityPreset p) => p.citySlug == 'oklahoma_city',
+      final atlIndex = MapController.cityPresets.indexWhere(
+        (CityPreset p) => p.citySlug == 'atlanta',
       );
-      expect(okcIndex, greaterThanOrEqualTo(0));
-      expect(okcIndex, lessThanOrEqualTo(2));
+      expect(atlIndex, equals(0));
 
-      final okc = MapController.cityPresets[okcIndex];
-      expect(okc.cityName, equals('Oklahoma City'));
-      expect(okc.stateCode, equals('OK'));
-      expect(okc.zipCode, equals('73102'));
-      expect(okc.latitude, closeTo(35.4676, 0.001));
-      expect(okc.longitude, closeTo(-97.5164, 0.001));
+      final dallas = MapController.cityPresets.firstWhere(
+        (CityPreset p) => p.citySlug == 'dallas',
+      );
+      expect(dallas.cityName, equals('Dallas'));
+      expect(dallas.stateCode, equals('TX'));
+      expect(dallas.zipCode, equals('75201'));
+      expect(dallas.latitude, closeTo(32.7767, 0.001));
+      expect(dallas.longitude, closeTo(-96.7970, 0.001));
 
       final slugs = MapController.cityPresets.map((CityPreset p) => p.citySlug);
       expect(
         slugs,
         containsAll(<String>[
           'atlanta',
-          'oklahoma_city',
-          'tulsa',
-          'dallas',
-          'houston',
-          'austin',
-          'miami',
-          'jacksonville',
-          'orlando',
-          'tampa',
+          'new_york',
           'chicago',
+          'los_angeles',
           'detroit',
           'memphis',
-          'nashville',
-          'phoenix',
-          'little_rock',
-          'denver',
-          'indianapolis',
-          'des_moines',
-          'wichita',
-          'louisville',
-          'new_orleans',
-          'kansas_city',
-          'las_vegas',
-          'charlotte',
-          'columbus',
+          'houston',
+          'dallas',
+          'miami',
           'philadelphia',
-          'columbia',
-          'birmingham',
-          'milwaukee',
-          'seattle',
-          'savannah',
-          'los_angeles',
-          'san_francisco',
-          'new_york',
         ]),
       );
     });
 
-    test('findClosestCityPreset returns nearest major U.S. metro via Haversine',
+    test('findClosestCityPreset returns nearest Top 10 Hip-Hop metro via Haversine',
         () {
-      // Norman, OK -> snaps to Oklahoma City, OK
-      final nearOkc = MapController.findClosestCityPreset(35.2226, -97.4395);
-      expect(nearOkc.citySlug, equals('oklahoma_city'));
+      // Norman, OK -> snaps to nearest Top 10 city: Dallas, TX
+      final nearDallasFromOk = MapController.findClosestCityPreset(35.2226, -97.4395);
+      expect(nearDallasFromOk.citySlug, equals('dallas'));
 
       // Fort Worth, TX -> snaps to Dallas, TX
       final nearDallas = MapController.findClosestCityPreset(32.7555, -97.3308);
       expect(nearDallas.citySlug, equals('dallas'));
 
-      // Bellevue, WA -> snaps to Seattle, WA
-      final nearSeattle = MapController.findClosestCityPreset(47.6101, -122.2015);
-      expect(nearSeattle.citySlug, equals('seattle'));
+      // Brooklyn, NY -> snaps to New York, NY
+      final nearNewYork = MapController.findClosestCityPreset(40.6782, -73.9442);
+      expect(nearNewYork.citySlug, equals('new_york'));
 
-      // St. Petersburg, FL -> snaps to Tampa, FL
-      final nearTampa = MapController.findClosestCityPreset(27.7676, -82.6403);
-      expect(nearTampa.citySlug, equals('tampa'));
+      // Fort Lauderdale, FL -> snaps to Miami, FL
+      final nearMiami = MapController.findClosestCityPreset(26.1224, -80.1373);
+      expect(nearMiami.citySlug, equals('miami'));
     });
 
     test(
@@ -140,16 +116,16 @@ void main() {
 
       final notifier = container.read(mapControllerProvider.notifier);
 
-      // Initial launch near Oklahoma City snaps to Oklahoma City in MapScope.city
+      // Initial launch near OKC/North Texas snaps to closest Top 10 city (Dallas) in MapScope.city
       final snapped = notifier.snapToClosestMajorCityIfUnset(
         latitude: 35.47,
         longitude: -97.52,
       );
-      expect(snapped?.citySlug, equals('oklahoma_city'));
+      expect(snapped?.citySlug, equals('dallas'));
       final afterSnap = container.read(mapControllerProvider);
       expect(afterSnap.scope, equals(MapScope.city));
-      expect(afterSnap.activeCitySlug, equals('oklahoma_city'));
-      expect(afterSnap.activeStateCode, equals('OK'));
+      expect(afterSnap.activeCitySlug, equals('dallas'));
+      expect(afterSnap.activeStateCode, equals('TX'));
       expect(afterSnap.zoom, equals(11.5));
       expect(afterSnap.tilt, equals(30.0));
       expect(afterSnap.carFollowMode, isFalse);
@@ -162,7 +138,7 @@ void main() {
       expect(secondSnap, isNull);
       expect(
         container.read(mapControllerProvider).activeCitySlug,
-        equals('oklahoma_city'),
+        equals('dallas'),
       );
 
       // Fresh container where user manually jumps before GPS resolves
@@ -203,14 +179,14 @@ void main() {
       expect(chicagoState.centerLng, equals(chicago.longitude));
 
       // Jump by slug
-      expect(notifier.selectCityBySlug('oklahoma_city'), isTrue);
+      expect(notifier.selectCityBySlug('detroit'), isTrue);
       expect(
         container.read(mapControllerProvider).activeCitySlug,
-        equals('oklahoma_city'),
+        equals('detroit'),
       );
       expect(
         container.read(mapControllerProvider).activeStateCode,
-        equals('OK'),
+        equals('MI'),
       );
 
       // Jump by ZIP code via submitSearch

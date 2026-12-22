@@ -54,14 +54,19 @@ void main() {
         findsNothing,
       );
 
-      // Expand Filter Control Panel from the search pill.
+      // Expand Filter Control Panel from the search pill (HipHop tab default).
       await tester.tap(find.byKey(const Key('map_filter_toggle_button')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('map_filter_control_panel')), findsOneWidget);
       expect(find.text('My Area (5 mi)'), findsOneWidget);
-      expect(find.text('Mugshots Only'), findsOneWidget);
       expect(find.text('Memorials'), findsOneWidget);
+      expect(find.text('Indie Streams'), findsOneWidget);
       expect(find.text('3D Tilt'), findsOneWidget);
+
+      // Switch to Crime tab to confirm crime-scoped filters (e.g. Mugshots Only).
+      await tester.tap(find.byKey(const Key('map_tab_crime')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mugshots Only'), findsOneWidget);
 
       // Collapse panel back before opening navigation drawer.
       await tester.tap(find.byKey(const Key('map_filter_toggle_button')));
@@ -77,7 +82,7 @@ void main() {
       expect(find.text('Live Crime Map'), findsOneWidget);
       expect(find.text('Hip-Hop Memorials'), findsOneWidget);
       expect(find.text('Indie Stream/Podcast'), findsOneWidget);
-      expect(find.text('Roots & Streams (Family Tree)'), findsOneWidget);
+      expect(find.text('HipHop Family Tree'), findsOneWidget);
 
       // Scroll drawer list so lower items & disclaimer tile are built in viewport.
       final drawerList = find.descendant(

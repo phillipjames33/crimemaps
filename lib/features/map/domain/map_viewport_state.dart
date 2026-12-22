@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../culture_spots/domain/culture_spot_model.dart';
 import '../../incidents/domain/incident_model.dart';
 import '../../incidents/domain/incident_repository.dart';
 import 'decluttered_pin_feed.dart';
@@ -36,6 +37,8 @@ abstract class MapViewportState with _$MapViewportState {
     @Default(false) bool highSeverityOnly,
     @Default(false) bool showMugshotsOnly,
     @Default(false) bool showSavedOnly,
+    @Default(MapCategoryMode.hipHop) MapCategoryMode activeCategoryMode,
+    CultureSpotCategory? activeCultureSpotFilter,
     @JsonKey(includeFromJson: false, includeToJson: false)
     ExactLocationFocus? exactLocationFocus,
   }) = _MapViewportState;

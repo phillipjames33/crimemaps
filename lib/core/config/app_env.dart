@@ -321,6 +321,12 @@ class AppEnv {
         host == 'sheriffleefl.org' ||
         host == 'www.ccsheriff.net' ||
         host == 'ccsheriff.net' ||
+        // Hip-Hop Maps artist / memorial portrait hosts (mirrors the
+        // functions/src/handlers/mugshotPhotoProxy.ts SSRF allowlist).
+        host == 'upload.wikimedia.org' ||
+        host == 'commons.wikimedia.org' ||
+        host == 'mzstatic.com' ||
+        host.endsWith('.mzstatic.com') ||
         (host.startsWith('jailbase') && host.endsWith('.s3.amazonaws.com'));
   }
 

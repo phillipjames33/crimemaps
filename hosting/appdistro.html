@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AppDistro — Distribute Any App Inside Apple Messages, Google Messages, WhatsApp &amp; Telegram</title>
+  <meta name="description" content="Distribute Any App Inside Apple Messages, Google Messages, WhatsApp &amp; Telegram — Zero App Store Friction. Built with 1 Core Service Layer rendered into Preview, WebView, and OS Layer Receipts. Flagship App #1: HipHop Maps.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AppDistro — Universal Messenger App Distribution Platform">
+  <meta property="og:description" content="1 Core Service Layer (Identity, Permissions, State, Payments, Agent Actions, Receipts) rendered into Preview, WebView, and OS surfaces. Flagship App #1: HipHop Maps.">
+  <meta property="og:url" content="https://crimemaps-515702.web.app/appdistro">
+  <meta property="og:image" content="https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/featured.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AppDistro — Zero-Friction Messenger App Distribution">
+  <meta name="twitter:image" content="https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/featured.png">
+  <link rel="manifest" href="/.well-known/chatapp.json">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .ad-hero {
+      background:
+        radial-gradient(circle at 86% 16%, rgba(56, 189, 248, 0.2) 0%, transparent 45%),
+        radial-gradient(circle at 14% 88%, rgba(245, 158, 11, 0.16) 0%, transparent 46%),
+        linear-gradient(160deg, #101828 0%, #172338 100%);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 18px;
+      padding: 34px 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 20px 46px rgba(0, 0, 0, 0.45);
+    }
+    .ad-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #bae6fd;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .ad-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+    }
+    .demo-panel {
+      background: linear-gradient(165deg, #11192a 0%, #162238 100%);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 18px;
+      padding: 26px 24px;
+      margin: 24px 0;
+    }
+    .demo-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+      margin-bottom: 14px;
+    }
+    .ad-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .ad-select, .ad-input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #2a3c59;
+      background: #0b111d;
+      color: #f8fafc;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .btn.amber-cta {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+      color: #120c02;
+      border-color: transparent;
+      cursor: pointer;
+    }
+    .receipt-box {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 14px;
+      background: #090e18;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .receipt-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 740px) {
+      .receipt-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .receipt-highlights {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+    .receipt-highlights li {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid #22314a;
+      color: #e2e8f0;
+      font-size: 0.86rem;
+      margin: 0;
+    }
+    .receipt-og-preview {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid #2a3c59;
+      display: block;
+    }
+    .code-block {
+      background: #090e18;
+      border: 1px solid #24344d;
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      color: #bae6fd;
+      line-height: 1.5;
+    }
+    .messenger-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .messenger-chip {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.36);
+      color: #6ee7b7;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <a class="brand" href="/">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>AppDistro &times; HipHop Maps</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/">Overview</a>
+        <a href="/appdistro" class="active">AppDistro</a>
+        <a href="/app/">Live Web App</a>
+        <a href="/creators">Creators</a>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
+        <a href="/removal.html">Free Removal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="ad-hero">
+      <span class="ad-kicker">
+        <span class="ad-dot" aria-hidden="true"></span>
+        <span>Universal Messenger Distribution Protocol &bull; Flagship App #1 Live</span>
+      </span>
+      <h1>Distribute Any App Inside Apple Messages, Google Messages, WhatsApp &amp; Telegram — Zero App Store Friction</h1>
+      <p class="lead">
+        <strong>AppDistro</strong> gives any app or developer one neutral core service layer
+        (<strong>Identity, Permissions, State, Payments, Agent-Callable Actions &amp; Receipts</strong>)
+        compiled automatically into the three surfaces every messenger renders:
+        <strong>1200&times;630 Living OG Previews</strong>, <strong>&lt; 50 KB Instant WebView Micro-Shells</strong>,
+        and <strong>OS-Level App Links &amp; Manifests</strong>.
+      </p>
+      <div class="messenger-chips" aria-label="Supported messengers">
+        <span class="messenger-chip">Apple Messages (iMessage)</span>
+        <span class="messenger-chip">Google Messages (RCS)</span>
+        <span class="messenger-chip">WhatsApp</span>
+        <span class="messenger-chip">Telegram Mini Apps</span>
+        <span class="messenger-chip">Discord Activities</span>
+        <span class="messenger-chip">SMS &amp; Mobile Web</span>
+      </div>
+      <div class="cta-row">
+        <a class="btn amber-cta" href="#live-demo">Try HipHop Maps Live Demo &rarr;</a>
+        <a class="btn" href="/app/">Open Flagship App #1: HipHop Maps</a>
+        <a class="btn secondary" href="/.well-known/chatapp.json" target="_blank" rel="noopener">Inspect chatapp.json Manifest</a>
+        <a class="btn secondary" href="#onboard-app">Onboard Your App</a>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="One Core Service Layer Rendered into Three Surfaces">
+      <article class="card">
+        <span class="badge">Core Service Layer</span>
+        <h3>1. Identity, Permissions, State &amp; Billing</h3>
+        <p>
+          Progressive <code>cap_uid</code> (<code>t0_guest</code> &rarr; <code>t1_messenger</code> &rarr;
+          <code>t2_passkey</code>), action-level rate limits, PII scrubbing, channel-aware billing
+          routing (Telegram Stars, Apple IAP, Discord SKU, Stripe Payment Element), and versioned
+          <code>appdistro_receipts</code>.
+        </p>
+      </article>
+      <article class="card">
+        <span class="badge amber">Surface 1 &amp; 2</span>
+        <h3>2. Living Previews &amp; &lt; 50 KB Micro-Shells</h3>
+        <p>
+          Every executed action mints a shareable <strong>Receipt</strong> with a dynamic
+          <code>1200&times;630</code> PNG card (<code>/api/og/appdistro/...</code>) and a zero-login
+          <code>&lt; 50 KB</code> WebView shell (<code>/d/&lt;appId&gt;/&lt;receiptId&gt;</code>)
+          with 1-tap share-back.
+        </p>
+      </article>
+      <article class="card">
+        <span class="badge emerald">Surface 3</span>
+        <h3>3. OS Layer &amp; Flagship App #1: HipHop Maps</h3>
+        <p>
+          Verified <code>/.well-known/chatapp.json</code> &amp; <code>assetlinks.json</code> deep-link
+          into <strong>HipHop Maps</strong> — featuring Top 20 Rappers, HipHop Family Tree, Culture
+          Spots &amp; Civic Safety across the Top 10 U.S. Hip-Hop Cities.
+        </p>
+      </article>
+    </section>
+
+    <section class="demo-panel" id="live-demo" aria-label="Live Interactive AppDistro Demo">
+      <span class="badge amber">Live Flagship App #1 &bull; HipHop Maps</span>
+      <h2 style="margin-top: 0;">Run a Live AppDistro Action &rarr; Mint a Viral Chat Receipt</h2>
+      <p>
+        Trigger <code>POST /api/appdistro/execute</code> live against Firebase Cloud Functions to
+        generate a real versioned Receipt, dynamic <code>1200&times;630</code> OG card, and
+        <code>&lt; 50 KB</code> Messenger Micro-Shell URL.
+      </p>
+
+      <div class="demo-controls">
+        <div>
+          <label class="ad-label" for="demoAction">Agent-Callable Action</label>
+          <select id="demoAction" class="ad-select">
+            <option value="city_top20">city_top20 — Top 20 City Rappers</option>
+            <option value="family_tree">family_tree — HipHop Family Tree</option>
+            <option value="culture_spots">culture_spots — City Culture Spots</option>
+            <option value="sonic_dna">sonic_dna — Sonic DNA Passport</option>
+          </select>
+        </div>
+        <div>
+          <label class="ad-label" for="demoCity">Top 10 Hip-Hop City</label>
+          <select id="demoCity" class="ad-select">
+            <option value="atlanta">Atlanta, GA</option>
+            <option value="new_york">New York, NY</option>
+            <option value="chicago">Chicago, IL</option>
+            <option value="los_angeles">Los Angeles, CA</option>
+            <option value="detroit">Detroit, MI</option>
+            <option value="memphis">Memphis, TN</option>
+            <option value="houston">Houston, TX</option>
+            <option value="dallas">Dallas, TX</option>
+            <option value="miami">Miami, FL</option>
+            <option value="philadelphia">Philadelphia, PA</option>
+          </select>
+        </div>
+        <div>
+          <label class="ad-label" for="demoChannel">Target Messenger Surface</label>
+          <select id="demoChannel" class="ad-select">
+            <option value="imessage">iMessage (Apple IAP / App Link)</option>
+            <option value="rcs">Google Messages (RCS)</option>
+            <option value="whatsapp">WhatsApp (Stripe WebView)</option>
+            <option value="telegram">Telegram (Stars XTR)</option>
+            <option value="discord">Discord (Activity SKU)</option>
+            <option value="sms">SMS / Universal Web</option>
+          </select>
+        </div>
+        <div>
+          <label class="ad-label" for="demoArtist">Artist (for Family Tree)</label>
+          <input id="demoArtist" class="ad-input" type="text" value="OutKast" placeholder="e.g. OutKast, Tupac Shakur, Nas">
+        </div>
+      </div>
+
+      <div class="cta-row" style="margin-top: 8px;">
+        <button id="runDemoBtn" type="button" class="btn amber-cta">Execute AppDistro Action &rarr;</button>
+        <a class="btn secondary" href="/api/appdistro/apps" target="_blank" rel="noopener">GET /api/appdistro/apps</a>
+        <a class="btn secondary" href="/d/hiphop-maps/featured" target="_blank" rel="noopener">Preview Sample Receipt Shell</a>
+      </div>
+      <p id="demoStatus" style="margin-top: 10px; margin-bottom: 0; font-size: 0.88rem; color: #6ee7b7;"></p>
+
+      <div id="receiptBox" class="receipt-box hidden" aria-live="polite">
+        <div class="receipt-grid">
+          <div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <span class="badge" id="rcptIdBadge">Receipt</span>
+              <span class="badge emerald" id="rcptRailBadge">Billing Rail</span>
+            </div>
+            <h3 id="rcptTitle" style="margin: 4px 0; color: #f8fafc; font-size: 1.25rem;"></h3>
+            <p id="rcptSub" style="margin: 0 0 8px; font-size: 0.9rem;"></p>
+            <ul id="rcptHighlights" class="receipt-highlights"></ul>
+            <div class="cta-row" style="margin-top: 10px;">
+              <a id="rcptShareLink" class="btn" href="#" target="_blank" rel="noopener">Open Micro-Shell (/d/...) &rarr;</a>
+              <a id="rcptCtaLink" class="btn secondary" href="/app/" target="_blank" rel="noopener">Open in HipHop Maps</a>
+            </div>
+          </div>
+          <div>
+            <span class="ad-label">1200&times;630 Living Receipt OG Card</span>
+            <img id="rcptOgImg" class="receipt-og-preview" alt="AppDistro Living Receipt Preview" src="">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="onboard-app" style="margin-bottom: 24px;">
+      <span class="badge emerald">Developer Onboarding</span>
+      <h2>Ship Your Web App Across 7 Messengers in Under One Day</h2>
+      <p>
+        Publish a <code>chatapp.json</code> manifest or register in <code>appdistro_apps/{appId}</code>.
+        AppDistro instantly exposes your app in <code>GET /api/appdistro/apps</code>, executes your
+        declared actions via <code>POST /api/appdistro/execute</code>, renders edge-cached
+        <code>1200&times;630</code> PNG cards, and wraps your actions in universal <code>/d/&lt;appId&gt;/&lt;receiptId&gt;</code>
+        Receipt Micro-Shells.
+      </p>
+      <pre class="code-block">POST https://crimemaps-515702.web.app/api/appdistro/execute
+Content-Type: application/json
+
+{
+  "appId": "hiphop-maps",
+  "action": "city_top20",
+  "channel": "imessage",
+  "params": { "citySlug": "atlanta" }
+}</pre>
+    </section>
+
+    <section class="card" id="registry-live">
+      <span class="badge">Live Registry</span>
+      <h2>Registered AppDistro Apps</h2>
+      <p id="registrySummary">Loading live AppDistro catalog&hellip;</p>
+      <div id="registryList" class="grid" style="margin-bottom: 0;"></div>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 AppDistro &bull; Flagship App #1: HipHop Maps.<br>
+    <a href="/">Overview</a> &middot;
+    <a href="/appdistro">AppDistro</a> &middot;
+    <a href="/app/">Live Web App</a> &middot;
+    <a href="/creators">Creators</a> &middot;
+    <a href="/privacy.html">Privacy</a> &middot;
+    <a href="/terms.html">Terms</a> &middot;
+    <a href="/removal.html">Free Removal</a>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var runBtn = document.getElementById('runDemoBtn');
+      var statusEl = document.getElementById('demoStatus');
+      var boxEl = document.getElementById('receiptBox');
+      var actionEl = document.getElementById('demoAction');
+      var cityEl = document.getElementById('demoCity');
+      var channelEl = document.getElementById('demoChannel');
+      var artistEl = document.getElementById('demoArtist');
+
+      function renderReceipt(receipt) {
+        document.getElementById('rcptIdBadge').textContent = receipt.receiptId;
+        document.getElementById('rcptRailBadge').textContent = 'Rail: ' + receipt.billingRail;
+        document.getElementById('rcptTitle').textContent = receipt.title;
+        document.getElementById('rcptSub').textContent = receipt.cityLabel + ' — ' + receipt.subtitle;
+        var list = document.getElementById('rcptHighlights');
+        while (list.firstChild) list.removeChild(list.firstChild);
+        (receipt.highlights || []).forEach(function (item) {
+          var li = document.createElement('li');
+          li.textContent = item;
+          list.appendChild(li);
+        });
+        var sharePath = '/d/' + encodeURIComponent(receipt.appId) + '/' + encodeURIComponent(receipt.receiptId);
+        var ogPath = '/api/og/appdistro/' + encodeURIComponent(receipt.appId) + '/' + encodeURIComponent(receipt.receiptId) + '.png';
+        document.getElementById('rcptShareLink').href = sharePath;
+        document.getElementById('rcptCtaLink').href = receipt.ctaUrl || '/app/';
+        document.getElementById('rcptOgImg').src = ogPath;
+        boxEl.classList.remove('hidden');
+      }
+
+      if (runBtn) {
+        runBtn.addEventListener('click', function () {
+          var action = actionEl.value;
+          var citySlug = cityEl.value;
+          var channel = channelEl.value;
+          var artistName = (artistEl.value || 'OutKast').trim();
+          var params = { citySlug: citySlug };
+          if (action === 'family_tree') params.artistName = artistName;
+          if (action === 'culture_spots') params.category = 'all';
+          if (action === 'sonic_dna') params.artists = ['Ma Rainey', artistName, 'Kendrick Lamar'];
+
+          runBtn.disabled = true;
+          statusEl.textContent = 'Executing AppDistro action "' + action + '"...';
+
+          fetch('/api/appdistro/execute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              appId: 'hiphop-maps',
+              action: action,
+              channel: channel,
+              params: params
+            })
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              runBtn.disabled = false;
+              if (!data || !data.ok || !data.receipt) {
+                statusEl.textContent = (data && data.error) || 'Could not execute action.';
+                return;
+              }
+              statusEl.textContent = 'Receipt minted (' + data.receipt.receiptId + ') via ' + data.identity.tier + '!';
+              renderReceipt(data.receipt);
+            })
+            .catch(function () {
+              runBtn.disabled = false;
+              statusEl.textContent = 'Network error calling /api/appdistro/execute.';
+            });
+        });
+      }
+
+      fetch('/api/appdistro/apps')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          var summary = document.getElementById('registrySummary');
+          var list = document.getElementById('registryList');
+          if (!data || !data.ok || !Array.isArray(data.apps)) {
+            summary.textContent = 'Flagship App #1: HipHop Maps (online)';
+            return;
+          }
+          summary.textContent = data.count + ' active app(s) registered on protocol ' + data.protocol + '.';
+          while (list.firstChild) list.removeChild(list.firstChild);
+          data.apps.forEach(function (app) {
+            var card = document.createElement('article');
+            card.className = 'card';
+            var h = document.createElement('h3');
+            h.textContent = '#' + app.rank + ' ' + app.name + ' (' + app.appId + ')';
+            var p = document.createElement('p');
+            p.textContent = app.tagline;
+            card.appendChild(h);
+            card.appendChild(p);
+            list.appendChild(card);
+          });
+        })
+        .catch(function () {
+          var summary = document.getElementById('registrySummary');
+          if (summary) summary.textContent = 'Flagship App #1: HipHop Maps (hiphop-maps) — Live across 7 messengers.';
+        });
+    })();
+  </script>
+</body>
+</html>

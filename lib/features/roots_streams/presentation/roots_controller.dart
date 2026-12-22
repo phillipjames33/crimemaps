@@ -245,7 +245,7 @@ class RootsShareResult {
   final bool persistedToServer;
 }
 
-/// Full immutable state for the Roots & Streams Ego-Graph and Digital Wristband.
+/// Full immutable state for the HipHop Family Tree Ego-Graph and Bookmarks.
 @immutable
 class RootsState {
   const RootsState({
@@ -691,7 +691,7 @@ class RootsController extends _$RootsController {
     return resolved;
   }
 
-  /// Resolves active Crime Maps IndieTracks inspired by [artist], using
+  /// Resolves active HipHop Maps IndieTracks inspired by [artist], using
   /// `track.influenceMbids` when present or city proximity fallback otherwise.
   List<IndieTrack> resolveLocalIndieDescendants(
     RootsArtist artist,
@@ -721,7 +721,7 @@ class RootsController extends _$RootsController {
     );
   }
 
-  // ────────────────── Digital Wristband & Sonic DNA ──────────────────
+  // ────────────────── Bookmarks & Sonic DNA ──────────────────
 
   Future<void> reloadBookmarks() async {
     if (_disposed) return;
@@ -843,7 +843,7 @@ class RootsController extends _$RootsController {
         .playQueue(playable, startIndex: startIndex);
   }
 
-  /// Builds a chronological/saved soundtrack from Digital Wristband items and
+  /// Builds a chronological/saved soundtrack from Bookmarks items and
   /// queues playable 30s previews in [RootsPreviewPlayback].
   Future<int> playWristbandSoundtrack() async {
     final tracks = <PreviewTrack>[];
@@ -1123,7 +1123,7 @@ class RootsController extends _$RootsController {
   ) {
     final chainTitle = state.breadcrumbs.isNotEmpty
         ? state.breadcrumbs.map((a) => a.name).join(' -> ')
-        : (state.focusedArtist?.name ?? 'Roots & Streams Trail');
+        : (state.focusedArtist?.name ?? 'My HipHop Family Tree Trail');
     return <String, dynamic>{
       'kind': 'trail',
       'title': chainTitle.length > 155

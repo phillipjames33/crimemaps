@@ -6,10 +6,11 @@ part of 'map_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$mapControllerHash() => r'2c6efc5d68baeab8338352b232312503d3c42cfb';
+String _$mapControllerHash() => r'9907f24f0d40433e40e948ec1d2e4d76b062cb1a';
 
 /// Manages car-navigation map viewport state, scope switching (`city`/`area`/`state`),
-/// closest major city auto-snapping on launch, 35 U.S. city quick-jump presets,
+/// closest Top 10 Hip-Hop city auto-snapping on launch, 10 city quick-jump presets,
+/// the mutually exclusive `HipHop` | `Crime` tab mode, culture spot filters,
 /// search filtering, and overlay layer toggles.
 ///
 /// Copied from [MapController].

@@ -9,6 +9,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/config/app_env.dart';
+import '../../culture_spots/domain/culture_spot_model.dart';
 import '../domain/decluttered_pin_feed.dart';
 
 enum _StackPillStyle {
@@ -17,6 +18,7 @@ enum _StackPillStyle {
   indieStream,
   livePins,
   cityLegends,
+  cultureSpots,
 }
 
 /// Signature for injectable HTTP image byte fetching (useful in unit tests).
@@ -60,6 +62,10 @@ class MapMarkerIconService {
   static const double _livePinLogicalHeight = 60.0;
   static const double _legendLogicalWidth = 56.0;
   static const double _legendLogicalHeight = 66.0;
+  static const double _artistLogicalWidth = 58.0;
+  static const double _artistLogicalHeight = 68.0;
+  static const double _cultureLogicalWidth = 44.0;
+  static const double _cultureLogicalHeight = 52.0;
   static const double _badgeLogicalWidth = 38.0;
   static const double _badgeLogicalHeight = 44.0;
   static const double _cameraLogicalSize = 34.0;
@@ -118,6 +124,12 @@ class MapMarkerIconService {
       <String, BitmapDescriptor>{};
   final Map<String, BitmapDescriptor> _legendCache =
       <String, BitmapDescriptor>{};
+  final Map<String, BitmapDescriptor> _artistCache =
+      <String, BitmapDescriptor>{};
+  final Map<String, Future<BitmapDescriptor>> _artistInFlight =
+      <String, Future<BitmapDescriptor>>{};
+  final Map<String, BitmapDescriptor> _cultureSpotCache =
+      <String, BitmapDescriptor>{};
 
   /// Number of cached marker descriptors currently held in memory.
   int get cacheSize =>
@@ -128,7 +140,9 @@ class MapMarkerIconService {
       _clusterCache.length +
       _creatorCache.length +
       _livePinCache.length +
-      _legendCache.length;
+      _legendCache.length +
+      _artistCache.length +
+      _cultureSpotCache.length;
 
   /// Clears all cached marker descriptors, fetched mugshot bytes, and retry
   /// failure cooldown trackers.
@@ -144,6 +158,8 @@ class MapMarkerIconService {
     _creatorCache.clear();
     _livePinCache.clear();
     _legendCache.clear();
+    _artistCache.clear();
+    _cultureSpotCache.clear();
   }
 
   String _mugshotCacheKey(
@@ -234,6 +250,7 @@ class MapMarkerIconService {
     required Color ringColor,
     required String artistInitials,
     int? stackCount,
+    String? photoUrl,
   }) {
     final stackLabel = _resolveStackBadgeLabel(stackCount);
     final cacheKey =
@@ -250,6 +267,7 @@ class MapMarkerIconService {
     final future = _createMemorialPin(
       cacheKey: cacheKey,
       assetPath: assetPath,
+      photoUrl: photoUrl,
       ringColor: ringColor,
       artistInitials: artistInitials,
       stackLabel: stackLabel,
@@ -260,18 +278,193 @@ class MapMarkerIconService {
     return future;
   }
 
+  static bool _isRemoteUrl(String? raw) {
+    final value = (raw ?? '').trim().toLowerCase();
+    return value.startsWith('https://') || value.startsWith('http://');
+  }
+
+  /// Fetches + decodes a remote photo with the same bounded-retry /
+  /// non-poisoning cache semantics as mugshots. Returns `null` on failure.
+  Future<ui.Image?> _loadRemotePhotoImage(String photoUrl) async {
+    final url = photoUrl.trim();
+    if (url.isEmpty) return null;
+    final cachedBytes = _fetchedPhotoBytesCache[url];
+    if (cachedBytes != null && cachedBytes.isNotEmpty) {
+      return _decodeUiImage(cachedBytes);
+    }
+    if (!canRetryMugshot(url)) return null;
+    final bytes = await _fetchRemotePhotoBytes(url);
+    if (bytes == null || bytes.isEmpty) {
+      _recordFetchFailure(url);
+      return null;
+    }
+    final image = await _decodeUiImage(bytes);
+    if (image == null) {
+      _recordFetchFailure(url);
+      return null;
+    }
+    _fetchedPhotoBytesCache[url] = bytes;
+    _failedFetchTimestamps.remove(url);
+    _failedFetchCounts.remove(url);
+    return image;
+  }
+
+  /// Whether a real decoded Top 20 Rapper photo pin is cached for [artistMbid].
+  bool hasCachedArtistPhoto({required String artistMbid, int? rank}) =>
+      _artistCache.containsKey(_artistCacheKey(artistMbid, rank, null));
+
+  String _artistCacheKey(String mbid, int? rank, String? stackLabel) {
+    final base = 'artist|$mbid|${rank ?? 0}';
+    return stackLabel == null ? base : '$base|s$stackLabel';
+  }
+
+  /// Renders a crisp circular **Artist Photo Pin** for a Top 20 Rapper: gold /
+  /// emerald glow ring, `#1`..`#20` rank pill, and a clean monogram fallback
+  /// while the photo loads. Only a successfully decoded photo is cached
+  /// (failures never poison the cache and retry after a short cooldown).
+  Future<BitmapDescriptor> buildArtistPhotoPin({
+    required String artistMbid,
+    required String? photoUrl,
+    required String artistInitials,
+    int? rank,
+    int? stackCount,
+  }) {
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final cacheKey = _artistCacheKey(artistMbid, rank, stackLabel);
+    final cached = _artistCache[cacheKey];
+    if (cached != null) {
+      return Future<BitmapDescriptor>.value(cached);
+    }
+    final inFlight = _artistInFlight[cacheKey];
+    if (inFlight != null) return inFlight;
+
+    final future = _createArtistPhotoPin(
+      cacheKey: cacheKey,
+      photoUrl: photoUrl,
+      artistInitials: artistInitials,
+      rank: rank,
+      stackLabel: stackLabel,
+    ).whenComplete(() {
+      _artistInFlight.remove(cacheKey);
+    });
+    _artistInFlight[cacheKey] = future;
+    return future;
+  }
+
+  Future<BitmapDescriptor> _createArtistPhotoPin({
+    required String cacheKey,
+    required String? photoUrl,
+    required String artistInitials,
+    required int? rank,
+    required String? stackLabel,
+  }) async {
+    final url = (photoUrl ?? '').trim();
+    ui.Image? photo;
+    if (_isRemoteUrl(url)) {
+      photo = await _loadRemotePhotoImage(url);
+    } else if (url.isNotEmpty) {
+      final bytes = await _loadAssetBytes(url);
+      if (bytes != null && bytes.isNotEmpty) {
+        photo = await _decodeUiImage(bytes);
+      }
+    }
+
+    final totalHeight =
+        _artistLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
+    try {
+      final pngBytes = await _paintPhotoPin(
+        width: _artistLogicalWidth,
+        baseHeight: _artistLogicalHeight,
+        ringColor: const Color(0xFF10B981),
+        innerRimColor: const Color(0xFFF59E0B),
+        outerGlowColor: const Color(0xFFF59E0B).withValues(alpha: 0.50),
+        photo: photo,
+        fallbackInitials: _sanitizeInitials(artistInitials),
+        isMemorial: false,
+        isArtist: true,
+        rankLabel: rank == null ? null : '#$rank',
+        stackLabel: stackLabel,
+      );
+      final descriptor = BitmapDescriptor.bytes(
+        pngBytes,
+        width: _artistLogicalWidth,
+        height: totalHeight,
+      );
+      // Cache only real photos (or intentionally photo-less artists).
+      if (photo != null || url.isEmpty) {
+        _artistCache[cacheKey] = descriptor;
+      }
+      return descriptor;
+    } finally {
+      photo?.dispose();
+    }
+  }
+
+  /// Renders a distinct, category-accented **Culture Spot Pin** (Studio mic /
+  /// Label vinyl / Media broadcast / Venue stage / Streetwear tag) using
+  /// [CultureSpotCategory.accentArgb].
+  Future<BitmapDescriptor> buildCultureSpotPin({
+    required CultureSpotCategory category,
+    int? stackCount,
+  }) async {
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final baseKey = 'culture|${category.wireValue}';
+    final cacheKey = stackLabel == null ? baseKey : '$baseKey|s$stackLabel';
+    final cached = _cultureSpotCache[cacheKey];
+    if (cached != null) return cached;
+
+    final totalHeight =
+        _cultureLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
+    final pngBytes = await _paintCultureSpotPin(
+      category: category,
+      stackLabel: stackLabel,
+    );
+    final descriptor = BitmapDescriptor.bytes(
+      pngBytes,
+      width: _cultureLogicalWidth,
+      height: totalHeight,
+    );
+    _cultureSpotCache[cacheKey] = descriptor;
+    return descriptor;
+  }
+
   Future<BitmapDescriptor> _createMemorialPin({
     required String cacheKey,
     required String? assetPath,
+    required String? photoUrl,
     required Color ringColor,
     required String artistInitials,
     required String? stackLabel,
   }) async {
     ui.Image? portrait;
-    if (assetPath != null && assetPath.trim().isNotEmpty) {
-      final bytes = await _loadAssetBytes(assetPath.trim());
-      if (bytes != null && bytes.isNotEmpty) {
-        portrait = await _decodeUiImage(bytes);
+    var attemptedRemote = false;
+
+    final remoteCandidate =
+        (photoUrl ?? '').trim().isNotEmpty ? photoUrl!.trim() : null;
+    final assetCandidate =
+        (assetPath ?? '').trim().isNotEmpty ? assetPath!.trim() : null;
+
+    if (remoteCandidate != null) {
+      if (_isRemoteUrl(remoteCandidate)) {
+        attemptedRemote = true;
+        portrait = await _loadRemotePhotoImage(remoteCandidate);
+      } else {
+        final bytes = await _loadAssetBytes(remoteCandidate);
+        if (bytes != null && bytes.isNotEmpty) {
+          portrait = await _decodeUiImage(bytes);
+        }
+      }
+    }
+
+    if (portrait == null && assetCandidate != null) {
+      if (_isRemoteUrl(assetCandidate)) {
+        attemptedRemote = true;
+        portrait = await _loadRemotePhotoImage(assetCandidate);
+      } else {
+        final bytes = await _loadAssetBytes(assetCandidate);
+        if (bytes != null && bytes.isNotEmpty) {
+          portrait = await _decodeUiImage(bytes);
+        }
       }
     }
 
@@ -295,7 +488,10 @@ class MapMarkerIconService {
         width: _memorialLogicalWidth,
         height: totalHeight,
       );
-      _memorialCache[cacheKey] = descriptor;
+      // Do not poison the cache when a remote memorial portrait failed to load.
+      if (portrait != null || !attemptedRemote) {
+        _memorialCache[cacheKey] = descriptor;
+      }
       return descriptor;
     } finally {
       portrait?.dispose();
@@ -748,6 +944,8 @@ class MapMarkerIconService {
     required String? fallbackInitials,
     required bool isMemorial,
     required String? stackLabel,
+    bool isArtist = false,
+    String? rankLabel,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -911,6 +1109,32 @@ class MapMarkerIconService {
         innerRadius: 2.0,
         color: const Color(0xFFFBBF24),
       );
+    } else if (isArtist) {
+      // Gold ♪ badge node for Top 20 Rapper photo pins.
+      canvas.drawCircle(
+        badgeCenter,
+        6.6,
+        Paint()..color = const Color(0xFF0B0F17),
+      );
+      canvas.drawCircle(badgeCenter, 5.0, Paint()..color = innerRimColor);
+      final notePainter = TextPainter(
+        text: const TextSpan(
+          text: '♪',
+          style: TextStyle(
+            color: Color(0xFF0B0F17),
+            fontSize: 7.6,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      notePainter.paint(
+        canvas,
+        Offset(
+          badgeCenter.dx - notePainter.width / 2,
+          badgeCenter.dy - notePainter.height / 2,
+        ),
+      );
     } else {
       canvas.drawCircle(
         badgeCenter,
@@ -932,6 +1156,44 @@ class MapMarkerIconService {
       );
     }
 
+    if (rankLabel != null) {
+      // `#1`..`#20` rank pill centered on the bottom of the photo ring.
+      final rankPainter = TextPainter(
+        text: TextSpan(
+          text: rankLabel,
+          style: const TextStyle(
+            color: Color(0xFF0B0F17),
+            fontSize: 9.2,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.1,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final pillW = math.max(22.0, rankPainter.width + 10.0);
+      const pillH = 13.0;
+      final pillRect = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(cx, circleCy + circleRadius - 1.0),
+          width: pillW,
+          height: pillH,
+        ),
+        const Radius.circular(pillH / 2),
+      );
+      canvas.drawRRect(
+        pillRect.inflate(1.4),
+        Paint()..color = const Color(0xFF0B0F17),
+      );
+      canvas.drawRRect(pillRect, Paint()..color = innerRimColor);
+      rankPainter.paint(
+        canvas,
+        Offset(
+          pillRect.center.dx - rankPainter.width / 2,
+          pillRect.center.dy - rankPainter.height / 2,
+        ),
+      );
+    }
+
     if (stackLabel != null) {
       canvas.restore();
       _drawStackCountPill(
@@ -940,7 +1202,9 @@ class MapMarkerIconService {
         label: stackLabel,
         style: isMemorial
             ? _StackPillStyle.hipHopMemorial
-            : _StackPillStyle.liveCrime,
+            : (isArtist
+                ? _StackPillStyle.cityLegends
+                : _StackPillStyle.liveCrime),
       );
     }
 
@@ -1666,6 +1930,204 @@ class MapMarkerIconService {
     return _finishPng(recorder, width, totalHeight);
   }
 
+  Future<Uint8List> _paintCultureSpotPin({
+    required CultureSpotCategory category,
+    required String? stackLabel,
+  }) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.scale(_rasterScale, _rasterScale);
+
+    const width = _cultureLogicalWidth;
+    const height = _cultureLogicalHeight;
+    final dyOffset = stackLabel != null ? stackBandHeight : 0.0;
+    final totalHeight = height + dyOffset;
+    const cx = width / 2;
+    const cy = 20.0;
+    const radius = 15.5;
+    const tipY = height - 2.0;
+    final accent = Color(category.accentArgb);
+
+    if (stackLabel != null) {
+      _drawStackGhostRings(
+        canvas: canvas,
+        cx: cx,
+        translatedCircleCy: cy + dyOffset,
+        ringRadius: radius + 1.4,
+        accentColor: accent,
+      );
+      canvas.save();
+      canvas.translate(0.0, dyOffset);
+    }
+
+    // Ambient category glow.
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      radius + 3.8,
+      Paint()
+        ..color = accent.withValues(alpha: 0.36)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.2),
+    );
+
+    // Bottom pointer triangle.
+    final pointer = Path()
+      ..moveTo(cx - 6.6, cy + radius - 3.2)
+      ..lineTo(cx, tipY)
+      ..lineTo(cx + 6.6, cy + radius - 3.2)
+      ..close();
+    canvas.drawPath(pointer, Paint()..color = accent);
+
+    // Category accent ring + obsidian core.
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      radius + 1.4,
+      Paint()..color = accent,
+    );
+    canvas.drawCircle(
+      const Offset(cx, cy),
+      radius - 1.8,
+      Paint()..color = const Color(0xFF0E1624),
+    );
+
+    // Distinct category vector glyph in crisp accent/white.
+    _drawCultureSpotGlyph(
+      canvas: canvas,
+      center: const Offset(cx, cy),
+      category: category,
+      accent: accent,
+    );
+
+    if (stackLabel != null) {
+      canvas.restore();
+      _drawStackCountPill(
+        canvas: canvas,
+        cx: cx,
+        label: stackLabel,
+        style: _StackPillStyle.cultureSpots,
+      );
+    }
+
+    return _finishPng(recorder, width, totalHeight);
+  }
+
+  void _drawCultureSpotGlyph({
+    required Canvas canvas,
+    required Offset center,
+    required CultureSpotCategory category,
+    required Color accent,
+  }) {
+    final stroke = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final accentFill = Paint()..color = accent;
+
+    switch (category) {
+      case CultureSpotCategory.studio:
+        // Studio condenser mic.
+        final capsule = RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(center.dx, center.dy - 2.6),
+            width: 6.4,
+            height: 9.4,
+          ),
+          const Radius.circular(3.2),
+        );
+        canvas.drawRRect(capsule, accentFill);
+        canvas.drawRRect(capsule, stroke..strokeWidth = 1.2);
+        canvas.drawArc(
+          Rect.fromCenter(
+            center: Offset(center.dx, center.dy - 1.2),
+            width: 11.4,
+            height: 11.0,
+          ),
+          0.15,
+          math.pi - 0.3,
+          false,
+          stroke..strokeWidth = 1.5,
+        );
+        canvas.drawLine(
+          Offset(center.dx, center.dy + 4.3),
+          Offset(center.dx, center.dy + 7.6),
+          stroke,
+        );
+        canvas.drawLine(
+          Offset(center.dx - 3.6, center.dy + 7.6),
+          Offset(center.dx + 3.6, center.dy + 7.6),
+          stroke,
+        );
+      case CultureSpotCategory.label:
+        // Vinyl record disc with center spindle.
+        canvas.drawCircle(center, 7.6, stroke..strokeWidth = 1.6);
+        canvas.drawCircle(
+          center,
+          4.8,
+          Paint()
+            ..color = accent.withValues(alpha: 0.75)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.0,
+        );
+        canvas.drawCircle(center, 2.5, accentFill);
+        canvas.drawCircle(center, 1.0, Paint()..color = const Color(0xFF0E1624));
+      case CultureSpotCategory.mediaRadioPodcast:
+        // Broadcast tower / podcast waves.
+        canvas.drawCircle(center, 2.2, accentFill);
+        for (final r in const <double>[5.2, 8.2]) {
+          canvas.drawArc(
+            Rect.fromCircle(center: center, radius: r),
+            -0.75,
+            1.5,
+            false,
+            stroke..strokeWidth = 1.4,
+          );
+          canvas.drawArc(
+            Rect.fromCircle(center: center, radius: r),
+            math.pi - 0.75,
+            1.5,
+            false,
+            stroke..strokeWidth = 1.4,
+          );
+        }
+        canvas.drawLine(
+          Offset(center.dx, center.dy + 2.4),
+          Offset(center.dx, center.dy + 7.5),
+          stroke..strokeWidth = 1.5,
+        );
+      case CultureSpotCategory.venueClub:
+        // Stage spotlight / crowd star.
+        _drawStar(
+          canvas: canvas,
+          center: Offset(center.dx, center.dy - 0.5),
+          outerRadius: 7.4,
+          innerRadius: 3.4,
+          color: accent,
+        );
+        canvas.drawCircle(
+          Offset(center.dx, center.dy - 0.5),
+          2.2,
+          Paint()..color = Colors.white,
+        );
+      case CultureSpotCategory.streetwear:
+        // Streetwear hang-tag / tee silhouette.
+        final tag = Path()
+          ..moveTo(center.dx - 6.0, center.dy - 5.5)
+          ..lineTo(center.dx + 0.5, center.dy - 5.5)
+          ..lineTo(center.dx + 6.6, center.dy + 0.8)
+          ..lineTo(center.dx + 0.8, center.dy + 6.6)
+          ..lineTo(center.dx - 5.5, center.dy + 0.3)
+          ..close();
+        canvas.drawPath(tag, accentFill);
+        canvas.drawPath(tag, stroke..strokeWidth = 1.3);
+        canvas.drawCircle(
+          Offset(center.dx - 2.6, center.dy - 2.4),
+          1.3,
+          Paint()..color = const Color(0xFF0E1624),
+        );
+    }
+  }
+
   void _drawStackGhostRings({
     required Canvas canvas,
     required double cx,
@@ -1712,6 +2174,7 @@ class MapMarkerIconService {
       _StackPillStyle.indieStream => Colors.white,
       _StackPillStyle.livePins => const Color(0xFFF59E0B),
       _StackPillStyle.cityLegends => const Color(0xFF0B0F17),
+      _StackPillStyle.cultureSpots => Colors.white,
     };
 
     final textPainter = TextPainter(
@@ -1811,6 +2274,16 @@ class MapMarkerIconService {
               pillRect.centerLeft,
               pillRect.centerRight,
               const <Color>[Color(0xFF06B6D4), Color(0xFFF59E0B)],
+            ),
+        );
+      case _StackPillStyle.cultureSpots:
+        canvas.drawRRect(
+          pillRRect,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              pillRect.centerLeft,
+              pillRect.centerRight,
+              const <Color>[Color(0xFFA855F7), Color(0xFF38BDF8)],
             ),
         );
     }

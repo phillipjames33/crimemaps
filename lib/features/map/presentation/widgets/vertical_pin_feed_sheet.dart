@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/app_env.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -17,14 +18,17 @@ import '../../../community/presentation/community_controller.dart';
 import '../../../community/presentation/creator_pin_detail_sheet.dart';
 import '../../../community/presentation/widgets/live_pin_detail_card.dart';
 import '../../../community/presentation/widgets/live_pin_share_sheet.dart';
+import '../../../culture_spots/domain/culture_spot_model.dart';
 import '../../../incidents/domain/incident_model.dart';
 import '../../../incidents/presentation/widgets/incident_detail_sheet.dart';
+import '../../../memorials/data/curated_memorial_repository.dart';
 import '../../../memorials/domain/memorial_model.dart';
 import '../../../memorials/presentation/widgets/memorial_detail_sheet.dart';
 import '../../../roots_streams/domain/roots_models.dart';
+import '../../../roots_streams/presentation/widgets/roots_theme_tokens.dart';
 import '../../domain/decluttered_pin_feed.dart';
 
-/// Presentation-only category styling tokens matching the 5 Hero Pin color
+/// Presentation-only category styling tokens matching the Hero Pin color
 /// schemes.
 extension HeroPinCategoryStyle on HeroPinCategory {
   Color get accent => Color(accentArgb);
@@ -36,6 +40,7 @@ extension HeroPinCategoryStyle on HeroPinCategory {
         HeroPinCategory.indieStream => Icons.graphic_eq_rounded,
         HeroPinCategory.livePins => Icons.sensors_rounded,
         HeroPinCategory.cityLegends => Icons.account_tree_rounded,
+        HeroPinCategory.cultureSpots => Icons.place_rounded,
       };
 
   Gradient get ctaGradient => switch (this) {
@@ -52,7 +57,10 @@ extension HeroPinCategoryStyle on HeroPinCategory {
             colors: <Color>[Color(0xFFEF4444), Color(0xFFF59E0B)],
           ),
         HeroPinCategory.cityLegends => const LinearGradient(
-            colors: <Color>[Color(0xFF06B6D4), Color(0xFFF59E0B)],
+            colors: <Color>[Color(0xFF10B981), Color(0xFFF59E0B)],
+          ),
+        HeroPinCategory.cultureSpots => const LinearGradient(
+            colors: <Color>[Color(0xFFA855F7), Color(0xFF38BDF8)],
           ),
       };
 
@@ -62,7 +70,8 @@ extension HeroPinCategoryStyle on HeroPinCategory {
           AppTheme.bgDark,
         HeroPinCategory.liveCrime ||
         HeroPinCategory.indieStream ||
-        HeroPinCategory.livePins =>
+        HeroPinCategory.livePins ||
+        HeroPinCategory.cultureSpots =>
           Colors.white,
       };
 }
@@ -397,9 +406,15 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
               : CachedNetworkImageProvider(resolved);
         }
       case MemorialFeedItem(:final HipHopMemorial memorial):
-        final asset = (memorial.artistPhotoAsset ?? '').trim();
-        if (asset.isNotEmpty) {
-          provider = AssetImage(asset);
+        final portrait = memorial.portraitUrl.trim();
+        if (portrait.startsWith('http://') || portrait.startsWith('https://')) {
+          final resolved =
+              ArtistPortraitAvatar.resolveDisplayUrl(portrait) ?? portrait;
+          provider = kIsWeb
+              ? NetworkImage(resolved)
+              : CachedNetworkImageProvider(resolved);
+        } else if (portrait.isNotEmpty) {
+          provider = AssetImage(portrait);
         }
       case TrackFeedItem(:final track):
         final cover = track.coverArtUrl.trim();
@@ -417,11 +432,18 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
               : CachedNetworkImageProvider(resolved);
         }
       case LegendFeedItem(:final RootsArtist artist):
-        final raw = (artist.imageUrl ?? '').trim();
-        if (raw.startsWith('http://') || raw.startsWith('https://')) {
+        final resolved = ArtistPortraitAvatar.resolveDisplayUrl(artist.imageUrl);
+        if (resolved != null && resolved.isNotEmpty) {
           provider = kIsWeb
-              ? NetworkImage(raw)
-              : CachedNetworkImageProvider(raw);
+              ? NetworkImage(resolved)
+              : CachedNetworkImageProvider(resolved);
+        }
+      case CultureSpotFeedItem(:final CultureSpot spot):
+        final resolved = ArtistPortraitAvatar.resolveDisplayUrl(spot.imageUrl);
+        if (resolved != null && resolved.isNotEmpty) {
+          provider = kIsWeb
+              ? NetworkImage(resolved)
+              : CachedNetworkImageProvider(resolved);
         }
     }
 
@@ -645,6 +667,21 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
         _showLivePinShareSheet(pin);
       case LegendFeedItem(:final RootsArtist artist):
         _showLegendShareSheet(artist);
+      case CultureSpotFeedItem(:final CultureSpot spot):
+        _showCultureSpotShareSheet(spot);
+    }
+  }
+
+  void _showCultureSpotShareSheet(CultureSpot spot) {
+    final shareText =
+        '${spot.name} (${spot.category.displayLabel}) • '
+        '${spot.neighborhood}, ${spot.cityName}, ${spot.stateCode} — '
+        '${spot.address} on HipHop Maps';
+    unawaited(Clipboard.setData(ClipboardData(text: shareText)));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Copied ${spot.name} details to clipboard.')),
+      );
     }
   }
 
@@ -705,7 +742,7 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Copied Roots & Streams link for ${artist.name}.',
+                              'Copied HipHop Family Tree link for ${artist.name}.',
                             ),
                           ),
                         );
@@ -1625,6 +1662,10 @@ class _FeedItemPageState extends State<_FeedItemPage> {
           onExploreArtistTree: widget.onExploreArtistTree,
           onClaimLineage: widget.onClaimLineage,
         ),
+      CultureSpotFeedItem(:final CultureSpot spot) => _CultureSpotDetailCard(
+          spot: spot,
+          scrollController: _scrollController,
+        ),
     };
 
     return Padding(
@@ -1721,12 +1762,22 @@ class _LegendDetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = (artist.imageUrl ?? '').trim();
+    final resolvedImageUrl =
+        ArtistPortraitAvatar.resolveDisplayUrl(artist.imageUrl) ??
+        ArtistPortraitAvatar.resolveDisplayUrl(
+          ArtistPortraitAvatar.firstArtworkUrl(<Iterable<PreviewTrack>>[
+            artist.topTracks,
+          ]),
+        );
     final hasNetworkImage =
-        imageUrl.startsWith('http://') || imageUrl.startsWith('https://');
+        resolvedImageUrl != null && resolvedImageUrl.isNotEmpty;
     final mentors = artist.mentors.take(4).toList(growable: false);
     final followers = artist.followers.take(4).toList(growable: false);
     final peers = artist.peers.take(4).toList(growable: false);
+    final hood = (artist.neighborhood ?? '').trim();
+    final rankBadgeText = artist.cityRank != null
+        ? '#${artist.cityRank} TOP 20 • HIPHOP FAMILY TREE'
+        : 'TOP 20 RAPPER • HIPHOP FAMILY TREE';
 
     return SingleChildScrollView(
       controller: scrollController,
@@ -1734,7 +1785,7 @@ class _LegendDetailCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Cyan/gold Roots & Streams header banner
+          // Emerald/gold HipHop Family Tree header banner
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
@@ -1754,27 +1805,31 @@ class _LegendDetailCard extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _rootsCyan.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: _rootsCyan),
-                      ),
-                      child: const Text(
-                        'CITY LEGEND • ROOTS & STREAMS',
-                        style: TextStyle(
-                          color: Color(0xFF67E8F9),
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.6,
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _rootsCyan.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: _rootsCyan),
+                        ),
+                        child: Text(
+                          rankBadgeText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF67E8F9),
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.6,
+                          ),
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,
@@ -1808,11 +1863,11 @@ class _LegendDetailCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: const LinearGradient(
-                          colors: <Color>[_rootsCyan, _rootsGold],
+                          colors: <Color>[Color(0xFF10B981), _rootsGold],
                         ),
                         boxShadow: <BoxShadow>[
                           BoxShadow(
-                            color: _rootsCyan.withValues(alpha: 0.35),
+                            color: _rootsGold.withValues(alpha: 0.35),
                             blurRadius: 12,
                           ),
                         ],
@@ -1822,13 +1877,13 @@ class _LegendDetailCard extends StatelessWidget {
                         child: hasNetworkImage
                             ? (kIsWeb
                                 ? Image.network(
-                                    imageUrl,
+                                    resolvedImageUrl,
                                     fit: BoxFit.cover,
                                     errorBuilder: (context, error, stack) =>
                                         _buildInitialsAvatar(),
                                   )
                                 : CachedNetworkImage(
-                                    imageUrl: imageUrl,
+                                    imageUrl: resolvedImageUrl,
                                     fit: BoxFit.cover,
                                     placeholder: (context, url) =>
                                         _buildInitialsAvatar(),
@@ -1844,7 +1899,9 @@ class _LegendDetailCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            artist.name,
+                            artist.cityRank != null
+                                ? '#${artist.cityRank} ${artist.name}'
+                                : artist.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1856,7 +1913,9 @@ class _LegendDetailCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            artist.originDisplay,
+                            hood.isNotEmpty
+                                ? '$hood • ${artist.originDisplay}'
+                                : artist.originDisplay,
                             style: const TextStyle(
                               color: Color(0xFF93C5FD),
                               fontSize: 12.5,
@@ -1960,7 +2019,7 @@ class _LegendDetailCard extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.account_tree_rounded, size: 19),
                 label: const Text(
-                  '🌳 Explore Full Family Tree →',
+                  'Open HipHop Family Tree →',
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
                 ),
               ),
@@ -2128,6 +2187,265 @@ class _LegendDetailCard extends StatelessWidget {
   }
 }
 
+class _CultureSpotDetailCard extends StatelessWidget {
+  const _CultureSpotDetailCard({
+    required this.spot,
+    required this.scrollController,
+  });
+
+  final CultureSpot spot;
+  final ScrollController scrollController;
+
+  static IconData _categoryIcon(CultureSpotCategory category) =>
+      switch (category) {
+        CultureSpotCategory.studio => Icons.mic_rounded,
+        CultureSpotCategory.label => Icons.album_rounded,
+        CultureSpotCategory.mediaRadioPodcast => Icons.podcasts_rounded,
+        CultureSpotCategory.venueClub => Icons.nightlife_rounded,
+        CultureSpotCategory.streetwear => Icons.checkroom_rounded,
+      };
+
+  Future<void> _openWebsite(BuildContext context, String url) async {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || !uri.hasScheme) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open $url')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Color(spot.category.accentArgb);
+    final website = (spot.websiteUrl ?? '').trim();
+    final photoUrl = ArtistPortraitAvatar.resolveDisplayUrl(spot.imageUrl);
+
+    return SingleChildScrollView(
+      controller: scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 92),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  accent.withValues(alpha: 0.22),
+                  const Color(0xFF121A29),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: accent.withValues(alpha: 0.60)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.20),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: accent),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(_categoryIcon(spot.category),
+                              size: 13, color: accent),
+                          const SizedBox(width: 5),
+                          Text(
+                            spot.category.displayLabel.toUpperCase(),
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    if (spot.foundedYear != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Text(
+                          'Est. ${spot.foundedYear}',
+                          style: const TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  spot.name,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    height: 1.18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  spot.locationSubtitle,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 15,
+                      color: AppTheme.textSecondary,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        spot.address,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 12,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (photoUrl != null && photoUrl.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: 164,
+                width: double.infinity,
+                child: kIsWeb
+                    ? Image.network(
+                        photoUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      )
+                    : CachedNetworkImage(
+                        imageUrl: photoUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => const SizedBox.shrink(),
+                      ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Text(
+            spot.description,
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 13.5,
+              height: 1.48,
+            ),
+          ),
+          if (spot.notableArtists.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            Text(
+              'NOTABLE ARTISTS & CULTURE TIES',
+              style: TextStyle(
+                color: accent,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: spot.notableArtists.map((String artistName) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: accent.withValues(alpha: 0.45)),
+                  ),
+                  child: Text(
+                    artistName,
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+          ],
+          if (website.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: Key('culture_spot_website_${spot.id}'),
+                onPressed: () => _openWebsite(context, website),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: accent,
+                  backgroundColor: accent.withValues(alpha: 0.08),
+                  side: BorderSide(color: accent.withValues(alpha: 0.65)),
+                  minimumSize: const Size(0, 44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                label: const Text(
+                  'Visit Official Website',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _FeedHudBar extends StatelessWidget {
   const _FeedHudBar({
     required this.category,
@@ -2157,7 +2475,8 @@ class _FeedHudBar extends StatelessWidget {
     final Color secondary = category.secondary;
     final bool useGradientBorder = category == HeroPinCategory.indieStream ||
         category == HeroPinCategory.livePins ||
-        category == HeroPinCategory.cityLegends;
+        category == HeroPinCategory.cityLegends ||
+        category == HeroPinCategory.cultureSpots;
     final String trimmedScope = (scopeLabel ?? '').trim();
 
     Widget buildCenterPillContent() {

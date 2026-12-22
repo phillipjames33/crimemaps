@@ -1,0 +1,104 @@
+{
+  "platform": "AppDistro",
+  "protocol": "appdistro/cap/1.0",
+  "appId": "hiphop-maps",
+  "rank": 1,
+  "isFlagship": true,
+  "name": "HipHop Maps",
+  "tagline": "Top 20 Rappers, HipHop Family Tree, Culture Spots & Civic Safety across the Top 10 U.S. Hip-Hop Cities",
+  "entryUrl": "https://crimemaps-515702.web.app/app/",
+  "microShellUrl": "https://crimemaps-515702.web.app/d/hiphop-maps/",
+  "platformUrl": "https://crimemaps-515702.web.app/appdistro",
+  "allowedOrigins": [
+    "https://crimemaps-515702.web.app"
+  ],
+  "supportedMessengers": [
+    "imessage",
+    "rcs",
+    "whatsapp",
+    "telegram",
+    "discord",
+    "sms",
+    "web"
+  ],
+  "endpoints": {
+    "registry": "/api/appdistro/apps",
+    "app": "/api/appdistro/apps/hiphop-maps",
+    "execute": "/api/appdistro/execute",
+    "receipt": "/d/{appId}/{receiptId}",
+    "ogImage": "/api/og/appdistro/{appId}/{receiptId}.png",
+    "pinAction": "/api/cap/pin-action",
+    "shareHop": "/api/cap/share-hop",
+    "mediaProxy": "/api/mugshot-proxy"
+  },
+  "capabilities": [
+    "state_sync",
+    "receipts",
+    "agent_actions",
+    "votes",
+    "comments",
+    "payments",
+    "location",
+    "inline_search",
+    "audio_previews"
+  ],
+  "actions": [
+    {
+      "id": "city_top20",
+      "label": "Top 20 City Rappers",
+      "authTier": 0,
+      "params": ["citySlug"],
+      "returnsReceipt": true
+    },
+    {
+      "id": "family_tree",
+      "label": "HipHop Family Tree",
+      "authTier": 0,
+      "params": ["artistName", "citySlug"],
+      "returnsReceipt": true
+    },
+    {
+      "id": "culture_spots",
+      "label": "Culture Spots Guide",
+      "authTier": 0,
+      "params": ["citySlug", "category"],
+      "returnsReceipt": true
+    },
+    {
+      "id": "sonic_dna",
+      "label": "Sonic DNA Passport",
+      "authTier": 0,
+      "params": ["artists"],
+      "returnsReceipt": true
+    },
+    {
+      "id": "live_pin_share",
+      "label": "Share Live Pin",
+      "authTier": 0,
+      "params": ["pinId"],
+      "returnsReceipt": true
+    }
+  ],
+  "billingRouter": {
+    "telegram": "telegram_stars",
+    "imessage": "apple_iap",
+    "discord": "discord_sku",
+    "whatsapp": "stripe_payment_element",
+    "rcs": "stripe_payment_element",
+    "sms": "stripe_payment_element",
+    "web": "stripe_payment_element"
+  },
+  "skus": [
+    { "id": "boost_24h_zip", "type": "digital" },
+    { "id": "boost_7d_city", "type": "digital" },
+    { "id": "boost_30d_metro", "type": "digital" },
+    { "id": "pro_monthly", "type": "subscription" },
+    { "id": "pro_annual", "type": "subscription" }
+  ],
+  "safety": {
+    "previewFaces": false,
+    "presumedInnocent": true,
+    "removalUrl": "/removal.html",
+    "removalFee": 0
+  }
+}

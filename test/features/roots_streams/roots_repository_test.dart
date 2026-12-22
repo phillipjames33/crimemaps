@@ -29,7 +29,7 @@ void main() {
   });
 
   group('CuratedRootsCatalog coverage & graph integrity', () {
-    test('covers ALL 35 MapController.cityPresets with >= 1 Hip-Hop legend',
+    test('covers ALL 10 Top Hip-Hop MapController.cityPresets with Top 20 Rappers each',
         () async {
       final repo = RootsRepository(
         enableHive: false,
@@ -40,15 +40,15 @@ void main() {
         ),
       );
 
-      expect(MapController.cityPresets.length, 35);
+      expect(MapController.cityPresets.length, 10);
       for (final preset in MapController.cityPresets) {
         final artists = await repo.getArtistsForCity(preset.citySlug);
         final legends = artists.where((a) => a.isHipHopLegend).toList();
         expect(
-          legends,
-          isNotEmpty,
+          legends.length,
+          greaterThanOrEqualTo(20),
           reason:
-              'City ${preset.cityName} (${preset.citySlug}) must have at least 1 Hip-Hop legend',
+              'City ${preset.cityName} (${preset.citySlug}) must have Top 20 Hip-Hop legends',
         );
         expect(
           legends.every((a) => a.originStateCode == preset.stateCode),
@@ -59,7 +59,7 @@ void main() {
       }
 
       final allLegends = await repo.getAllCityLegends();
-      expect(allLegends.length, greaterThanOrEqualTo(35));
+      expect(allLegends.length, greaterThanOrEqualTo(200));
     });
 
     test('all memorialIds reference real memorials in CuratedMemorialRepository',
@@ -416,8 +416,12 @@ void main() {
         () async {
       final outkast = CuratedRootsCatalog.artistsByMbid[
           CuratedRootsCatalog.outkast]!;
+      expect(outkast.cityRank, 1);
+      expect(outkast.neighborhood, 'East Point');
       final roundTrip = RootsArtist.fromJson(outkast.toJson());
       expect(roundTrip, outkast);
+      expect(roundTrip.cityRank, 1);
+      expect(roundTrip.neighborhood, 'East Point');
 
       // Firestore Schema B alias keys deserialize cleanly too.
       final schemaB = RootsArtist.fromJson(<String, dynamic>{
@@ -430,10 +434,252 @@ void main() {
         'lng': -84.388,
         'bioSummary': 'East Point duo.',
         'isHipHopLegend': true,
+        'cityRank': 1,
+        'neighborhood': 'East Point',
       });
       expect(schemaB.originCitySlug, 'atlanta');
       expect(schemaB.originStateCode, 'GA');
       expect(schemaB.originLat, 33.749);
+      expect(schemaB.cityRank, 1);
+      expect(schemaB.neighborhood, 'East Point');
+    });
+  });
+
+  group('Top 20 Ranked Rappers across all 10 Hip-Hop cities', () {
+    const cityBounds = <String, ({
+      String state,
+      double minLat,
+      double maxLat,
+      double minLng,
+      double maxLng,
+    })>{
+      'atlanta': (
+        state: 'GA',
+        minLat: 33.45,
+        maxLat: 34.05,
+        minLng: -84.65,
+        maxLng: -84.05,
+      ),
+      'new_york': (
+        state: 'NY',
+        minLat: 40.50,
+        maxLat: 41.05,
+        minLng: -74.30,
+        maxLng: -73.25,
+      ),
+      'chicago': (
+        state: 'IL',
+        minLat: 41.60,
+        maxLat: 42.05,
+        minLng: -87.95,
+        maxLng: -87.45,
+      ),
+      'los_angeles': (
+        state: 'CA',
+        minLat: 33.65,
+        maxLat: 34.25,
+        minLng: -118.65,
+        maxLng: -117.95,
+      ),
+      'detroit': (
+        state: 'MI',
+        minLat: 42.15,
+        maxLat: 42.55,
+        minLng: -83.75,
+        maxLng: -82.85,
+      ),
+      'memphis': (
+        state: 'TN',
+        minLat: 34.95,
+        maxLat: 35.35,
+        minLng: -90.25,
+        maxLng: -89.70,
+      ),
+      'houston': (
+        state: 'TX',
+        minLat: 29.45,
+        maxLat: 30.05,
+        minLng: -95.75,
+        maxLng: -95.05,
+      ),
+      'dallas': (
+        state: 'TX',
+        minLat: 32.55,
+        maxLat: 33.10,
+        minLng: -97.45,
+        maxLng: -96.55,
+      ),
+      'miami': (
+        state: 'FL',
+        minLat: 25.60,
+        maxLat: 26.35,
+        minLng: -80.45,
+        maxLng: -80.05,
+      ),
+      'philadelphia': (
+        state: 'PA',
+        minLat: 39.85,
+        maxLat: 40.20,
+        minLng: -75.35,
+        maxLng: -74.95,
+      ),
+    };
+
+    test('each of the 10 cities has strictly ranked #1..#20 rappers with distinct coords & lineage', () {
+      final repo = RootsRepository(
+        enableHive: false,
+        enableFirestoreEnrichment: false,
+      );
+
+      var totalRanked = 0;
+      for (final entry in cityBounds.entries) {
+        final slug = entry.key;
+        final bounds = entry.value;
+        final top20 = repo.getTop20ForCity(slug);
+
+        expect(
+          top20.length,
+          20,
+          reason: '$slug must have exactly 20 ranked rappers',
+        );
+        expect(
+          top20.map((a) => a.cityRank).toList(),
+          List<int>.generate(20, (i) => i + 1),
+          reason: '$slug ranks must be strictly 1..20 ascending',
+        );
+
+        final seenCoords = <String>{};
+        for (final artist in top20) {
+          expect(artist.originCitySlug, slug);
+          expect(artist.originStateCode, bounds.state);
+          expect(artist.isHipHopLegend, isTrue);
+          expect(
+            artist.neighborhood,
+            isNotNull,
+            reason: '${artist.name} ($slug) missing neighborhood',
+          );
+          expect(
+            artist.neighborhood!.trim(),
+            isNotEmpty,
+            reason: '${artist.name} ($slug) blank neighborhood',
+          );
+          expect(
+            artist.bioSummary.trim().length,
+            greaterThanOrEqualTo(40),
+            reason: '${artist.name} ($slug) bio too short',
+          );
+          expect(
+            artist.originLat,
+            allOf(isNot(0), inInclusiveRange(bounds.minLat, bounds.maxLat)),
+            reason: '${artist.name} ($slug) lat ${artist.originLat} out of bounds',
+          );
+          expect(
+            artist.originLng,
+            allOf(isNot(0), inInclusiveRange(bounds.minLng, bounds.maxLng)),
+            reason: '${artist.name} ($slug) lng ${artist.originLng} out of bounds',
+          );
+
+          final coordKey =
+              '${artist.originLat.toStringAsFixed(4)},${artist.originLng.toStringAsFixed(4)}';
+          expect(
+            seenCoords.add(coordKey),
+            isTrue,
+            reason: '$slug duplicate coord $coordKey on ${artist.name}',
+          );
+
+          expect(
+            artist.mentors.isNotEmpty || artist.followers.isNotEmpty,
+            isTrue,
+            reason:
+                '${artist.name} ($slug) must have non-empty mentors or followers connections',
+          );
+          totalRanked++;
+        }
+      }
+      expect(totalRanked, 200);
+    });
+
+    test('resolveArtistPhotoUrl returns imageUrl directly or caches iTunes artwork', () async {
+      var hits = 0;
+      final client = MockClient((http.Request req) async {
+        hits++;
+        return http.Response(
+          jsonEncode(<String, dynamic>{
+            'resultCount': 1,
+            'results': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'wrapperType': 'track',
+                'kind': 'song',
+                'trackId': 999,
+                'artistName': 'Test Fallback Rapper',
+                'trackName': 'City Anthem',
+                'trackViewUrl': 'https://music.apple.com/us/album/city',
+                'previewUrl': 'https://audio-ssl.itunes.apple.com/city.m4a',
+                'artworkUrl100': 'https://is1-ssl.mzstatic.com/art/100x100bb.jpg',
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final repo = RootsRepository(
+        enableHive: false,
+        enableFirestoreEnrichment: false,
+        previewService: ItunesPreviewService(
+          httpClient: client,
+          enableHiveCache: false,
+        ),
+      );
+
+      // Artist with Wikimedia imageUrl returns immediately without HTTP.
+      final outkast = CuratedRootsCatalog.artistsByMbid[
+          CuratedRootsCatalog.outkast]!;
+      expect(outkast.imageUrl, isNotNull);
+      final outkastPhoto = await repo.resolveArtistPhotoUrl(outkast);
+      expect(outkastPhoto, outkast.imageUrl);
+      expect(hits, 0);
+
+      // Artist with bundled topTrack artwork upgrades 100x100bb -> 300x300bb.
+      const bundledArtist = RootsArtist(
+        mbid: 'test-bundled-art',
+        name: 'Bundled Artist',
+        originCity: 'Atlanta',
+        originLat: 33.75,
+        originLng: -84.39,
+        bioSummary: 'Bio.',
+        topTracks: <PreviewTrack>[
+          PreviewTrack(
+            id: 't1',
+            title: 'Track',
+            artistName: 'Bundled Artist',
+            storeUrl: 'https://music.apple.com/us/album/t1',
+            artworkUrl: 'https://is1-ssl.mzstatic.com/art/100x100bb.jpg',
+            providerTrackId: '1',
+          ),
+        ],
+      );
+      final bundledPhoto = await repo.resolveArtistPhotoUrl(bundledArtist);
+      expect(bundledPhoto, 'https://is1-ssl.mzstatic.com/art/300x300bb.jpg');
+      expect(hits, 0);
+
+      // Artist with neither imageUrl nor topTracks falls back to iTunes and caches.
+      const fallbackArtist = RootsArtist(
+        mbid: 'test-fallback-art',
+        name: 'Test Fallback Rapper',
+        originCity: 'Dallas',
+        originLat: 32.77,
+        originLng: -96.79,
+        bioSummary: 'Bio.',
+      );
+      final resolved1 = await repo.resolveArtistPhotoUrl(fallbackArtist);
+      expect(resolved1, isNotNull);
+      expect(resolved1, contains('mzstatic.com'));
+      expect(hits, 1);
+
+      final resolved2 = await repo.resolveArtistPhotoUrl(fallbackArtist);
+      expect(resolved2, resolved1);
+      expect(hits, 1);
     });
   });
 }

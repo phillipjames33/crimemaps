@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../culture_spots/domain/culture_spot_model.dart';
 import '../../../incidents/domain/incident_model.dart';
 import '../../../incidents/domain/incident_repository.dart';
+import '../../domain/decluttered_pin_feed.dart';
 import '../map_controller.dart';
 
 /// Minimalist frosted-glass top floating search bar for the full-screen dark
@@ -19,9 +21,8 @@ import '../map_controller.dart';
 ///   with a subtle cyan dot indicator whenever any filter is active.
 ///
 /// Expanding the Filter Control Panel reveals scope pills (`City`,
-/// `My Area (5 mi)`, `State`), all 35 major U.S. city quick-jump presets
-/// (with inline city filter), incident filters (category, severity, mugshots
-/// only, saved only), and all map layers & view controls.
+/// `My Area (5 mi)`, `State`), all 10 Top Hip-Hop city quick-jump presets
+/// (with inline city filter), active-tab filters, and map layers & view controls.
 class ScopeToggleBar extends ConsumerStatefulWidget {
   const ScopeToggleBar({
     super.key,
@@ -74,10 +75,14 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
     final viewport = ref.watch(mapControllerProvider);
     final controller = ref.read(mapControllerProvider.notifier);
 
-    final bool hasActiveFilter = viewport.selectedCategory != null ||
-        viewport.highSeverityOnly ||
-        viewport.showMugshotsOnly ||
-        viewport.showSavedOnly;
+    final bool isHipHopMode =
+        viewport.activeCategoryMode == MapCategoryMode.hipHop;
+    final bool hasActiveFilter = isHipHopMode
+        ? viewport.activeCultureSpotFilter != null
+        : (viewport.selectedCategory != null ||
+            viewport.highSeverityOnly ||
+            viewport.showMugshotsOnly ||
+            viewport.showSavedOnly);
 
     final bool isTilted3d = viewport.tilt > 0.0;
     final trimmedCityFilter = _cityFilter.trim().toLowerCase();
@@ -147,18 +152,20 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                           textInputAction: TextInputAction.search,
                           onChanged: controller.setSearchQuery,
                           onSubmitted: controller.submitSearch,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             isDense: true,
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
                             filled: false,
-                            contentPadding: EdgeInsets.symmetric(
+                            contentPadding: const EdgeInsets.symmetric(
                               horizontal: 4,
                               vertical: 12,
                             ),
-                            hintText: 'Search incidents, memorials, or city...',
-                            hintStyle: TextStyle(
+                            hintText: isHipHopMode
+                                ? 'Search rappers, studios, memorials, or city...'
+                                : 'Search incidents, mugshots, or city...',
+                            hintStyle: const TextStyle(
                               color: AppTheme.textSecondary,
                               fontSize: 13,
                             ),
@@ -256,6 +263,22 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
               ),
             ),
 
+            // Bold mutually exclusive HipHop | Crime segmented two-tab bar.
+            const SizedBox(height: 8),
+            _MapCategoryTwoTabBar(
+              activeMode: viewport.activeCategoryMode,
+              onSelectMode: controller.setCategoryMode,
+            ),
+
+            // Culture Spots horizontal filter chips (visible ONLY on HipHop tab).
+            if (isHipHopMode) ...<Widget>[
+              const SizedBox(height: 6),
+              _CultureSpotFilterStrip(
+                activeFilter: viewport.activeCultureSpotFilter,
+                onSelectFilter: controller.setCultureSpotFilter,
+              ),
+            ],
+
             // Expandable frosted Filter Control Panel directly below the pill.
             AnimatedCrossFade(
               duration: const Duration(milliseconds: 220),
@@ -305,7 +328,11 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                                     key: const Key('map_clear_filters_button'),
                                     onPressed: () {
                                       _searchController.clear();
-                                      controller.clearIncidentFilters();
+                                      if (isHipHopMode) {
+                                        controller.setCultureSpotFilter(null);
+                                      } else {
+                                        controller.clearIncidentFilters();
+                                      }
                                     },
                                     style: TextButton.styleFrom(
                                       padding: const EdgeInsets.symmetric(
@@ -366,12 +393,12 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                             ),
                             const SizedBox(height: 12),
 
-                            // 2. City Quick-Jump Presets (35 major U.S. cities)
+                            // 2. City Quick-Jump Presets (Top 10 Hip-Hop Cities)
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: <Widget>[
                                 _SectionLabel(
-                                  'CITY QUICK-JUMP (${filteredCities.length})',
+                                  'TOP 10 HIP-HOP CITIES (${filteredCities.length})',
                                 ),
                                 SizedBox(
                                   width: 136,
@@ -497,128 +524,150 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                             ),
                             const SizedBox(height: 12),
 
-                            // 3. Incident Filters
-                            const _SectionLabel('INCIDENT FILTERS'),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: <Widget>[
-                                _PanelChip(
-                                  key: const Key('filter_category_all'),
-                                  label: 'All',
-                                  selected: viewport.selectedCategory == null &&
-                                      !viewport.highSeverityOnly &&
-                                      !viewport.showMugshotsOnly &&
-                                      !viewport.showSavedOnly,
-                                  activeColor: AppTheme.accentCyan,
-                                  onTap: controller.clearIncidentFilters,
-                                ),
-                                _PanelChip(
-                                  key: const Key('filter_category_violent'),
-                                  label: 'Violent',
-                                  selected: viewport.selectedCategory ==
-                                      IncidentCategory.violent,
-                                  activeColor: AppTheme.accentCrimson,
-                                  onTap: () => controller.setCategoryFilter(
-                                    viewport.selectedCategory ==
-                                            IncidentCategory.violent
-                                        ? null
-                                        : IncidentCategory.violent,
+                            // 3. Crime Incident Filters (ONLY on Crime tab)
+                            if (!isHipHopMode) ...<Widget>[
+                              const _SectionLabel('INCIDENT FILTERS'),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: <Widget>[
+                                  _PanelChip(
+                                    key: const Key('filter_category_all'),
+                                    label: 'All',
+                                    selected: viewport.selectedCategory == null &&
+                                        !viewport.highSeverityOnly &&
+                                        !viewport.showMugshotsOnly &&
+                                        !viewport.showSavedOnly,
+                                    activeColor: AppTheme.accentCyan,
+                                    onTap: controller.clearIncidentFilters,
                                   ),
-                                ),
-                                _PanelChip(
-                                  key: const Key('filter_category_property'),
-                                  label: 'Property',
-                                  selected: viewport.selectedCategory ==
-                                      IncidentCategory.property,
-                                  activeColor: AppTheme.accentAmber,
-                                  onTap: () => controller.setCategoryFilter(
-                                    viewport.selectedCategory ==
-                                            IncidentCategory.property
-                                        ? null
-                                        : IncidentCategory.property,
+                                  _PanelChip(
+                                    key: const Key('filter_category_violent'),
+                                    label: 'Violent',
+                                    selected: viewport.selectedCategory ==
+                                        IncidentCategory.violent,
+                                    activeColor: AppTheme.accentCrimson,
+                                    onTap: () => controller.setCategoryFilter(
+                                      viewport.selectedCategory ==
+                                              IncidentCategory.violent
+                                          ? null
+                                          : IncidentCategory.violent,
+                                    ),
                                   ),
-                                ),
-                                _PanelChip(
-                                  key: const Key('filter_category_traffic'),
-                                  label: 'Traffic / DUI',
-                                  selected: viewport.selectedCategory ==
-                                      IncidentCategory.trafficDui,
-                                  activeColor: AppTheme.accentCyan,
-                                  onTap: () => controller.setCategoryFilter(
-                                    viewport.selectedCategory ==
-                                            IncidentCategory.trafficDui
-                                        ? null
-                                        : IncidentCategory.trafficDui,
+                                  _PanelChip(
+                                    key: const Key('filter_category_property'),
+                                    label: 'Property',
+                                    selected: viewport.selectedCategory ==
+                                        IncidentCategory.property,
+                                    activeColor: AppTheme.accentAmber,
+                                    onTap: () => controller.setCategoryFilter(
+                                      viewport.selectedCategory ==
+                                              IncidentCategory.property
+                                          ? null
+                                          : IncidentCategory.property,
+                                    ),
                                   ),
-                                ),
-                                _PanelChip(
-                                  key: const Key('filter_high_severity_only'),
-                                  label: 'High & Critical',
-                                  selected: viewport.highSeverityOnly,
-                                  activeColor: AppTheme.accentCrimson,
-                                  onTap: controller.toggleHighSeverityOnly,
-                                ),
-                                _PanelChip(
-                                  key: const Key('filter_mugshots_only'),
-                                  label: 'Mugshots Only',
-                                  icon: Icons.badge_outlined,
-                                  selected: viewport.showMugshotsOnly,
-                                  activeColor: AppTheme.accentCrimson,
-                                  onTap: controller.toggleMugshotsOnly,
-                                ),
-                                _PanelChip(
-                                  key: const Key('filter_saved_only'),
-                                  label: 'Saved Only',
-                                  icon: Icons.bookmark_rounded,
-                                  selected: viewport.showSavedOnly,
-                                  activeColor: AppTheme.accentAmber,
-                                  onTap: controller.toggleSavedOnly,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
+                                  _PanelChip(
+                                    key: const Key('filter_category_traffic'),
+                                    label: 'Traffic / DUI',
+                                    selected: viewport.selectedCategory ==
+                                        IncidentCategory.trafficDui,
+                                    activeColor: AppTheme.accentCyan,
+                                    onTap: () => controller.setCategoryFilter(
+                                      viewport.selectedCategory ==
+                                              IncidentCategory.trafficDui
+                                          ? null
+                                          : IncidentCategory.trafficDui,
+                                    ),
+                                  ),
+                                  _PanelChip(
+                                    key: const Key('filter_high_severity_only'),
+                                    label: 'High & Critical',
+                                    selected: viewport.highSeverityOnly,
+                                    activeColor: AppTheme.accentCrimson,
+                                    onTap: controller.toggleHighSeverityOnly,
+                                  ),
+                                  _PanelChip(
+                                    key: const Key('filter_mugshots_only'),
+                                    label: 'Mugshots Only',
+                                    icon: Icons.badge_outlined,
+                                    selected: viewport.showMugshotsOnly,
+                                    activeColor: AppTheme.accentCrimson,
+                                    onTap: controller.toggleMugshotsOnly,
+                                  ),
+                                  _PanelChip(
+                                    key: const Key('filter_saved_only'),
+                                    label: 'Saved Only',
+                                    icon: Icons.bookmark_rounded,
+                                    selected: viewport.showSavedOnly,
+                                    activeColor: AppTheme.accentAmber,
+                                    onTap: controller.toggleSavedOnly,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                            ],
 
-                            // 4. Map Layers & View Controls
+                            // 4. Map Layers & View Controls (strictly scoped to active tab)
                             const _SectionLabel('MAP LAYERS & VIEW'),
                             const SizedBox(height: 6),
                             Wrap(
                               spacing: 6,
                               runSpacing: 6,
                               children: <Widget>[
-                                _PanelChip(
-                                  key: const Key('layer_toggle_memorials'),
-                                  label: 'Memorials',
-                                  icon: Icons.auto_stories_rounded,
-                                  selected: viewport.showMemorialsLayer,
-                                  activeColor: AppTheme.accentAmber,
-                                  onTap: controller.toggleMemorialsLayer,
-                                ),
-                                _PanelChip(
-                                  key: const Key('layer_toggle_incidents'),
-                                  label: 'Incidents',
-                                  icon: Icons.warning_amber_rounded,
-                                  selected: viewport.showIncidentsLayer,
-                                  activeColor: AppTheme.accentCrimson,
-                                  onTap: controller.toggleIncidentsLayer,
-                                ),
-                                _PanelChip(
-                                  key: const Key('layer_toggle_cameras'),
-                                  label: 'Civic Cameras',
-                                  icon: Icons.videocam_outlined,
-                                  selected: viewport.showCamerasLayer,
-                                  activeColor: AppTheme.accentCyan,
-                                  onTap: controller.toggleCamerasLayer,
-                                ),
-                                _PanelChip(
-                                  key: const Key('layer_toggle_creator_pins'),
-                                  label: 'Creator Pins',
-                                  icon: Icons.podcasts_rounded,
-                                  selected: viewport.showCreatorPinsLayer,
-                                  activeColor: const Color(0xFFEC4899),
-                                  onTap: controller.toggleCreatorPinsLayer,
-                                ),
+                                if (isHipHopMode) ...<Widget>[
+                                  _PanelChip(
+                                    key: const Key('layer_toggle_memorials'),
+                                    label: 'Memorials',
+                                    icon: Icons.auto_stories_rounded,
+                                    selected: viewport.showMemorialsLayer,
+                                    activeColor: AppTheme.accentAmber,
+                                    onTap: controller.toggleMemorialsLayer,
+                                  ),
+                                  _PanelChip(
+                                    key: const Key('layer_toggle_creator_pins'),
+                                    label: 'Indie Streams',
+                                    icon: Icons.podcasts_rounded,
+                                    selected: viewport.showCreatorPinsLayer,
+                                    activeColor: const Color(0xFFEC4899),
+                                    onTap: controller.toggleCreatorPinsLayer,
+                                  ),
+                                ] else ...<Widget>[
+                                  _PanelChip(
+                                    key: const Key('layer_toggle_incidents'),
+                                    label: 'Incidents',
+                                    icon: Icons.warning_amber_rounded,
+                                    selected: viewport.showIncidentsLayer,
+                                    activeColor: AppTheme.accentCrimson,
+                                    onTap: controller.toggleIncidentsLayer,
+                                  ),
+                                  _PanelChip(
+                                    key: const Key('layer_toggle_cameras'),
+                                    label: 'Civic Cameras',
+                                    icon: Icons.videocam_outlined,
+                                    selected: viewport.showCamerasLayer,
+                                    activeColor: AppTheme.accentCyan,
+                                    onTap: controller.toggleCamerasLayer,
+                                  ),
+                                  _PanelChip(
+                                    key: const Key('layer_toggle_territories'),
+                                    label: 'Historical Zones',
+                                    icon: Icons.layers_outlined,
+                                    selected: viewport.showTerritoriesLayer,
+                                    activeColor: AppTheme.accentAmber,
+                                    onTap: controller.toggleTerritoriesLayer,
+                                  ),
+                                  _PanelChip(
+                                    key: const Key('layer_toggle_density'),
+                                    label: 'Density',
+                                    icon: Icons.blur_circular_rounded,
+                                    selected: viewport.showResidentialDensityLayer,
+                                    activeColor: AppTheme.accentPurple,
+                                    onTap:
+                                        controller.toggleResidentialDensityLayer,
+                                  ),
+                                ],
                                 _PanelChip(
                                   key: const Key('layer_toggle_live_pins'),
                                   label: 'Live Pins',
@@ -626,23 +675,6 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                                   selected: viewport.showLivePinsLayer,
                                   activeColor: const Color(0xFFF97316),
                                   onTap: controller.toggleLivePinsLayer,
-                                ),
-                                _PanelChip(
-                                  key: const Key('layer_toggle_territories'),
-                                  label: 'Territories',
-                                  icon: Icons.layers_outlined,
-                                  selected: viewport.showTerritoriesLayer,
-                                  activeColor: AppTheme.accentAmber,
-                                  onTap: controller.toggleTerritoriesLayer,
-                                ),
-                                _PanelChip(
-                                  key: const Key('layer_toggle_density'),
-                                  label: 'Density',
-                                  icon: Icons.blur_circular_rounded,
-                                  selected: viewport.showResidentialDensityLayer,
-                                  activeColor: AppTheme.accentPurple,
-                                  onTap:
-                                      controller.toggleResidentialDensityLayer,
                                 ),
                                 _PanelChip(
                                   key: const Key('layer_toggle_follow'),
@@ -685,29 +717,30 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                               ],
                             ),
                             const SizedBox(height: 6),
-                            _AlwaysOnToggleRow(
-                              switchKey:
-                                  const Key('switch_cameras_always_on'),
-                              icon: Icons.videocam_rounded,
-                              accent: AppTheme.accentCyan,
-                              title: 'Cameras: Always On',
-                              subtitle:
-                                  'Keep all public cameras visible after 30s fade',
-                              value: viewport.camerasAlwaysOn,
-                              onChanged: controller.setCamerasAlwaysOn,
-                            ),
-                            const SizedBox(height: 6),
-                            _AlwaysOnToggleRow(
-                              switchKey:
-                                  const Key('switch_memorials_always_on'),
-                              icon: Icons.auto_stories_rounded,
-                              accent: AppTheme.accentAmber,
-                              title: 'Memorials: Always On',
-                              subtitle:
-                                  'Keep all Hip-Hop memorials visible after 30s fade',
-                              value: viewport.memorialsAlwaysOn,
-                              onChanged: controller.setMemorialsAlwaysOn,
-                            ),
+                            if (!isHipHopMode)
+                              _AlwaysOnToggleRow(
+                                switchKey:
+                                    const Key('switch_cameras_always_on'),
+                                icon: Icons.videocam_rounded,
+                                accent: AppTheme.accentCyan,
+                                title: 'Cameras: Always On',
+                                subtitle:
+                                    'Keep all public cameras visible after 30s fade',
+                                value: viewport.camerasAlwaysOn,
+                                onChanged: controller.setCamerasAlwaysOn,
+                              )
+                            else
+                              _AlwaysOnToggleRow(
+                                switchKey:
+                                    const Key('switch_memorials_always_on'),
+                                icon: Icons.auto_stories_rounded,
+                                accent: AppTheme.accentAmber,
+                                title: 'Memorials: Always On',
+                                subtitle:
+                                    'Keep all Hip-Hop memorials visible after 30s fade',
+                                value: viewport.memorialsAlwaysOn,
+                                onChanged: controller.setMemorialsAlwaysOn,
+                              ),
                           ],
                         ),
                       ),
@@ -717,6 +750,263 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MapCategoryTwoTabBar extends StatelessWidget {
+  const _MapCategoryTwoTabBar({
+    required this.activeMode,
+    required this.onSelectMode,
+  });
+
+  final MapCategoryMode activeMode;
+  final ValueChanged<MapCategoryMode> onSelectMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final isHipHop = activeMode == MapCategoryMode.hipHop;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          key: const Key('map_category_two_tab_bar'),
+          height: 44,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: const Color(0xE00B1220),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: (isHipHop
+                      ? const Color(0xFFF59E0B)
+                      : AppTheme.accentCrimson)
+                  .withValues(alpha: 0.45),
+              width: 1.2,
+            ),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.45),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: _TwoTabSegment(
+                  key: const Key('map_tab_hiphop'),
+                  label: 'HipHop',
+                  icon: Icons.music_note_rounded,
+                  selected: isHipHop,
+                  gradient: const LinearGradient(
+                    colors: <Color>[Color(0xFF10B981), Color(0xFFF59E0B)],
+                  ),
+                  selectedTextColor: const Color(0xFF06131F),
+                  onTap: () => onSelectMode(MapCategoryMode.hipHop),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: _TwoTabSegment(
+                  key: const Key('map_tab_crime'),
+                  label: 'Crime',
+                  icon: Icons.local_police_rounded,
+                  selected: !isHipHop,
+                  gradient: const LinearGradient(
+                    colors: <Color>[Color(0xFFEF4444), Color(0xFFDC2626)],
+                  ),
+                  selectedTextColor: Colors.white,
+                  onTap: () => onSelectMode(MapCategoryMode.crime),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TwoTabSegment extends StatelessWidget {
+  const _TwoTabSegment({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.gradient,
+    required this.selectedTextColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final LinearGradient gradient;
+  final Color selectedTextColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: selected ? gradient : null,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? selectedTextColor : AppTheme.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? selectedTextColor : AppTheme.textPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CultureSpotFilterStrip extends StatelessWidget {
+  const _CultureSpotFilterStrip({
+    required this.activeFilter,
+    required this.onSelectFilter,
+  });
+
+  final CultureSpotCategory? activeFilter;
+  final ValueChanged<CultureSpotCategory?> onSelectFilter;
+
+  static String _chipLabel(CultureSpotCategory category) => switch (category) {
+        CultureSpotCategory.studio => 'Studios',
+        CultureSpotCategory.label => 'Labels',
+        CultureSpotCategory.mediaRadioPodcast => 'Media/Radio',
+        CultureSpotCategory.venueClub => 'Venues/Clubs',
+        CultureSpotCategory.streetwear => 'Streetwear',
+      };
+
+  static IconData _chipIcon(CultureSpotCategory category) => switch (category) {
+        CultureSpotCategory.studio => Icons.mic_rounded,
+        CultureSpotCategory.label => Icons.album_rounded,
+        CultureSpotCategory.mediaRadioPodcast => Icons.podcasts_rounded,
+        CultureSpotCategory.venueClub => Icons.nightlife_rounded,
+        CultureSpotCategory.streetwear => Icons.checkroom_rounded,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      key: const Key('culture_spot_filter_strip'),
+      height: 32,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: <Widget>[
+          _CultureFilterPill(
+            key: const Key('culture_filter_all'),
+            label: 'All',
+            icon: Icons.explore_rounded,
+            accent: const Color(0xFFF59E0B),
+            selected: activeFilter == null,
+            onTap: () => onSelectFilter(null),
+          ),
+          const SizedBox(width: 6),
+          for (final category in CultureSpotCategory.values) ...<Widget>[
+            _CultureFilterPill(
+              key: Key('culture_filter_${category.wireValue}'),
+              label: _chipLabel(category),
+              icon: _chipIcon(category),
+              accent: Color(category.accentArgb),
+              selected: activeFilter == category,
+              onTap: () => onSelectFilter(
+                activeFilter == category ? null : category,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CultureFilterPill extends StatelessWidget {
+  const _CultureFilterPill({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color accent;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? accent.withValues(alpha: 0.92)
+          : const Color(0xD90E1624),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? accent : accent.withValues(alpha: 0.40),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                icon,
+                size: 13,
+                color: selected ? const Color(0xFF06131F) : accent,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected
+                      ? const Color(0xFF06131F)
+                      : AppTheme.textPrimary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

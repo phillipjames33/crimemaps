@@ -20,7 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('HeroPinCategory.cityLegends & 35-city bundle', () {
+  group('HeroPinCategory.cityLegends & Top 10 cities bundle', () {
     test('uses vibrant cyan/gold palette (never crimson) and NE layout slot', () {
       expect(HeroPinCategory.cityLegends.heroMarkerId, 'hero_city_legends');
       expect(HeroPinCategory.cityLegends.accentArgb, 0xFF06B6D4);
@@ -36,7 +36,7 @@ void main() {
       final placements = layoutHeroPins(
         <HeroFeedItem>[
           LegendFeedItem(outkast),
-          const MemorialFeedItem(
+          MemorialFeedItem(
             HipHopMemorial(
               id: 'mem-test',
               artistName: 'Test Artist',
@@ -48,8 +48,8 @@ void main() {
               dateLabel: '2020',
               landmarkName: 'Test Landmark',
               address: '100 Main St',
-              latitude: 33.7756,
-              longitude: -84.3963,
+              latitude: outkast.originLat,
+              longitude: outkast.originLng,
               summary: 'Summary',
               sourceCitation: 'Source',
               photoAttribution: 'Attr',
@@ -70,9 +70,9 @@ void main() {
       'atlanta': (lat: 33.7756, lng: -84.3963, state: 'GA'),
       'houston': (lat: 29.7418, lng: -95.4581, state: 'TX'),
       'memphis': (lat: 35.1495, lng: -90.0490, state: 'TN'),
-      'oklahoma_city': (lat: 35.4676, lng: -97.5164, state: 'OK'),
+      'chicago': (lat: 41.8858, lng: -87.6279, state: 'IL'),
       'new_york': (lat: 40.7128, lng: -74.0060, state: 'NY'),
-      'los_angeles': (lat: 34.0522, lng: -118.2437, state: 'CA'),
+      'los_angeles': (lat: 34.1022, lng: -118.3387, state: 'CA'),
     }.entries) {
       test('builds decluttered City Legends Hero Pin for ${entry.key}', () {
         final scope = HeroScope(
@@ -103,7 +103,7 @@ void main() {
   });
 
   group('CrimeMapsNavDrawer HipHop Maps rebrand', () {
-    testWidgets('renders HipHop Maps brand & Roots & Streams right under Indie Stream/Podcast', (WidgetTester tester) async {
+    testWidgets('renders HipHop Maps brand & HipHop Family Tree right under Indie Stream/Podcast', (WidgetTester tester) async {
       final radioIdx = CrimeMapsNavDrawer.destinations
           .indexWhere((d) => d.route == '/radio');
       final rootsIdx = CrimeMapsNavDrawer.destinations
@@ -112,7 +112,7 @@ void main() {
       expect(rootsIdx, equals(radioIdx + 1));
       expect(
         CrimeMapsNavDrawer.destinations[rootsIdx].label,
-        equals('Roots & Streams (Family Tree)'),
+        equals('HipHop Family Tree'),
       );
       expect(CrimeMapsNavDrawer.destinations[rootsIdx].pushOnTop, isTrue);
 
@@ -128,11 +128,12 @@ void main() {
       );
       await tester.pump();
       expect(find.text('HipHop Maps'), findsOneWidget);
-      expect(find.text('Roots & Streams (Family Tree)'), findsOneWidget);
+      expect(find.text('HipHop Family Tree'), findsOneWidget);
+      expect(find.textContaining('Roots & Streams'), findsNothing);
     });
   });
 
-  group('MemorialDetailSheet -> Roots & Streams bridge', () {
+  group('MemorialDetailSheet -> HipHop Family Tree bridge', () {
     for (final entry in <String, String>{
       'mem-tupac-vegas': CuratedRootsCatalog.tupacShakur,
       'mem-nipsey-la': CuratedRootsCatalog.nipseyHussle,
@@ -169,7 +170,7 @@ void main() {
         expect(bridgeCard, findsOneWidget);
         expect(bridgeButton, findsOneWidget);
         expect(
-          find.text('Explore Musical Family Tree (Roots & Streams) →'),
+          find.text('Explore HipHop Family Tree →'),
           findsOneWidget,
         );
         expect(find.text('MUSICAL LINEAGE • AD-FREE TRIBUTE'), findsOneWidget);

@@ -15,9 +15,13 @@
  *  - renderPinOgImage       (onRequest — CAP Week 1 Dynamic 1200x630 PNG OG & QR Capsule)
  *  - submitLivePinAction    (onRequest — CAP Week 1 Zero-Login Guest Vote & Reply API)
  *  - logShareHop            (onRequest — CAP Week 1 Cross-Messenger Viral Attribution Logger)
- *  - renderRootsTrailPage   (onRequest — Roots & Streams CAP SSR Micro-Shell)
- *  - renderRootsCardImage   (onRequest — Roots & Streams Sonic DNA & Trail PNG Renderer)
- *  - createRootsTrail       (onRequest — Roots & Streams Shareable Trail & DNA Writer)
+ *  - renderRootsTrailPage   (onRequest — HipHop Family Tree AppDistro SSR Micro-Shell)
+ *  - renderRootsCardImage   (onRequest — HipHop Family Tree Sonic DNA & Trail PNG Renderer)
+ *  - createRootsTrail       (onRequest — HipHop Family Tree Shareable Trail & DNA Writer)
+ *  - appDistroRegistry      (onRequest — AppDistro App Registry JSON API)
+ *  - appDistroExecute       (onRequest — AppDistro Agent-Callable Action Executor & Receipt Writer)
+ *  - renderAppDistroReceipt (onRequest — AppDistro <50 KB Receipt Micro-Shell)
+ *  - renderAppDistroOg      (onRequest — AppDistro 1200x630 Living Receipt PNG)
  */
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -29,6 +33,12 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { onCall, onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
+import {
+  runAppDistroExecute,
+  runAppDistroRegistry,
+  runRenderAppDistroOg,
+  runRenderAppDistroReceipt,
+} from './appdistro/appDistroHandlers';
 import { createCameraFeedAdapters } from './adapters/cameraFeedAdapter';
 import { createCrimeFeedAdapters } from './adapters/crimeFeedAdapter';
 import { buildSeedTerritories, buildSeedTracks } from './data/mockSeed';
@@ -493,7 +503,7 @@ export const renderRootsCardImage = onRequest(
   },
 );
 
-// ───────────── 16. Roots & Streams: Shareable Trail & Sonic DNA Creator ─────────────
+// ───────────── 16. HipHop Family Tree: Shareable Trail & Sonic DNA Creator ─────────────
 export const createRootsTrail = onRequest(
   {
     region: 'us-central1',
@@ -513,6 +523,103 @@ export const createRootsTrail = onRequest(
       },
       res,
       now: new Date(),
+    });
+  },
+);
+
+// ───────────── 17. AppDistro: App Registry API ─────────────
+export const appDistroRegistry = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    cors: true,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runAppDistroRegistry({
+      db,
+      req: {
+        method: req.method,
+        path: req.path,
+        url: req.originalUrl ?? req.url,
+        query: req.query as Record<string, unknown>,
+      },
+      res,
+    });
+  },
+);
+
+// ───────────── 18. AppDistro: Agent-Callable Action Execution & Receipt Writer ─────────────
+export const appDistroExecute = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    cors: true,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runAppDistroExecute({
+      db,
+      req: {
+        method: req.method,
+        path: req.path,
+        url: req.originalUrl ?? req.url,
+        query: req.query as Record<string, unknown>,
+        body: req.body,
+        headers: req.headers,
+      },
+      res,
+      now: new Date(),
+    });
+  },
+);
+
+// ───────────── 19. AppDistro: < 50 KB Universal Receipt Micro-Shell ─────────────
+export const renderAppDistroReceipt = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runRenderAppDistroReceipt({
+      db,
+      req: {
+        method: req.method,
+        path: req.path,
+        url: req.originalUrl ?? req.url,
+        query: req.query as Record<string, unknown>,
+      },
+      res,
+    });
+  },
+);
+
+// ───────────── 20. AppDistro: 1200x630 Living Receipt OG PNG Renderer ─────────────
+export const renderAppDistroOg = onRequest(
+  {
+    region: 'us-central1',
+    memory: '512MiB',
+    timeoutSeconds: 30,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runRenderAppDistroOg({
+      db,
+      req: {
+        method: req.method,
+        path: req.path,
+        url: req.originalUrl ?? req.url,
+        query: req.query as Record<string, unknown>,
+      },
+      res,
     });
   },
 );
