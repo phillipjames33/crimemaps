@@ -148,10 +148,85 @@ export type ExecuteAppDistroActionResult =
       error: string;
     };
 
+export interface BuildMessengerShareLinksInput {
+  url: string;
+  text: string;
+  telegramBotUsername?: string;
+}
+
+export interface MessengerShareLinks {
+  whatsappUrl: string;
+  telegramShareUrl: string;
+  telegramMiniAppUrl: string;
+  smsUrl: string;
+  copyText: string;
+}
+
+export interface SubmitAppDistroListingInput {
+  appName?: unknown;
+  slug?: unknown;
+  webUrl?: unknown;
+  developerEmail?: unknown;
+  category?: unknown;
+  tagline?: unknown;
+  actions?: unknown;
+  clientIp?: string;
+  now?: Date;
+}
+
+export interface AppDistroSubmissionActionSpec {
+  id: string;
+  label: string;
+  authTier: 0 | 1 | 2;
+  params: readonly string[];
+  returnsReceipt: boolean;
+}
+
+export interface AppDistroManifestTemplate {
+  platform: 'AppDistro';
+  protocol: string;
+  appId: string;
+  name: string;
+  tagline: string;
+  category: string;
+  entryUrl: string;
+  microShellUrl: string;
+  allowedOrigins: readonly string[];
+  supportedMessengers: readonly AppDistroChannel[];
+  actions: readonly AppDistroSubmissionActionSpec[];
+  billingRouter: Readonly<Record<AppDistroChannel, AppDistroBillingRail>>;
+}
+
+export type SubmitAppDistroListingResult =
+  | {
+      ok: true;
+      submissionId: string;
+      status: 'pending_review';
+      chatAppManifestTemplate: AppDistroManifestTemplate;
+      nextSteps: readonly string[];
+    }
+  | {
+      ok: false;
+      statusCode: number;
+      error: string;
+    };
+
 const VALID_ID_PATTERN = /^[a-zA-Z0-9_-]{1,120}$/;
 const VALID_SLUG_PATTERN = /^[a-z0-9_-]{1,64}$/;
+const SUBMISSION_SLUG_PATTERN = /^[a-z0-9-]{2,32}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const MAX_EXECUTIONS_PER_WINDOW = 30;
+const MAX_SUBMISSIONS_PER_WINDOW = 5;
+
+const RESERVED_APPDISTRO_SLUGS: ReadonlySet<string> = new Set([
+  'hiphop-maps',
+  'appdistro',
+  'admin',
+  'api',
+  'crimemaps',
+  'crime-maps',
+]);
 
 const SUPPORTED_MESSENGERS: readonly AppDistroChannel[] = [
   'imessage',
@@ -347,25 +422,25 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
     sceneTagline: 'Southern Hip-Hop Capital • Dungeon Family to Trap Blueprint',
     top20Rappers: [
       'OutKast (André 3000 & Big Boi)',
-      'Future',
       'T.I.',
-      'Young Thug',
+      'Future',
       'Gucci Mane',
-      'Lil Baby',
-      'Jeezy',
-      'Migos (Quavo, Offset & Takeoff)',
+      'Young Thug',
       'Ludacris',
-      '21 Savage',
+      'Jeezy',
       'Killer Mike',
-      'Gunna',
-      'JID',
-      'Playboi Carti',
-      '2 Chainz',
+      '21 Savage',
+      'Lil Baby',
+      'Migos (Quavo, Offset & Takeoff)',
       'Goodie Mob',
-      'Lil Yachty',
+      'Jermaine Dupri',
+      'Gunna',
+      'Playboi Carti',
       'Latto',
+      'JID',
+      '2 Chainz',
       'Waka Flocka Flame',
-      'Rich Homie Quan',
+      'Lil Jon',
     ],
     cultureSpots: [
       { name: 'Patchwerk Recording Studios', category: 'studio', neighborhood: 'West Midtown', note: 'Iconic Atlanta studio behind OutKast, T.I. & Future classics' },
@@ -1718,6 +1793,416 @@ export async function executeAppDistroAction(
   return { ok: true, receipt, identity, app };
 }
 
+export function parseDebateCitySlug(rawReceiptId: string): string | null {
+  const cleaned = rawReceiptId.trim().toLowerCase();
+  if (!cleaned.startsWith('debate-')) return null;
+  const rawCityPart = cleaned.slice('debate-'.length);
+  if (rawCityPart.length === 0) return 'atlanta';
+  return normalizeCitySlug(rawCityPart);
+}
+
+export function buildTop20DebateReceipt(rawCitySlug: string): AppDistroReceipt {
+  const citySlug = normalizeCitySlug(rawCitySlug);
+  const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
+  const receiptId = `debate-${city.citySlug}`;
+  const shareUrl = `${APPDISTRO_ORIGIN}/d/hiphop-maps/${encodeURIComponent(receiptId)}`;
+  const ogImageUrl = `${APPDISTRO_ORIGIN}/api/og/appdistro/hiphop-maps/${encodeURIComponent(receiptId)}.png`;
+
+  return {
+    receiptId,
+    appId: HIPHOP_MAPS_APP_MANIFEST.appId,
+    appName: HIPHOP_MAPS_APP_MANIFEST.name,
+    action: 'top20_debate',
+    title: `${city.cityName.toUpperCase()} TOP 20 RAPPERS`,
+    subtitle: 'WHO DID WE MISS? VOTE & DEBATE LIVE',
+    cityLabel: `${city.cityName}, ${city.stateCode}`,
+    highlights: city.top20Rappers.map((artist, idx) => `#${idx + 1} ${artist}`),
+    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/map`,
+    shareUrl,
+    ogImageUrl,
+    billingRail: 'stripe_payment_element',
+    stateRev: 1,
+    capUid: 'cap_t0_debate',
+    identityTier: 't0_guest',
+    channel: 'web',
+    isRedacted: false,
+    presumedInnocentNotice: null,
+    createdAt: new Date(0).toISOString(),
+  };
+}
+
+export function buildMessengerShareLinks(
+  input: BuildMessengerShareLinksInput,
+): MessengerShareLinks {
+  const cleanUrl = input.url.trim().length > 0 ? input.url.trim() : APPDISTRO_ORIGIN;
+  const cleanText =
+    input.text.trim().length > 0 ? input.text.trim() : 'Explore interactive receipts on AppDistro';
+  const copyText = cleanText.includes(cleanUrl) ? cleanText : `${cleanText} ${cleanUrl}`;
+
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(copyText)}`;
+  const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(cleanUrl)}&text=${encodeURIComponent(cleanText)}`;
+  const smsUrl = `sms:?&body=${encodeURIComponent(copyText)}`;
+
+  let startParam = 'appdistro';
+  try {
+    const parsed = new URL(cleanUrl);
+    const dMatch = /^\/d\/([a-z0-9_-]+)\/([a-zA-Z0-9_-]+)/i.exec(parsed.pathname);
+    if (dMatch?.[1] !== undefined && dMatch?.[2] !== undefined) {
+      startParam = `${dMatch[1]}__${dMatch[2]}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+    } else {
+      const pathSlug = parsed.pathname.replace(/^\/+|\/+$/g, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+      if (pathSlug.length > 0) {
+        startParam = pathSlug.slice(0, 64);
+      }
+    }
+  } catch {
+    const fallbackSlug = cleanUrl.replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (fallbackSlug.length > 0) startParam = fallbackSlug.slice(0, 64);
+  }
+
+  const rawBot = typeof input.telegramBotUsername === 'string' ? input.telegramBotUsername : '';
+  const sanitizedBot = rawBot.trim().replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '');
+  const telegramMiniAppUrl =
+    sanitizedBot.length >= 3
+      ? `https://t.me/${sanitizedBot}?startapp=${encodeURIComponent(startParam)}`
+      : telegramShareUrl;
+
+  return {
+    whatsappUrl,
+    telegramShareUrl,
+    telegramMiniAppUrl,
+    smsUrl,
+    copyText,
+  };
+}
+
+function isPrivateOrDisallowedIpv4(host: string): boolean {
+  const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (match === null) return false;
+  const octets = match.slice(1, 5).map((part) => Number(part));
+  if (octets.some((o) => !Number.isInteger(o) || o < 0 || o > 255)) return true;
+  const [a, b] = octets;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a >= 224) return true;
+  // Require a public hostname rather than raw IP literal for production web apps.
+  return true;
+}
+
+export function isSafePublicHttpsUrl(rawUrl: string): boolean {
+  if (rawUrl.length > 500) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:') return false;
+  if (parsed.username.length > 0 || parsed.password.length > 0) return false;
+
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host.length === 0 ||
+    !host.includes('.') ||
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host.endsWith('.arpa') ||
+    host.endsWith('.home') ||
+    host.endsWith('.lan') ||
+    host.includes(':') ||
+    host.startsWith('[') ||
+    /^0x[0-9a-f]+$/i.test(host) ||
+    /^\d+$/.test(host) ||
+    isPrivateOrDisallowedIpv4(host)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function normalizeSubmissionActions(
+  rawActions: unknown,
+  appName: string,
+): { ok: true; actions: AppDistroSubmissionActionSpec[] } | { ok: false; error: string } {
+  if (rawActions === undefined || rawActions === null) {
+    return {
+      ok: true,
+      actions: [
+        {
+          id: 'open_card',
+          label: `Open ${appName}`,
+          authTier: 0,
+          params: ['itemId'],
+          returnsReceipt: true,
+        },
+      ],
+    };
+  }
+  if (!Array.isArray(rawActions)) {
+    return { ok: false, error: 'actions must be an array when provided.' };
+  }
+  if (rawActions.length === 0) {
+    return {
+      ok: true,
+      actions: [
+        {
+          id: 'open_card',
+          label: `Open ${appName}`,
+          authTier: 0,
+          params: ['itemId'],
+          returnsReceipt: true,
+        },
+      ],
+    };
+  }
+
+  const out: AppDistroSubmissionActionSpec[] = [];
+  for (const item of rawActions.slice(0, 12)) {
+    if (typeof item === 'string') {
+      const id = item.trim();
+      if (!VALID_ID_PATTERN.test(id)) {
+        return { ok: false, error: `Invalid action id "${id}".` };
+      }
+      if (containsBannedPolicyPhrase(id)) {
+        return { ok: false, error: 'Submission violates AppDistro civic compliance policy.' };
+      }
+      out.push({
+        id,
+        label: id.replace(/[_-]+/g, ' '),
+        authTier: 0,
+        params: [],
+        returnsReceipt: true,
+      });
+      continue;
+    }
+
+    const rec = asRecord(item);
+    if (rec === null) {
+      return { ok: false, error: 'Each action entry must be an action id string or object.' };
+    }
+    const id = typeof rec['id'] === 'string' ? rec['id'].trim() : '';
+    if (!VALID_ID_PATTERN.test(id)) {
+      return { ok: false, error: `Invalid action id "${id}".` };
+    }
+    const rawLabel = typeof rec['label'] === 'string' ? rec['label'].trim() : id;
+    const label = rawLabel.length > 0 ? rawLabel.slice(0, 60) : id;
+    const rawTier = rec['authTier'];
+    const authTier: 0 | 1 | 2 = rawTier === 2 ? 2 : rawTier === 1 ? 1 : 0;
+    const params = asArray(rec['params'])
+      .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+      .map((p) => p.trim().slice(0, 40))
+      .slice(0, 12);
+
+    if (containsBannedPolicyPhrase({ id, label, params })) {
+      return { ok: false, error: 'Submission violates AppDistro civic compliance policy.' };
+    }
+    out.push({
+      id,
+      label,
+      authTier,
+      params,
+      returnsReceipt: true,
+    });
+  }
+  return { ok: true, actions: out };
+}
+
+export async function submitAppDistroListing(
+  input: SubmitAppDistroListingInput,
+  db: FirebaseFirestore.Firestore,
+): Promise<SubmitAppDistroListingResult> {
+  const now = input.now ?? new Date();
+  const appName = typeof input.appName === 'string' ? input.appName.trim() : '';
+  if (appName.length < 2 || appName.length > 60) {
+    return { ok: false, statusCode: 400, error: 'appName must be between 2 and 60 characters.' };
+  }
+
+  const slug = typeof input.slug === 'string' ? input.slug.trim() : '';
+  if (!SUBMISSION_SLUG_PATTERN.test(slug) || !/[a-z0-9]/.test(slug)) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: 'slug must be 2–32 lowercase characters matching a-z, 0-9, and hyphens.',
+    };
+  }
+  if (RESERVED_APPDISTRO_SLUGS.has(slug)) {
+    return {
+      ok: false,
+      statusCode: 409,
+      error: `Slug "${slug}" is reserved on AppDistro.`,
+    };
+  }
+
+  const webUrl = typeof input.webUrl === 'string' ? input.webUrl.trim() : '';
+  if (!isSafePublicHttpsUrl(webUrl)) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: 'webUrl must be a valid, public HTTPS URL (localhost and private IPs are blocked).',
+    };
+  }
+
+  const developerEmail = typeof input.developerEmail === 'string' ? input.developerEmail.trim() : '';
+  if (developerEmail.length > 320 || !EMAIL_PATTERN.test(developerEmail)) {
+    return { ok: false, statusCode: 400, error: 'Valid developerEmail is required.' };
+  }
+
+  const category = typeof input.category === 'string' ? input.category.trim() : '';
+  if (category.length < 2 || category.length > 60) {
+    return { ok: false, statusCode: 400, error: 'category must be between 2 and 60 characters.' };
+  }
+
+  const tagline = typeof input.tagline === 'string' ? input.tagline.trim() : '';
+  if (tagline.length < 4 || tagline.length > 160) {
+    return { ok: false, statusCode: 400, error: 'tagline must be between 4 and 160 characters.' };
+  }
+
+  if (containsBannedPolicyPhrase({ appName, slug, category, tagline })) {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: 'Submission violates AppDistro civic transparency & store compliance policy.',
+    };
+  }
+
+  const actionsCheck = normalizeSubmissionActions(input.actions, appName);
+  if (!actionsCheck.ok) {
+    return { ok: false, statusCode: 400, error: actionsCheck.error };
+  }
+
+  // Reject if an active registered app already owns this slug.
+  try {
+    const existingApp = await db.collection('appdistro_apps').doc(slug).get();
+    if (existingApp.exists) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: `Slug "${slug}" is already registered in AppDistro.`,
+      };
+    }
+  } catch {
+    // Proceed if catalog lookup transiently fails; Admin review still guards duplicates.
+  }
+
+  // Rate-limit by email hash and client IP hash.
+  const emailLimitRef = db
+    .collection('appdistro_submission_rate_limits')
+    .doc(`email_${sha256Hex(developerEmail.toLowerCase()).slice(0, 24)}`);
+  const cleanIp = typeof input.clientIp === 'string' ? input.clientIp.trim() : '';
+  const ipLimitRef =
+    cleanIp.length > 0
+      ? db
+          .collection('appdistro_submission_rate_limits')
+          .doc(`ip_${sha256Hex(cleanIp).slice(0, 24)}`)
+      : null;
+
+  try {
+    const rateLimited = await db.runTransaction(async (tx) => {
+      const refs = ipLimitRef !== null ? [emailLimitRef, ipLimitRef] : [emailLimitRef];
+      const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
+      const states = snaps.map((snap) => {
+        const existing = snap.exists ? asRecord(snap.data()) : null;
+        const windowStartMs =
+          typeof existing?.['windowStartMs'] === 'number' ? existing['windowStartMs'] : 0;
+        const prevCount = typeof existing?.['count'] === 'number' ? existing['count'] : 0;
+        const sameWindow = now.getTime() - windowStartMs < RATE_LIMIT_WINDOW_MS;
+        return { windowStartMs, prevCount, sameWindow };
+      });
+
+      if (states.some((s) => s.sameWindow && s.prevCount >= MAX_SUBMISSIONS_PER_WINDOW)) {
+        return true;
+      }
+
+      refs.forEach((ref, idx) => {
+        const st = states[idx];
+        tx.set(
+          ref,
+          {
+            windowStartMs: st.sameWindow ? st.windowStartMs : now.getTime(),
+            count: st.sameWindow ? st.prevCount + 1 : 1,
+            updatedAt: now,
+          },
+          { merge: true },
+        );
+      });
+      return false;
+    });
+
+    if (rateLimited) {
+      return {
+        ok: false,
+        statusCode: 429,
+        error: 'Submission rate limit reached. Please wait a few minutes before submitting again.',
+      };
+    }
+  } catch {
+    // Allow submission if rate-limit counter transiently fails.
+  }
+
+  const submissionId = `sub_${now.getTime().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
+  const webOrigin = new URL(webUrl).origin;
+  const microShellUrl = `${APPDISTRO_ORIGIN}/d/${encodeURIComponent(slug)}/`;
+
+  const chatAppManifestTemplate: AppDistroManifestTemplate = {
+    platform: 'AppDistro',
+    protocol: APPDISTRO_PROTOCOL,
+    appId: slug,
+    name: appName,
+    tagline,
+    category,
+    entryUrl: webUrl,
+    microShellUrl,
+    allowedOrigins: webOrigin === APPDISTRO_ORIGIN ? [APPDISTRO_ORIGIN] : [webOrigin, APPDISTRO_ORIGIN],
+    supportedMessengers: SUPPORTED_MESSENGERS,
+    actions: actionsCheck.actions,
+    billingRouter: {
+      telegram: 'telegram_stars',
+      imessage: 'apple_iap',
+      discord: 'discord_sku',
+      whatsapp: 'stripe_payment_element',
+      rcs: 'stripe_payment_element',
+      sms: 'stripe_payment_element',
+      web: 'stripe_payment_element',
+    },
+  };
+
+  await db
+    .collection('appdistro_submissions')
+    .doc(submissionId)
+    .set({
+      submissionId,
+      appName,
+      slug,
+      webUrl,
+      developerEmail,
+      category,
+      tagline,
+      actions: actionsCheck.actions,
+      status: 'pending_review',
+      submitterIpHash: cleanIp.length > 0 ? sha256Hex(cleanIp).slice(0, 24) : null,
+      createdAt: now.toISOString(),
+      createdAtTs: now,
+    });
+
+  return {
+    ok: true,
+    submissionId,
+    status: 'pending_review',
+    chatAppManifestTemplate,
+    nextSteps: [
+      `1. Host the generated manifest JSON at ${webOrigin}/.well-known/chatapp.json with Access-Control-Allow-Origin: *.`,
+      '2. Return OpenGraph meta tags (og:title, og:description, og:image 1200x630) and frame-ancestors CSP for Telegram/Discord embeds.',
+      `3. Test your Living Receipt preview route at ${APPDISTRO_ORIGIN}/d/${slug}/featured once approved.`,
+      '4. Connect Telegram BotFather Mini App (?startapp=), WhatsApp Cloud API CTA URL, or Apple Messages Universal Links using the returned spec.',
+    ],
+  };
+}
+
 export async function getAppDistroReceipt(
   db: FirebaseFirestore.Firestore,
   rawAppId: string,
@@ -1729,9 +2214,14 @@ export async function getAppDistroReceipt(
     return null;
   }
 
+  const debateCitySlug =
+    appId === HIPHOP_MAPS_APP_MANIFEST.appId ? parseDebateCitySlug(receiptId) : null;
+
   try {
     const snap = await db.collection('appdistro_receipts').doc(receiptId).get();
-    if (!snap.exists) return null;
+    if (!snap.exists) {
+      return debateCitySlug !== null ? buildTop20DebateReceipt(debateCitySlug) : null;
+    }
     const data = asRecord(snap.data());
     if (data === null) return null;
     const docAppId = typeof data['appId'] === 'string' ? data['appId'].trim().toLowerCase() : appId;
@@ -1806,6 +2296,10 @@ export function buildDefaultAppDistroReceipt(
   const appName = app?.name ?? (appId === 'hiphop-maps' ? 'HipHop Maps' : appId);
 
   if (appId === HIPHOP_MAPS_APP_MANIFEST.appId) {
+    const debateCitySlug = parseDebateCitySlug(receiptId);
+    if (debateCitySlug !== null) {
+      return buildTop20DebateReceipt(debateCitySlug);
+    }
     const atlanta = TOP_10_HIPHOP_CITIES['atlanta'];
     return {
       receiptId,

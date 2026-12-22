@@ -8,11 +8,14 @@ import {
   renderAppDistroReceiptPng,
   runAppDistroExecute,
   runAppDistroRegistry,
+  runAppDistroSubmitApp,
   runRenderAppDistroOg,
   runRenderAppDistroReceipt,
 } from '../appdistro/appDistroHandlers';
 import {
   AppDistroReceipt,
+  buildMessengerShareLinks,
+  buildTop20DebateReceipt,
   resolveAppDistroBillingRail,
   resolveAppDistroIdentity,
   TOP_10_HIPHOP_CITIES,
@@ -203,6 +206,10 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(top20Receipt.cityLabel).toBe('Atlanta, GA');
     expect(top20Receipt.highlights).toHaveLength(20);
     expect(top20Receipt.highlights[0]).toContain('#1 OutKast');
+    expect(top20Receipt.highlights[1]).toContain('#2 T.I.');
+    expect(top20Receipt.highlights[2]).toContain('#3 Future');
+    expect(top20Receipt.highlights[3]).toContain('#4 Gucci Mane');
+    expect(top20Receipt.highlights[4]).toContain('#5 Young Thug');
     expect(top20Receipt.billingRail).toBe('apple_iap');
     expect(top20Receipt.stateRev).toBe(1);
     expect(top20Receipt.shareUrl).toBe(
@@ -575,5 +582,283 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect((assetlinksJson[0]?.['target'] as Record<string, unknown>)?.['package_name']).toBe(
       'com.crimemaps.crime_maps',
     );
+  });
+
+  test('debate-atlanta & debate-new_york render 1200x630 Top 20 Debate OG PNGs and <50 KB Debate Receipt HTML across all 10 cities', async () => {
+    const db = new QueryableInMemoryFirestore();
+
+    for (const citySlug of Object.keys(TOP_10_HIPHOP_CITIES)) {
+      const debateReceipt = buildTop20DebateReceipt(citySlug);
+      const city = TOP_10_HIPHOP_CITIES[citySlug];
+      expect(debateReceipt.receiptId).toBe(`debate-${citySlug}`);
+      expect(debateReceipt.title).toBe(`${city.cityName.toUpperCase()} TOP 20 RAPPERS`);
+      expect(debateReceipt.subtitle).toBe('WHO DID WE MISS? VOTE & DEBATE LIVE');
+
+      const svg = buildAppDistroReceiptOgSvg(debateReceipt);
+      expect(svg).toContain('APPDISTRO × HIPHOP MAPS • TOP 20 DEBATE');
+      expect(svg).toContain(`${city.cityName.toUpperCase()} TOP 20 RAPPERS`);
+      expect(svg).toContain('WHO DID WE MISS? VOTE &amp; DEBATE LIVE');
+      expect(svg).toContain(`crimemaps-515702.web.app/d/hiphop-maps/debate-${citySlug}`);
+      for (let rank = 1; rank <= 5; rank++) {
+        expect(svg).toContain(`#${rank}`);
+      }
+    }
+
+    const testCityCases = [
+      { slug: 'atlanta', headline: 'ATLANTA TOP 20 RAPPERS', firstArtist: 'OutKast' },
+      { slug: 'new_york', headline: 'NEW YORK TOP 20 RAPPERS', firstArtist: 'The Notorious B.I.G.' },
+    ];
+
+    for (const testCase of testCityCases) {
+      // 1. OG PNG verification (1200x630, valid PNG magic header)
+      const ogHeaders: Record<string, string> = {};
+      let ogStatus = 0;
+      let ogBody: Buffer | string = Buffer.alloc(0);
+      await runRenderAppDistroOg({
+        db: db.asFirestore(),
+        req: {
+          method: 'GET',
+          path: `/api/og/appdistro/hiphop-maps/debate-${testCase.slug}.png`,
+          query: {},
+        },
+        res: {
+          status(code: number) {
+            ogStatus = code;
+            return this;
+          },
+          setHeader(name: string, value: string) {
+            ogHeaders[name.toLowerCase()] = value;
+          },
+          send(payload: Buffer | string) {
+            ogBody = payload;
+          },
+        },
+      });
+
+      expect(ogStatus).toBe(200);
+      expect(ogHeaders['content-type']).toBe('image/png');
+      expect(Buffer.isBuffer(ogBody)).toBe(true);
+      const pngBuf = ogBody as Buffer;
+      expect(pngBuf.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+      expect(readPngDimensions(pngBuf)).toEqual({ width: 1200, height: 630 });
+
+      // 2. Debate Receipt Micro-Shell HTML (< 50 KB, dynamic og:image, Telegram/WhatsApp/SMS, CSP)
+      const htmlHeaders: Record<string, string> = {};
+      let htmlStatus = 0;
+      let html = '';
+      await runRenderAppDistroReceipt({
+        db: db.asFirestore(),
+        req: {
+          method: 'GET',
+          path: `/d/hiphop-maps/debate-${testCase.slug}`,
+          query: {},
+        },
+        res: {
+          status(code: number) {
+            htmlStatus = code;
+            return this;
+          },
+          setHeader(name: string, value: string) {
+            htmlHeaders[name.toLowerCase()] = value;
+          },
+          send(payload: string) {
+            html = payload;
+          },
+        },
+      });
+
+      expect(htmlStatus).toBe(200);
+      expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(50 * 1024);
+      expect(htmlHeaders['content-security-policy']).toBe(APPDISTRO_EMBED_CSP);
+      expect(htmlHeaders['content-security-policy']).toContain('frame-ancestors');
+      expect(html).toContain(testCase.headline);
+      expect(html).toContain(testCase.firstArtist);
+      expect(html).toContain(
+        `https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/debate-${testCase.slug}.png`,
+      );
+      expect(html).toContain('Open Full Top 20 on HipHop Maps');
+      expect(html).toContain('https://crimemaps-515702.web.app/app/#/map');
+      expect(html).toContain('https://t.me/share/url?url=');
+      expect(html).toContain('https://wa.me/?text=');
+      expect(html).toContain('sms:?&amp;body=');
+    }
+  });
+
+  test('buildMessengerShareLinks generates WhatsApp, Telegram Share, Telegram Mini App, SMS & copyText', () => {
+    const withBot = buildMessengerShareLinks({
+      url: 'https://crimemaps-515702.web.app/d/hiphop-maps/debate-atlanta',
+      text: 'Atlanta Top 20 Rappers — who did we miss?',
+      telegramBotUsername: '@HipHopMapsBot',
+    });
+
+    expect(withBot.copyText).toBe(
+      'Atlanta Top 20 Rappers — who did we miss? https://crimemaps-515702.web.app/d/hiphop-maps/debate-atlanta',
+    );
+    expect(withBot.whatsappUrl).toBe(
+      `https://wa.me/?text=${encodeURIComponent(withBot.copyText)}`,
+    );
+    expect(withBot.telegramShareUrl).toBe(
+      `https://t.me/share/url?url=${encodeURIComponent('https://crimemaps-515702.web.app/d/hiphop-maps/debate-atlanta')}&text=${encodeURIComponent('Atlanta Top 20 Rappers — who did we miss?')}`,
+    );
+    expect(withBot.telegramMiniAppUrl).toBe(
+      'https://t.me/HipHopMapsBot?startapp=hiphop-maps__debate-atlanta',
+    );
+    expect(withBot.smsUrl).toBe(`sms:?&body=${encodeURIComponent(withBot.copyText)}`);
+
+    const withoutBot = buildMessengerShareLinks({
+      url: 'https://crimemaps-515702.web.app/d/hiphop-maps/debate-new_york',
+      text: 'NYC Top 20',
+    });
+    expect(withoutBot.telegramMiniAppUrl).toBe(withoutBot.telegramShareUrl);
+  });
+
+  test('runAppDistroSubmitApp validates submissions, blocks SSRF/reserved slugs, rate-limits, and returns manifest template', async () => {
+    const db = new QueryableInMemoryFirestore();
+
+    const invokeSubmit = async (
+      body: Record<string, unknown>,
+      options: { method?: string; ip?: string; now?: Date } = {},
+    ) => {
+      const headers: Record<string, string> = {};
+      let status = 0;
+      let payload: Record<string, unknown> = {};
+      await runAppDistroSubmitApp({
+        db: db.asFirestore(),
+        req: {
+          method: options.method ?? 'POST',
+          path: '/api/appdistro/submit',
+          query: {},
+          body,
+          headers: options.ip ? { 'x-forwarded-for': options.ip } : {},
+        },
+        res: {
+          status(code: number) {
+            status = code;
+            return this;
+          },
+          setHeader(name: string, value: string) {
+            headers[name.toLowerCase()] = value;
+          },
+          json(data: unknown) {
+            payload = data as Record<string, unknown>;
+          },
+          send() {},
+        },
+        now: options.now ?? new Date('2026-12-22T22:00:00Z'),
+      });
+      return { status, headers, payload };
+    };
+
+    // 1. Valid submission
+    const okRes = await invokeSubmit({
+      appName: 'PollDrop Live',
+      slug: 'polldrop-live',
+      webUrl: 'https://polldrop.example.com/app',
+      developerEmail: 'founder@polldrop.example.com',
+      category: 'Social & Group Chat',
+      tagline: '1-tap live group polls inside Telegram, WhatsApp & iMessage',
+      actions: ['create_poll', { id: 'cast_vote', label: 'Cast Vote', params: ['pollId'] }],
+    });
+
+    expect(okRes.status).toBe(201);
+    expect(okRes.headers['access-control-allow-origin']).toBe('*');
+    expect(okRes.payload['ok']).toBe(true);
+    expect(okRes.payload['status']).toBe('pending_review');
+    const subId = okRes.payload['submissionId'] as string;
+    expect(subId).toMatch(/^sub_/);
+    const storedSub = db.getDoc(`appdistro_submissions/${subId}`);
+    expect(storedSub).toBeDefined();
+    expect(storedSub?.['status']).toBe('pending_review');
+    expect(storedSub?.['slug']).toBe('polldrop-live');
+
+    const manifest = okRes.payload['chatAppManifestTemplate'] as Record<string, unknown>;
+    expect(manifest['platform']).toBe('AppDistro');
+    expect(manifest['appId']).toBe('polldrop-live');
+    expect(manifest['entryUrl']).toBe('https://polldrop.example.com/app');
+    expect(Array.isArray(okRes.payload['nextSteps'])).toBe(true);
+
+    // 2. Reject invalid URLs & SSRF private hosts (400)
+    const badUrls = [
+      'http://insecure.example.com/app',
+      'https://127.0.0.1/admin',
+      'https://169.254.169.254/latest/meta-data/',
+      'https://10.0.0.8/internal',
+      'https://192.168.1.10/local',
+      'https://localhost/dev',
+      'https://[::1]/loopback',
+      'https://metadata.internal/secret',
+      'https://user:pass@example.com/app',
+    ];
+    for (const badUrl of badUrls) {
+      const badRes = await invokeSubmit({
+        appName: 'Bad Url App',
+        slug: 'bad-url-app',
+        webUrl: badUrl,
+        developerEmail: 'dev@example.com',
+        category: 'Utilities',
+        tagline: 'Valid length tagline here',
+      });
+      expect(badRes.status).toBe(400);
+      expect(badRes.payload['ok']).toBe(false);
+    }
+
+    // 3. Reject reserved slug `hiphop-maps` (409)
+    const reservedRes = await invokeSubmit({
+      appName: 'Clone App',
+      slug: 'hiphop-maps',
+      webUrl: 'https://clone.example.com/app',
+      developerEmail: 'dev@example.com',
+      category: 'Music & Culture',
+      tagline: 'Attempting reserved slug',
+    });
+    expect(reservedRes.status).toBe(409);
+    expect(reservedRes.payload['ok']).toBe(false);
+
+    // 4. Reject invalid slug format & rate limit check
+    const badSlugRes = await invokeSubmit({
+      appName: 'Bad Slug',
+      slug: 'Invalid_Slug!',
+      webUrl: 'https://valid.example.com',
+      developerEmail: 'dev@example.com',
+      category: 'Utilities',
+      tagline: 'Valid tagline text',
+    });
+    expect(badSlugRes.status).toBe(400);
+
+    for (let i = 0; i < 5; i++) {
+      const r = await invokeSubmit(
+        {
+          appName: `Rate Test ${i}`,
+          slug: `rate-test-${i}`,
+          webUrl: 'https://ratetest.example.com',
+          developerEmail: 'burst@example.com',
+          category: 'Utilities',
+          tagline: 'Rate limit test application',
+        },
+        { ip: '203.0.113.55' },
+      );
+      expect(r.status).toBe(201);
+    }
+    const throttled = await invokeSubmit(
+      {
+        appName: 'Rate Test 6',
+        slug: 'rate-test-6',
+        webUrl: 'https://ratetest.example.com',
+        developerEmail: 'burst@example.com',
+        category: 'Utilities',
+        tagline: 'Rate limit exceeded test',
+      },
+      { ip: '203.0.113.55' },
+    );
+    expect(throttled.status).toBe(429);
+
+    // 5. Verify hosting/appdistro.html portal constraints & < 40 KB standalone budget
+    const portalPath = path.resolve(__dirname, '../../../hosting/appdistro.html');
+    const portalHtml = fs.readFileSync(portalPath, 'utf8');
+    expect(Buffer.byteLength(portalHtml, 'utf8')).toBeLessThan(40 * 1024);
+    expect(portalHtml).toContain('/api/og/appdistro/hiphop-maps/debate-');
+    expect(portalHtml).toContain('/api/appdistro/apps');
+    expect(portalHtml).toContain('/api/appdistro/submit');
+    expect(portalHtml).toContain('.well-known/chatapp.json');
   });
 });

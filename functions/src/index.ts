@@ -20,6 +20,7 @@
  *  - createRootsTrail       (onRequest — HipHop Family Tree Shareable Trail & DNA Writer)
  *  - appDistroRegistry      (onRequest — AppDistro App Registry JSON API)
  *  - appDistroExecute       (onRequest — AppDistro Agent-Callable Action Executor & Receipt Writer)
+ *  - appDistroSubmitApp     (onRequest — AppDistro Multi-App Developer Submission Portal API)
  *  - renderAppDistroReceipt (onRequest — AppDistro <50 KB Receipt Micro-Shell)
  *  - renderAppDistroOg      (onRequest — AppDistro 1200x630 Living Receipt PNG)
  */
@@ -36,6 +37,7 @@ import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import {
   runAppDistroExecute,
   runAppDistroRegistry,
+  runAppDistroSubmitApp,
   runRenderAppDistroOg,
   runRenderAppDistroReceipt,
 } from './appdistro/appDistroHandlers';
@@ -620,6 +622,34 @@ export const renderAppDistroOg = onRequest(
         query: req.query as Record<string, unknown>,
       },
       res,
+    });
+  },
+);
+
+// ───────────── 21. AppDistro: Developer App Submission Portal API ─────────────
+export const appDistroSubmitApp = onRequest(
+  {
+    region: 'us-central1',
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    cors: true,
+  },
+  async (req, res) => {
+    const app = ensureAdminApp();
+    const db = getFirestore(app);
+    await runAppDistroSubmitApp({
+      db,
+      req: {
+        method: req.method,
+        path: req.path,
+        url: req.originalUrl ?? req.url,
+        query: req.query as Record<string, unknown>,
+        body: req.body,
+        headers: req.headers,
+        ip: req.ip,
+      },
+      res,
+      now: new Date(),
     });
   },
 );

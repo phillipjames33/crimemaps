@@ -1037,6 +1037,13 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       fallback: BitmapDescriptor.defaultMarkerWithHue(
         BitmapDescriptor.hueYellow,
       ),
+      isPermanent: () =>
+          remotePhotoUrl == null ||
+          _iconService.hasCachedMemorialPhoto(
+            memorial.id,
+            photoUrl: remotePhotoUrl,
+            stackCount: stackCount,
+          ),
       retryPhotoUrl: remotePhotoUrl,
     );
   }
@@ -1118,6 +1125,7 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           _iconService.hasCachedArtistPhoto(
             artistMbid: artist.mbid,
             rank: rank,
+            stackCount: stackCount,
           ),
       retryPhotoUrl: resolvedPhotoUrl,
     );

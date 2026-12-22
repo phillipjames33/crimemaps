@@ -422,5 +422,94 @@ void main() {
       service.clearCache();
       expect(service.cacheSize, 0);
     });
+
+    test('hasCachedMemorialPhoto prevents permanent fallback caching on transient remote failure and supports stackCount',
+        () async {
+      final sampleImageBytes =
+          Uint8List.fromList(File('assets/memorials/kingvon.jpg').readAsBytesSync());
+      var now = DateTime.utc(2026, 12, 22, 12, 0, 0);
+      var attempts = 0;
+
+      final service = MapMarkerIconService(
+        retryCooldown: const Duration(seconds: 15),
+        maxRetries: 3,
+        clock: () => now,
+        fetchBytes: (String url) async {
+          attempts++;
+          if (attempts == 1) return null;
+          return sampleImageBytes;
+        },
+      );
+
+      const memId = 'mem-slimdunkin-atlanta';
+      const remoteUrl = 'https://cdn-images.dzcdn.net/images/cover/3fd87dbb63fe4154f980f12d0d8ed80f/500x500-000000-80-0-0.jpg';
+
+      // Attempt 1 fails -> fallback pin returned, NOT cached permanently.
+      await service.buildMemorialPin(
+        memorialId: memId,
+        assetPath: null,
+        photoUrl: remoteUrl,
+        ringColor: const Color(0xFFF59E0B),
+        artistInitials: 'SD',
+        stackCount: 5,
+      );
+      expect(
+        service.hasCachedMemorialPhoto(memId, photoUrl: remoteUrl, stackCount: 5),
+        isFalse,
+      );
+
+      // Past cooldown -> retries, succeeds, and reports cached for exact stackCount.
+      now = now.add(const Duration(seconds: 20));
+      await service.buildMemorialPin(
+        memorialId: memId,
+        assetPath: null,
+        photoUrl: remoteUrl,
+        ringColor: const Color(0xFFF59E0B),
+        artistInitials: 'SD',
+        stackCount: 5,
+      );
+      expect(attempts, 2);
+      expect(
+        service.hasCachedMemorialPhoto(memId, photoUrl: remoteUrl, stackCount: 5),
+        isTrue,
+      );
+      expect(
+        service.hasCachedMemorialPhoto(memId, photoUrl: remoteUrl),
+        isFalse,
+      );
+    });
+
+    test('hasCachedArtistPhoto matches stacked Top 20 Rapper cache key with stackCount',
+        () async {
+      final sampleImageBytes =
+          Uint8List.fromList(File('assets/memorials/kingvon.jpg').readAsBytesSync());
+      final service = MapMarkerIconService(
+        fetchBytes: (String url) async => sampleImageBytes,
+      );
+
+      await service.buildArtistPhotoPin(
+        artistMbid: 'outkast-mbid',
+        photoUrl: 'https://cdn-images.dzcdn.net/images/artist/outkast/500x500.jpg',
+        artistInitials: 'OK',
+        rank: 1,
+        stackCount: 20,
+      );
+
+      expect(
+        service.hasCachedArtistPhoto(
+          artistMbid: 'outkast-mbid',
+          rank: 1,
+          stackCount: 20,
+        ),
+        isTrue,
+      );
+      expect(
+        service.hasCachedArtistPhoto(
+          artistMbid: 'outkast-mbid',
+          rank: 1,
+        ),
+        isFalse,
+      );
+    });
   });
 }

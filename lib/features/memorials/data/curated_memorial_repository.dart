@@ -100,7 +100,7 @@ class CuratedMemorialRepository implements MemorialRepository {
     'mem-chriskelly-atlanta':
         'https://cdn-images.dzcdn.net/images/artist/11073bc1bf7296d603998014c21f7226/500x500-000000-80-0-0.jpg',
     'mem-slimdunkin-atlanta':
-        'https://cdn-images.dzcdn.net/images/artist/ad55bb30b5bbf841d704ef66a2590282/500x500-000000-80-0-0.jpg',
+        'https://cdn-images.dzcdn.net/images/cover/3fd87dbb63fe4154f980f12d0d8ed80f/500x500-000000-80-0-0.jpg',
 
     // Memphis
     'mem-youngdolph-memphis':
@@ -182,7 +182,7 @@ class CuratedMemorialRepository implements MemorialRepository {
     'mem-blowfly-miami':
         'https://cdn-images.dzcdn.net/images/artist/cdf75834e502efa3fc49a49900defd0d/500x500-000000-80-0-0.jpg',
     'mem-bettywright-miami':
-        'https://cdn-images.dzcdn.net/images/artist/7a3eb7b28e000a5c78f9bff000c626a3/500x500-000000-80-0-0.jpg',
+        'https://cdn-images.dzcdn.net/images/cover/c537008acf2d0da03fdd0c314dbdb258/500x500-000000-80-0-0.jpg',
 
     // Other South Coast-to-Coast Landmarks
     'mem-camoflauge-savannah':
@@ -298,7 +298,7 @@ class CuratedMemorialRepository implements MemorialRepository {
     'mem-jdilla-detroit':
         'assets/memorials/jdilla.jpg',
     'mem-bladeicewood-detroit':
-        'https://cdn-images.dzcdn.net/images/artist/50d619d6a5c7397a1b4749158df379ef/500x500-000000-80-0-0.jpg',
+        'https://cdn-images.dzcdn.net/images/cover/6cd23369403656dc717167da671ddd1a/500x500-000000-80-0-0.jpg',
     'mem-dexosama-detroit':
         'https://cdn-images.dzcdn.net/images/artist/d493e32d2def0cb94fbe3a3ea24536db/500x500-000000-80-0-0.jpg',
     'mem-bugz-detroit':

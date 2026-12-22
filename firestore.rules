@@ -11,6 +11,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.get('admin', false) == true;
+    }
+
     function isNonEmptyString(value) {
       return value is string && value.trim().size() > 0;
     }
@@ -415,6 +419,51 @@ service cloud.firestore {
     match /appdistro_receipts/{receiptId} {
       allow read: if true;
       allow write: if false; // Backend Cloud Function (appDistroExecute) / Admin SDK only
+    }
+
+    // ─────────────── spot_sponsorship_leads (B2B Culture Spot Claims) ───────────────
+    match /spot_sponsorship_leads/{leadId} {
+      allow create: if request.resource.data.spotId is string
+        && request.resource.data.spotId.size() > 0
+        && request.resource.data.spotId.size() <= 200
+        && request.resource.data.spotName is string
+        && request.resource.data.spotName.size() <= 200
+        && request.resource.data.citySlug is string
+        && request.resource.data.citySlug.size() <= 80
+        && request.resource.data.businessName is string
+        && request.resource.data.businessName.size() >= 2
+        && request.resource.data.businessName.size() <= 200
+        && request.resource.data.contactEmail is string
+        && request.resource.data.contactEmail.size() <= 320
+        && request.resource.data.contactEmail.matches('.*@.*\\..*')
+        && request.resource.data.tier in ['featured_pin_99', 'city_takeover_249', 'top10_sponsor_499']
+        && request.resource.data.status == 'new'
+        && isOptionalBoundedString(request.resource.data, 'contactPhone', 40)
+        && isOptionalBoundedString(request.resource.data, 'promoNote', 2000);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ─────────────── appdistro_submissions (Developer Portal Onboarding) ───────────────
+    match /appdistro_submissions/{submissionId} {
+      allow create: if request.resource.data.appName is string
+        && request.resource.data.appName.trim().size() >= 2
+        && request.resource.data.appName.size() <= 60
+        && request.resource.data.slug is string
+        && request.resource.data.slug.matches('^[a-z0-9-]{2,32}$')
+        && request.resource.data.slug != 'hiphop-maps'
+        && request.resource.data.webUrl is string
+        && request.resource.data.webUrl.size() >= 10
+        && request.resource.data.webUrl.size() <= 500
+        && request.resource.data.webUrl.matches('^https://.*')
+        && request.resource.data.developerEmail is string
+        && request.resource.data.developerEmail.size() <= 320
+        && request.resource.data.developerEmail.matches('.*@.*\\..*')
+        && request.resource.data.category is string
+        && request.resource.data.category.trim().size() >= 2
+        && request.resource.data.category.size() <= 60
+        && request.resource.data.status == 'pending_review'
+        && isOptionalBoundedString(request.resource.data, 'tagline', 200);
+      allow read, update, delete: if isAdmin();
     }
 
     // ─────────────────────── Default deny ───────────────────────

@@ -19,6 +19,8 @@ import '../../../community/presentation/creator_pin_detail_sheet.dart';
 import '../../../community/presentation/widgets/live_pin_detail_card.dart';
 import '../../../community/presentation/widgets/live_pin_share_sheet.dart';
 import '../../../culture_spots/domain/culture_spot_model.dart';
+import '../../../culture_spots/domain/spot_sponsorship_lead.dart';
+import '../../../culture_spots/presentation/spot_sponsorship_sheet.dart';
 import '../../../incidents/domain/incident_model.dart';
 import '../../../incidents/presentation/widgets/incident_detail_sheet.dart';
 import '../../../memorials/data/curated_memorial_repository.dart';
@@ -95,6 +97,7 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
     this.onNavigateMemorial,
     this.onExploreArtistTree,
     this.onClaimLineage,
+    this.onShareTop20Debate,
     this.scopeLabel,
   });
 
@@ -109,6 +112,8 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
   final void Function(HipHopMemorial memorial)? onNavigateMemorial;
   final void Function(RootsArtist artist)? onExploreArtistTree;
   final void Function(RootsArtist artist)? onClaimLineage;
+  final FutureOr<void> Function(Top20DebateSharePayload payload)?
+      onShareTop20Debate;
   final String? scopeLabel;
 
   /// Pushes the full-screen feed onto the root navigator.
@@ -131,6 +136,8 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
     void Function(HipHopMemorial memorial)? onNavigateMemorial,
     void Function(RootsArtist artist)? onExploreArtistTree,
     void Function(RootsArtist artist)? onClaimLineage,
+    FutureOr<void> Function(Top20DebateSharePayload payload)?
+        onShareTop20Debate,
     String? scopeLabel,
   }) async {
     if (items.isEmpty) return null;
@@ -170,6 +177,7 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
             onNavigateMemorial: onNavigateMemorial,
             onExploreArtistTree: onExploreArtistTree,
             onClaimLineage: onClaimLineage,
+            onShareTop20Debate: onShareTop20Debate,
             scopeLabel: scopeLabel,
           );
         },
@@ -1366,6 +1374,7 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
                                 onNavigateMemorial: widget.onNavigateMemorial,
                                 onExploreArtistTree: widget.onExploreArtistTree,
                                 onClaimLineage: widget.onClaimLineage,
+                                onShareTop20Debate: widget.onShareTop20Debate,
                               );
                             },
                           ),
@@ -1589,6 +1598,7 @@ class _FeedItemPage extends StatefulWidget {
     this.onNavigateMemorial,
     this.onExploreArtistTree,
     this.onClaimLineage,
+    this.onShareTop20Debate,
   });
 
   final Key wrapperKey;
@@ -1603,6 +1613,8 @@ class _FeedItemPage extends StatefulWidget {
   final void Function(HipHopMemorial memorial)? onNavigateMemorial;
   final void Function(RootsArtist artist)? onExploreArtistTree;
   final void Function(RootsArtist artist)? onClaimLineage;
+  final FutureOr<void> Function(Top20DebateSharePayload payload)?
+      onShareTop20Debate;
 
   @override
   State<_FeedItemPage> createState() => _FeedItemPageState();
@@ -1661,6 +1673,7 @@ class _FeedItemPageState extends State<_FeedItemPage> {
           scrollController: _scrollController,
           onExploreArtistTree: widget.onExploreArtistTree,
           onClaimLineage: widget.onClaimLineage,
+          onShareTop20Debate: widget.onShareTop20Debate,
         ),
       CultureSpotFeedItem(:final CultureSpot spot) => _CultureSpotDetailCard(
           spot: spot,
@@ -1698,15 +1711,272 @@ class _LegendDetailCard extends StatelessWidget {
     required this.scrollController,
     this.onExploreArtistTree,
     this.onClaimLineage,
+    this.onShareTop20Debate,
   });
 
   final RootsArtist artist;
   final ScrollController scrollController;
   final void Function(RootsArtist artist)? onExploreArtistTree;
   final void Function(RootsArtist artist)? onClaimLineage;
+  final FutureOr<void> Function(Top20DebateSharePayload payload)?
+      onShareTop20Debate;
 
   static const Color _rootsCyan = Color(0xFF06B6D4);
   static const Color _rootsGold = Color(0xFFF59E0B);
+  static const Color _debateEmerald = Color(0xFF10B981);
+
+  static String _resolveCitySlug(RootsArtist artist) {
+    final explicit = (artist.originCitySlug ?? '').trim();
+    if (explicit.isNotEmpty) return explicit.toLowerCase();
+    return artist.originCity
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+  }
+
+  Future<void> _handleDebateTop20Share(BuildContext context) async {
+    final payload = buildTop20DebateSharePayload(
+      citySlug: _resolveCitySlug(artist),
+      cityName: artist.originCity,
+      artistName: artist.name,
+      cityRank: artist.cityRank,
+      neighborhood: artist.neighborhood,
+    );
+
+    final callback = onShareTop20Debate;
+    if (callback != null) {
+      await callback(payload);
+      return;
+    }
+
+    await _showTop20DebateShareSheet(context, payload);
+  }
+
+  Future<void> _copyDebatePayload(
+    BuildContext context,
+    Top20DebateSharePayload payload,
+  ) async {
+    await Clipboard.setData(ClipboardData(text: payload.message));
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Copied ${artist.originCity} Top 20 Debate invite to clipboard.',
+          ),
+        ),
+      );
+  }
+
+  Future<void> _launchDebateLink(
+    BuildContext context,
+    Uri uri,
+    Top20DebateSharePayload payload,
+  ) async {
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        await _copyDebatePayload(context, payload);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        await _copyDebatePayload(context, payload);
+      }
+    }
+  }
+
+  Future<void> _showTop20DebateShareSheet(
+    BuildContext context,
+    Top20DebateSharePayload payload,
+  ) {
+    final links = buildDebateMessengerLinks(payload);
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.surfaceDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            key: const ValueKey<String>('debate-top20-share-sheet'),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppTheme.borderSubtle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: <Color>[_debateEmerald, _rootsGold],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.local_fire_department_rounded,
+                        color: AppTheme.bgDark,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Debate ${artist.originCity} Top 20 Rappers',
+                            style: const TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const Text(
+                            'Share live voting card to group chats & social feeds',
+                            style: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceElevated,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _debateEmerald.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: SelectableText(
+                    payload.message,
+                    key: const ValueKey<String>('debate-top20-share-message'),
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 12.5,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: <Color>[_debateEmerald, _rootsGold],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ElevatedButton.icon(
+                    key: const ValueKey<String>('debate-share-copy-btn'),
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      unawaited(_copyDebatePayload(context, payload));
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: AppTheme.bgDark,
+                      minimumSize: const Size(double.infinity, 46),
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text(
+                      'Copy Debate Card & Link',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    ActionChip(
+                      key: const ValueKey<String>('debate-share-sms-btn'),
+                      avatar: const Icon(Icons.sms_rounded, size: 16),
+                      label: const Text('Text / SMS'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchDebateLink(context, links.smsUri, payload),
+                        );
+                      },
+                    ),
+                    ActionChip(
+                      key: const ValueKey<String>('debate-share-whatsapp-btn'),
+                      avatar: const Icon(Icons.chat_rounded, size: 16),
+                      label: const Text('WhatsApp'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchDebateLink(
+                            context,
+                            links.whatsappUri,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                    ActionChip(
+                      key: const ValueKey<String>('debate-share-telegram-btn'),
+                      avatar: const Icon(Icons.send_rounded, size: 16),
+                      label: const Text('Telegram'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchDebateLink(
+                            context,
+                            links.telegramUri,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                    ActionChip(
+                      key: const ValueKey<String>('debate-share-open-btn'),
+                      avatar: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: const Text('Open Live Card'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchDebateLink(context, links.cardUri, payload),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   String _initials(String name) {
     final parts = name
@@ -1995,35 +2265,88 @@ class _LegendDetailCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Primary CTA: Explore Full Family Tree
-          SizedBox(
-            width: double.infinity,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: <Color>[_rootsCyan, _rootsGold],
-                ),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: ElevatedButton.icon(
-                key: Key('legend_feed_explore_tree_${artist.mbid}'),
-                onPressed: () => _handleExploreTree(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  foregroundColor: AppTheme.bgDark,
-                  minimumSize: const Size(0, 48),
-                  shape: RoundedRectangleBorder(
+          // Primary CTA: Explore Full Family Tree + Viral Debate Top 20 CTA
+          Row(
+            children: <Widget>[
+              Expanded(
+                flex: 3,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: <Color>[_rootsCyan, _rootsGold],
+                    ),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                ),
-                icon: const Icon(Icons.account_tree_rounded, size: 19),
-                label: const Text(
-                  'Open HipHop Family Tree →',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
+                  child: ElevatedButton.icon(
+                    key: Key('legend_feed_explore_tree_${artist.mbid}'),
+                    onPressed: () => _handleExploreTree(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: AppTheme.bgDark,
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                    icon: const Icon(Icons.account_tree_rounded, size: 18),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Open HipHop Family Tree →',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: <Color>[_debateEmerald, _rootsGold],
+                    ),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: ElevatedButton.icon(
+                    key: const ValueKey<String>('debate-top20-share-btn'),
+                    onPressed: () => unawaited(_handleDebateTop20Share(context)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: AppTheme.bgDark,
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 18,
+                    ),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Debate Top 20',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
 
@@ -2440,6 +2763,74 @@ class _CultureSpotDetailCard extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: 14),
+          // Move #5 — B2B Culture Spot Sponsorship / Claim CTA
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const ValueKey<String>('claim-culture-spot-btn'),
+              borderRadius: BorderRadius.circular(15),
+              onTap: () => unawaited(
+                showSpotSponsorshipSheet(context, spot: spot),
+              ),
+              child: Ink(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[
+                      const Color(0xFFF59E0B).withValues(alpha: 0.22),
+                      const Color(0xFF1A160B),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.72),
+                    width: 1.3,
+                  ),
+                ),
+                child: const Row(
+                  children: <Widget>[
+                    CircleAvatar(
+                      radius: 19,
+                      backgroundColor: Color(0x33F59E0B),
+                      child: Icon(
+                        Icons.auto_awesome_rounded,
+                        color: Color(0xFFFDE68A),
+                        size: 20,
+                      ),
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Own this Spot? Claim & Feature It →',
+                            style: TextStyle(
+                              color: Color(0xFFFDE68A),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'B2B featured glowing pin, city takeover banner & promo link.',
+                            style: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 11.5,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

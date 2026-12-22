@@ -12,10 +12,12 @@ import {
   APPDISTRO_PROTOCOL,
   AppDistroReceipt,
   buildDefaultAppDistroReceipt,
+  buildMessengerShareLinks,
   executeAppDistroAction,
   getAppDistroApp,
   getAppDistroCatalog,
   getAppDistroReceipt,
+  submitAppDistroListing,
 } from './appDistroService';
 
 export const APPDISTRO_EMBED_CSP =
@@ -28,6 +30,7 @@ export interface AppDistroHttpRequestLike {
   query: Record<string, unknown>;
   body?: unknown;
   headers?: Record<string, string | string[] | undefined>;
+  ip?: string;
 }
 
 export interface AppDistroJsonResponseLike {
@@ -376,9 +379,168 @@ export async function runAppDistroExecute(deps: RunAppDistroExecuteDeps): Promis
   });
 }
 
+// ───────────────────── 2b. Developer Submission Endpoint ─────────────────────
+
+export interface RunAppDistroSubmitAppDeps {
+  db: FirebaseFirestore.Firestore;
+  req: AppDistroHttpRequestLike;
+  res: AppDistroJsonResponseLike;
+  now?: Date;
+}
+
+function extractClientIp(req: AppDistroHttpRequestLike): string {
+  const fwd = req.headers?.['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim().length > 0) {
+    return fwd.split(',')[0]?.trim() ?? '';
+  }
+  if (Array.isArray(fwd) && typeof fwd[0] === 'string' && fwd[0].trim().length > 0) {
+    return fwd[0].split(',')[0]?.trim() ?? '';
+  }
+  return typeof req.ip === 'string' ? req.ip.trim() : '';
+}
+
+export async function runAppDistroSubmitApp(deps: RunAppDistroSubmitAppDeps): Promise<void> {
+  const { db, req, res } = deps;
+  setCorsJsonHeaders(res, 'POST, OPTIONS', 'no-store');
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).send('');
+    return;
+  }
+  if (req.method !== 'POST') {
+    res.status(405).json({ ok: false, error: 'Method Not Allowed' });
+    return;
+  }
+
+  const body = parseJsonBody(req.body);
+  if (body === null) {
+    res.status(400).json({ ok: false, error: 'Invalid JSON request body.' });
+    return;
+  }
+
+  const result = await submitAppDistroListing(
+    {
+      appName: body['appName'],
+      slug: body['slug'],
+      webUrl: body['webUrl'],
+      developerEmail: body['developerEmail'],
+      category: body['category'],
+      tagline: body['tagline'],
+      actions: body['actions'],
+      clientIp: extractClientIp(req),
+      now: deps.now,
+    },
+    db,
+  );
+
+  if (!result.ok) {
+    res.status(result.statusCode).json({ ok: false, error: result.error });
+    return;
+  }
+
+  res.status(201).json(result);
+}
+
 // ───────────────────── 3. Living Receipt 1200x630 PNG ─────────────────────
 
+function buildTop20DebateOgSvg(receipt: AppDistroReceipt): string {
+  const width = 1200;
+  const height = 630;
+  const headlineSize = receipt.title.length > 24 ? 40 : 46;
+  const top5 = receipt.highlights.slice(0, 5);
+  const panelY = 216;
+
+  const rowsSvg = top5
+    .map((item, idx) => {
+      const cleanedName = item.replace(/^#\d+\s+/, '');
+      const clipped = cleanedName.length > 44 ? `${cleanedName.slice(0, 41)}...` : cleanedName;
+      const rowY = panelY + 44 + idx * 48;
+      const isTopOne = idx === 0;
+      const badgeFill = isTopOne ? '#F59E0B' : 'rgba(16,185,129,0.22)';
+      const badgeStroke = isTopOne ? '#FDE68A' : 'rgba(16,185,129,0.65)';
+      const badgeText = isTopOne ? '#0B0F17' : '#6EE7B7';
+      return (
+        `<rect x="76" y="${rowY}" width="46" height="36" rx="10" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="1.4"/>` +
+        `<text x="99" y="${rowY + 24}" text-anchor="middle" fill="${badgeText}" font-family="Roboto" font-size="18" font-weight="700">#${idx + 1}</text>` +
+        `<text x="138" y="${rowY + 25}" fill="#F8FAFC" font-family="Roboto" font-size="22" font-weight="700">${escapeXml(clipped)}</text>`
+      );
+    })
+    .join('\n');
+
+  const qrSize = 204;
+  const qrX = width - qrSize - 56;
+  const qrY = 304;
+  const qrBlock = buildQrSvgPath(receipt.shareUrl, qrX, qrY, qrSize);
+  const shortDisplay = `crimemaps-515702.web.app/d/hiphop-maps/${receipt.receiptId}`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <linearGradient id="dbBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#05080F"/>
+      <stop offset="55%" stop-color="#0D1524"/>
+      <stop offset="100%" stop-color="#141C2B"/>
+    </linearGradient>
+    <radialGradient id="dbGlowGold" cx="85%" cy="16%" r="58%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#10B981" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#05080F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="${width}" height="${height}" fill="url(#dbBg)"/>
+  <rect width="${width}" height="${height}" fill="url(#dbGlowGold)"/>
+
+  <g stroke="rgba(245,158,11,0.06)" stroke-width="1">
+    <line x1="0" y1="158" x2="${width}" y2="158"/>
+    <line x1="0" y1="315" x2="${width}" y2="315"/>
+    <line x1="0" y1="472" x2="${width}" y2="472"/>
+    <line x1="300" y1="0" x2="300" y2="${height}"/>
+    <line x1="600" y1="0" x2="600" y2="${height}"/>
+    <line x1="900" y1="0" x2="900" y2="${height}"/>
+  </g>
+
+  <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="28" fill="none" stroke="rgba(245,158,11,0.34)" stroke-width="1.6"/>
+
+  <!-- Top Brand Pill -->
+  <rect x="56" y="44" width="560" height="44" rx="22" fill="rgba(16,185,129,0.16)" stroke="#10B981" stroke-width="1.5"/>
+  <circle cx="84" cy="66" r="8" fill="#F59E0B"/>
+  <text x="104" y="73" fill="#F8FAFC" font-family="Roboto" font-size="18" font-weight="700">APPDISTRO × HIPHOP MAPS • TOP 20 DEBATE</text>
+
+  <!-- City & Vote Pills -->
+  <rect x="632" y="46" width="248" height="40" rx="20" fill="rgba(245,158,11,0.16)" stroke="rgba(245,158,11,0.52)" stroke-width="1.2"/>
+  <text x="756" y="72" text-anchor="middle" fill="#FDE68A" font-family="Roboto" font-size="16" font-weight="700">${escapeXml(receipt.cityLabel.toUpperCase().slice(0, 22))}</text>
+
+  <rect x="894" y="46" width="250" height="40" rx="20" fill="rgba(56,189,248,0.14)" stroke="rgba(56,189,248,0.45)" stroke-width="1.2"/>
+  <text x="1019" y="72" text-anchor="middle" fill="#BAE6FD" font-family="Roboto" font-size="15" font-weight="700">TOP 5 • VOTE LIVE</text>
+
+  <!-- Headline & Subheadline -->
+  <text x="56" y="148" fill="#F8FAFC" font-family="Roboto" font-size="${headlineSize}" font-weight="700">${escapeXml(receipt.title)}</text>
+  <text x="56" y="188" fill="#FBBF24" font-family="Roboto" font-size="22" font-weight="700">WHO DID WE MISS? VOTE &amp; DEBATE LIVE</text>
+
+  <!-- Top 5 Ranked Rappers Panel -->
+  <rect x="56" y="${panelY}" width="846" height="294" rx="18" fill="rgba(15,23,42,0.88)" stroke="rgba(16,185,129,0.42)" stroke-width="1.4"/>
+  <text x="76" y="${panelY + 26}" fill="#6EE7B7" font-family="Roboto" font-size="14" font-weight="700">TOP 5 RANKED RAPPERS • FULL TOP 20 ON HIPHOP MAPS</text>
+  ${rowsSvg}
+
+  <!-- High-Contrast Shortlink Pill -->
+  <rect x="56" y="528" width="846" height="48" rx="14" fill="#0A101C" stroke="#F59E0B" stroke-width="1.8"/>
+  <text x="78" y="559" fill="#FDE68A" font-family="Roboto" font-size="19" font-weight="700">${escapeXml(shortDisplay.slice(0, 62))}</text>
+
+  <!-- Scannable QR Capsule -->
+  <text x="${qrX + qrSize / 2}" y="286" text-anchor="middle" fill="#CBD5E1" font-family="Roboto" font-size="14" font-weight="700">SCAN TO VOTE &amp; DEBATE</text>
+  ${qrBlock}
+  <text x="${qrX + qrSize / 2}" y="544" text-anchor="middle" fill="#94A3B8" font-family="Roboto" font-size="14" font-weight="700">Telegram • WhatsApp • SMS</text>
+</svg>`;
+}
+
 export function buildAppDistroReceiptOgSvg(receipt: AppDistroReceipt): string {
+  if (
+    receipt.receiptId.toLowerCase().startsWith('debate-') ||
+    receipt.action === 'top20_debate'
+  ) {
+    return buildTop20DebateOgSvg(receipt);
+  }
+
   const width = 1200;
   const height = 630;
   const accent = receipt.isRedacted
@@ -555,20 +717,42 @@ export async function runRenderAppDistroOg(deps: RunRenderAppDistroOgDeps): Prom
 // ───────────────────── 4. < 50 KB Receipt Micro-Shell ─────────────────────
 
 export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
-  const ogTitle = `${receipt.title} | AppDistro × ${receipt.appName}`;
-  const ogDescription = `${receipt.cityLabel} • ${receipt.subtitle}`;
-  const ogImageVersioned = `${receipt.ogImageUrl}?v=${receipt.stateRev}`;
-  const shareMessage = `${receipt.title} (${receipt.cityLabel}) via AppDistro × ${receipt.appName}: `;
-  const waHref = `https://wa.me/?text=${encodeURIComponent(shareMessage + receipt.shareUrl)}`;
-  const tgHref = `https://t.me/share/url?url=${encodeURIComponent(receipt.shareUrl)}&text=${encodeURIComponent(shareMessage)}`;
-  const smsHref = `sms:?&body=${encodeURIComponent(shareMessage + receipt.shareUrl)}`;
+  const isDebate =
+    receipt.receiptId.toLowerCase().startsWith('debate-') || receipt.action === 'top20_debate';
+  const ogTitle = isDebate
+    ? `${receipt.title} — Top 20 Debate | AppDistro × ${receipt.appName}`
+    : `${receipt.title} | AppDistro × ${receipt.appName}`;
+  const ogDescription = isDebate
+    ? `${receipt.cityLabel} • WHO DID WE MISS? VOTE & DEBATE LIVE`
+    : `${receipt.cityLabel} • ${receipt.subtitle}`;
+  const ogImageVersioned = isDebate
+    ? receipt.ogImageUrl
+    : `${receipt.ogImageUrl}?v=${receipt.stateRev}`;
+  const shareMessage = isDebate
+    ? `${receipt.cityLabel} Top 20 Rappers on HipHop Maps — Who did we miss? Vote & debate live:`
+    : `${receipt.title} (${receipt.cityLabel}) via AppDistro × ${receipt.appName}:`;
+  const shareLinks = buildMessengerShareLinks({
+    url: receipt.shareUrl,
+    text: shareMessage,
+  });
+  const waHref = shareLinks.whatsappUrl;
+  const tgHref = shareLinks.telegramShareUrl;
+  const smsHref = shareLinks.smsUrl;
 
-  const highlightsHtml = receipt.highlights
+  const visibleHighlights = isDebate ? receipt.highlights.slice(0, 5) : receipt.highlights;
+  const highlightsHtml = visibleHighlights
     .map(
       (item, idx) =>
         `<li class="item"><span class="idx">${idx + 1}</span><span>${escapeHtml(item)}</span></li>`,
     )
     .join('');
+
+  const debateMoreBanner = isDebate
+    ? `<div class="debate-note">Showing #1–#5 preview for ${escapeHtml(receipt.cityLabel)}. Explore #6–#20, artist portraits, 30s previews &amp; Culture Spots on the live map.</div>`
+    : '';
+  const primaryCtaLabel = isDebate
+    ? 'Open Full Top 20 on HipHop Maps &rarr;'
+    : `Open in ${escapeHtml(receipt.appName)} &rarr;`;
 
   const complianceBanner = receipt.presumedInnocentNotice
     ? `<div class="callout">${escapeHtml(receipt.presumedInnocentNotice)} <a href="/removal.html">Request 100% Free Removal &rarr;</a></div>`
@@ -606,13 +790,14 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
     .pill.green{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.42);color:#6ee7b7}
     .card{background:linear-gradient(160deg,#101726 0%,#152033 100%);border:1px solid #263651;border-radius:18px;padding:20px;margin-bottom:14px}
     h1{margin:6px 0 6px;font-size:1.48rem;line-height:1.25;color:#f8fafc}
-    .sub{margin:0 0 12px;color:#94a3b8;font-size:.94rem}
+    .sub{margin:0 0 12px;color:#fbbf24;font-size:.94rem;font-weight:600}
     .list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
     .item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:#0b111d;border:1px solid #22314a;font-size:.92rem;color:#e2e8f0}
     .idx{min-width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:800;background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.5);color:#fde68a}
+    .debate-note{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.35);font-size:.84rem;color:#a7f3d0}
     .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
     .btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:10px;font-weight:700;font-size:.86rem;text-decoration:none;border:1px solid #2b3d5a;background:rgba(255,255,255,.05);color:#f8fafc;cursor:pointer}
-    .btn.primary{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#04101d;border-color:transparent}
+    .btn.primary{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#120c02;border-color:transparent}
     .btn.wa{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.45);color:#86efac}
     .btn.tg{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.45);color:#bae6fd}
     .callout{margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(245,158,11,.1);border-left:4px solid #f59e0b;font-size:.86rem;color:#fde68a}
@@ -639,11 +824,12 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
       <p class="sub">${escapeHtml(receipt.subtitle)}</p>
       ${complianceBanner}
       <ol class="list">${highlightsHtml}</ol>
+      ${debateMoreBanner}
       <div class="btn-row">
-        <a class="btn primary" href="${escapeHtml(receipt.ctaUrl)}">Open in ${escapeHtml(receipt.appName)} &rarr;</a>
-        <button id="copyReceiptBtn" type="button" class="btn">Share / Copy Link</button>
-        <a class="btn wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="btn primary" href="${escapeHtml(receipt.ctaUrl)}">${primaryCtaLabel}</a>
+        <button id="copyReceiptBtn" type="button" class="btn">Copy Link</button>
         <a class="btn tg" href="${escapeHtml(tgHref)}" target="_blank" rel="noopener">Telegram</a>
+        <a class="btn wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener">WhatsApp</a>
         <a class="btn" href="${escapeHtml(smsHref)}">iMessage / SMS</a>
         <a class="btn" href="${escapeHtml(ogImageVersioned)}" target="_blank" rel="noopener">Receipt PNG</a>
       </div>
@@ -659,10 +845,11 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
       var r=window.__APPDISTRO_RECEIPT__||{};
       if(btn){btn.addEventListener('click',function(){
         var url=r.shareUrl||window.location.href;
-        if(navigator.share){navigator.share({title:document.title,url:url}).catch(function(){});return;}
         if(navigator.clipboard&&navigator.clipboard.writeText){
-          navigator.clipboard.writeText(url).then(function(){if(st)st.textContent='Receipt link copied — drop into iMessage, WhatsApp, or Telegram!';}).catch(function(){});
+          navigator.clipboard.writeText(url).then(function(){if(st)st.textContent='Receipt link copied — drop into Telegram, WhatsApp, or iMessage!';}).catch(function(){});
+          return;
         }
+        if(navigator.share){navigator.share({title:document.title,url:url}).catch(function(){});}
       });}
     })();
   </script>

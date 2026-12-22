@@ -29,6 +29,13 @@
         }
       },
       {
+        "source": "/api/appdistro/submit",
+        "function": {
+          "functionId": "appDistroSubmitApp",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/api/appdistro/apps",
         "function": {
           "functionId": "appDistroRegistry",

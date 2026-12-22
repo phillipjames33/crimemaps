@@ -3,71 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HipHop Maps — VIP Private Beta Trailer</title>
-  <meta name="description" content="Watch the 30-second HipHop Maps VIP Private Beta trailer — Top 10 Hip-Hop Cities, 200 Top 20 Rappers, 164 Culture Spots, 129 Hip-Hop Memorials, HipHop Family Tree, Indie Stream/Podcast &amp; Street-Smart Live Civic Safety." />
-  <meta property="og:title" content="HipHop Maps — VIP Private Beta (Only 4 Spots Left)" />
-  <meta property="og:description" content="Top 10 Hip-Hop Cities, 200 Top 20 Rappers, 164 Culture Spots, 129 Hip-Hop Memorials, HipHop Family Tree, Indie Stream/Podcast &amp; live civic safety." />
+  <title>HipHop Maps — 30s Launch Trailer</title>
+  <meta name="description" content="Watch the 30-second HipHop Maps Launch Trailer — Top 10 Hip-Hop Cities, 200 Top 20 Rappers, 164 Culture Spots, 130 Hip-Hop Memorials, HipHop Family Tree, Two-Tab HipHop | Crime Map, and AppDistro." />
+  <meta property="og:title" content="HipHop Maps — 30s Launch Trailer" />
+  <meta property="og:description" content="10 Cities. 200 Legends. One Map. Top 20 Rappers, 164 Studios/Labels/Venues/Streetwear, 130 Memorials, HipHop Family Tree, Two-Tab HipHop | Crime Map &amp; AppDistro." />
   <meta property="og:image" content="https://crimemaps-515702.web.app/og-card.png" />
   <meta property="og:type" content="video.other" />
-  <meta name="theme-color" content="#060910" />
+  <meta name="theme-color" content="#0b0f17" />
   <style>
     :root {
-      --bg: #060910;
-      --panel: #0e1420;
-      --crimson: #ff3a54;
-      --cyan: #00e5ff;
-      --gold: #f5be3e;
-      --text: #f8faff;
-      --muted: #9fb0cc;
+      --bg: #0b0f17;
+      --panel: #111827;
+      --gold: #f59e0b;
+      --cyan: #06b6d4;
+      --emerald: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #1b0d17 0%, var(--bg) 52%);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 85% 35%, rgba(6, 182, 212, 0.12) 0%, transparent 40%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 24px 16px 40px;
+      padding: 24px 16px 44px;
     }
     .wrap {
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
       text-align: center;
     }
     .pill {
       display: inline-block;
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(255, 58, 84, 0.16);
-      border: 1px solid var(--crimson);
-      color: #ffd7dd;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       margin-bottom: 12px;
     }
     h1 {
       margin: 0 0 8px;
-      font-size: 32px;
+      font-size: 36px;
       font-weight: 900;
       letter-spacing: 0.02em;
+      background: linear-gradient(95deg, #f8fafc 15%, #fbbf24 62%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
     .sub {
       margin: 0 0 18px;
       color: var(--muted);
       font-size: 15px;
-      line-height: 1.45;
+      line-height: 1.5;
     }
+    .sub strong { color: #e2e8f0; }
     .video-shell {
       background: #000;
-      border-radius: 22px;
+      border-radius: 24px;
       overflow: hidden;
-      border: 2px solid rgba(0, 229, 255, 0.45);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 30px rgba(255, 58, 84, 0.22);
+      border: 2px solid rgba(245, 158, 11, 0.5);
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.72), 0 0 36px rgba(6, 182, 212, 0.18);
       margin-bottom: 20px;
     }
     video {
@@ -79,7 +86,7 @@
     .btn {
       display: block;
       width: 100%;
-      padding: 16px 20px;
+      padding: 15px 20px;
       border-radius: 999px;
       font-size: 16px;
       font-weight: 800;
@@ -89,41 +96,50 @@
     }
     .btn:active { transform: scale(0.98); }
     .btn-primary {
-      background: linear-gradient(135deg, #ff3a54 0%, #c8102e 100%);
-      color: #fff;
-      box-shadow: 0 10px 26px rgba(255, 58, 84, 0.35);
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      color: #0b0f17;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.34);
     }
     .btn-secondary {
       background: var(--panel);
-      color: var(--cyan);
-      border: 1px solid rgba(0, 229, 255, 0.45);
+      color: #38bdf8;
+      border: 1px solid rgba(6, 182, 212, 0.48);
     }
-    .steps {
+    .btn-ghost {
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.42);
+    }
+    .highlights {
       margin: 18px 0;
-      padding: 16px;
-      background: rgba(14, 20, 32, 0.85);
-      border: 1px solid rgba(245, 190, 62, 0.3);
+      padding: 16px 18px;
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid rgba(245, 158, 11, 0.32);
       border-radius: 16px;
       text-align: left;
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.65;
       color: #dce6f7;
     }
-    .steps strong { color: var(--gold); }
+    .highlights strong { color: #fbbf24; }
     footer {
-      margin-top: 14px;
+      margin-top: 16px;
       font-size: 11px;
       color: #7d8ca8;
-      line-height: 1.5;
+      line-height: 1.55;
     }
-    footer a { color: var(--cyan); text-decoration: none; }
+    footer a { color: #38bdf8; text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="pill">Private Google Play Beta • Invite Only</div>
+    <div class="pill">&#9679; Official 30s Launch Trailer</div>
     <h1>HIPHOP MAPS</h1>
-    <p class="sub">Top 10 Hip-Hop Cities, 200 Top 20 Rappers, 164 Culture Spots, 129 Hip-Hop Memorials, HipHop Family Tree, Indie Stream/Podcast &amp; street-smart live civic safety.</p>
+    <p class="sub">
+      <strong>10 Cities. 200 Legends. One Map.</strong><br />
+      Top 20 Rappers in every city, 164 Culture Spots, 130 Hip-Hop Memorials, HipHop Family Tree,
+      mutually exclusive <strong>HipHop | Crime</strong> two-tab map &amp; instant sharing via <strong>AppDistro</strong>.
+    </p>
 
     <div class="video-shell">
       <video controls playsinline preload="metadata" poster="/og-card.png">
@@ -132,27 +148,32 @@
       </video>
     </div>
 
-    <a class="btn btn-primary" href="https://play.google.com/apps/testing/com.crimemaps.crime_maps" target="_blank" rel="noopener">
-      Join Google Play VIP Tester Group (Free)
+    <a class="btn btn-primary" href="/app/">
+      Try HipHop Maps Live Now &rarr;
     </a>
-    <a class="btn btn-secondary" href="/trailer.mp4" download="CrimeMaps_VIP_Tester_Trailer_30s.mp4">
-      Download 30s Trailer (MP4 • 9.3 MB)
+    <a class="btn btn-ghost" href="/appdistro">
+      Share Interactive Cards via AppDistro &rarr;
+    </a>
+    <a class="btn btn-secondary" href="/trailer.mp4" download="HipHopMaps_Launch_Trailer_30s.mp4">
+      Download 30s Launch Trailer (MP4 &bull; Vertical 9:16)
     </a>
 
-    <div class="steps">
-      <strong>3 Quick Steps (15 Seconds):</strong><br />
-      1. Tap <strong>Join Google Play VIP Tester Group</strong> above.<br />
-      2. Tap <strong>Become a tester</strong> with your Google Play account.<br />
-      3. Install <strong>HipHop Maps</strong> free and keep it installed for 14 days!
+    <div class="highlights">
+      <strong>Inside the 30-Second Launch Trailer:</strong><br />
+      1. <strong>Top 10 Cities &amp; 200 Ranked Rappers:</strong> Atlanta, NYC, LA, Chicago, Detroit, Memphis, Houston, Dallas, Miami &amp; Philly.<br />
+      2. <strong>164 Culture Spots &amp; 130 Memorials:</strong> Studios, labels, radio/media, venues/clubs &amp; streetwear.<br />
+      3. <strong>HipHop Family Tree &amp; Two-Tab Map:</strong> 1920s roots to today, plus a clean separate Crime tab with zero clutter.<br />
+      4. <strong>AppDistro Sharing:</strong> Open live cards inside iMessage, WhatsApp, Telegram &amp; SMS.
     </div>
 
     <footer>
       HipHop Maps is an independent private platform and is not affiliated with any government or law enforcement agency.
       All individuals in public arrest records are presumed innocent until proven guilty.<br />
-      <a href="/removal.html">100% Free Record Removal</a> •
-      <a href="/privacy.html">Privacy</a> •
-      <a href="/terms.html">Terms</a> •
-      <a href="/">Explore Web App</a>
+      <a href="/removal.html">100% Free Record Removal</a> &bull;
+      <a href="/privacy.html">Privacy</a> &bull;
+      <a href="/terms.html">Terms</a> &bull;
+      <a href="https://play.google.com/apps/testing/com.crimemaps.crime_maps" target="_blank" rel="noopener">Google Play Beta</a> &bull;
+      <a href="/">Overview</a>
     </footer>
   </div>
 </body>

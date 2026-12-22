@@ -948,7 +948,7 @@ class CuratedRootsCatalog {
           'At 1520 Sedgwick Avenue in the Bronx on August 11, 1973, Clive "Kool Herc" Campbell isolated funk drum breaks using two turntables—inventing the "Merry-Go-Round" and igniting hip-hop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/DJ_Kool_Herc',
       imageUrl:
-          'https://cdn-images.dzcdn.net/images/artist/318722c7505f122d923750b45e8018c1/500x500-000000-80-0-0.jpg',
+          'https://upload.wikimedia.org/wikipedia/commons/c/c8/Dj_Kool_Herc-03.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -988,7 +988,7 @@ class CuratedRootsCatalog {
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Jabee',
       wikidataQid: 'Q24895087',
       imageUrl:
-          'https://cdn-images.dzcdn.net/images/artist/9a730fa086fb5f17dd734393bd99fc85/500x500-000000-80-0-0.jpg',
+          'https://cdn-images.dzcdn.net/images/cover/691c4c5ff08308c96ab9716f03533c1a/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1351,7 +1351,7 @@ class CuratedRootsCatalog {
       primaryGenres: <String>['Midwest Hip-Hop', 'Indie Hip-Hop'],
       originCity: 'Indianapolis',
       imageUrl:
-          'https://cdn-images.dzcdn.net/images/artist/9487113fa86e7d4368b36897d5d2d604/500x500-000000-80-0-0.jpg',
+          'https://cdn-images.dzcdn.net/images/cover/70c401ab2eb9494a2af8cce773139e8e/500x500-000000-80-0-0.jpg',
       originCitySlug: 'indianapolis',
       originStateCode: 'IN',
       originLat: 39.7700,
@@ -4573,7 +4573,7 @@ class CuratedRootsCatalog {
       primaryGenres: <String>['Memphis Rap', 'Southern Hip-Hop'],
       originCity: 'Memphis',
       imageUrl:
-          'https://cdn-images.dzcdn.net/images/artist/8371ad1cdb29e612d7e12af04643c645/500x500-000000-80-0-0.jpg',
+          'https://cdn-images.dzcdn.net/images/cover/b6c5590ee236092f2495d964a128e697/500x500-000000-80-0-0.jpg',
       originCitySlug: 'memphis',
       originStateCode: 'TN',
       originLat: 35.0888,
@@ -4777,7 +4777,7 @@ class CuratedRootsCatalog {
           'Port Arthur\'s Bun B and Pimp C fused church organ chords, Willie Hutch soul, and deep Gulf Coast blues storytelling into one of the South\'s most revered catalogs.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Bun_B',
       imageUrl:
-          'https://cdn-images.dzcdn.net/images/artist/d7a7551a575e5e55ab20c79a791d0600/500x500-000000-80-0-0.jpg',
+          'https://cdn-images.dzcdn.net/images/cover/b935fdada32f04dd6b095365ba990849/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,

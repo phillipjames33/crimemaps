@@ -3,268 +3,129 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AppDistro — Distribute Any App Inside Apple Messages, Google Messages, WhatsApp &amp; Telegram</title>
-  <meta name="description" content="Distribute Any App Inside Apple Messages, Google Messages, WhatsApp &amp; Telegram — Zero App Store Friction. Built with 1 Core Service Layer rendered into Preview, WebView, and OS Layer Receipts. Flagship App #1: HipHop Maps.">
+  <title>AppDistro — Multi-App Messenger Distribution Platform &amp; Developer Portal</title>
+  <meta name="description" content="Distribute any web app inside Apple Messages, WhatsApp, Telegram, Google Messages RCS &amp; Discord with zero App Store friction. Flagship App #1: HipHop Maps Top 20 Debate &amp; Culture Platform.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="AppDistro — Universal Messenger App Distribution Platform">
-  <meta property="og:description" content="1 Core Service Layer (Identity, Permissions, State, Payments, Agent Actions, Receipts) rendered into Preview, WebView, and OS surfaces. Flagship App #1: HipHop Maps.">
+  <meta property="og:title" content="AppDistro — Multi-App Messenger Platform &amp; Developer Portal">
+  <meta property="og:description" content="1 Core Service Layer compiled into 1200x630 Living OG Receipts, &lt;50 KB Chat Micro-Shells, and OS Deep Links. Flagship App #1: HipHop Maps.">
   <meta property="og:url" content="https://crimemaps-515702.web.app/appdistro">
-  <meta property="og:image" content="https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/featured.png">
+  <meta property="og:image" content="https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/debate-atlanta.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="AppDistro — Zero-Friction Messenger App Distribution">
-  <meta name="twitter:image" content="https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/featured.png">
+  <meta name="twitter:title" content="AppDistro — Distribute Any App Across Every Messenger">
+  <meta name="twitter:image" content="https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/debate-atlanta.png">
   <link rel="manifest" href="/.well-known/chatapp.json">
-  <link rel="stylesheet" href="/styles.css">
   <style>
-    .ad-hero {
-      background:
-        radial-gradient(circle at 86% 16%, rgba(56, 189, 248, 0.2) 0%, transparent 45%),
-        radial-gradient(circle at 14% 88%, rgba(245, 158, 11, 0.16) 0%, transparent 46%),
-        linear-gradient(160deg, #101828 0%, #172338 100%);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 18px;
-      padding: 34px 28px;
-      margin-bottom: 24px;
-      box-shadow: 0 20px 46px rgba(0, 0, 0, 0.45);
-    }
-    .ad-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.42);
-      color: #bae6fd;
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 14px;
-    }
-    .ad-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 10px #10b981;
-    }
-    .demo-panel {
-      background: linear-gradient(165deg, #11192a 0%, #162238 100%);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 18px;
-      padding: 26px 24px;
-      margin: 24px 0;
-    }
-    .demo-controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-      margin-top: 14px;
-      margin-bottom: 14px;
-    }
-    .ad-label {
-      display: block;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #94a3b8;
-      margin-bottom: 6px;
-    }
-    .ad-select, .ad-input {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid #2a3c59;
-      background: #0b111d;
-      color: #f8fafc;
-      font-size: 0.92rem;
-      font-weight: 600;
-    }
-    .btn.amber-cta {
-      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
-      color: #120c02;
-      border-color: transparent;
-      cursor: pointer;
-    }
-    .receipt-box {
-      margin-top: 18px;
-      padding: 18px;
-      border-radius: 14px;
-      background: #090e18;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .receipt-grid {
-      display: grid;
-      grid-template-columns: 1.2fr 0.8fr;
-      gap: 16px;
-      align-items: start;
-    }
-    @media (max-width: 740px) {
-      .receipt-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .receipt-highlights {
-      list-style: none;
-      padding: 0;
-      margin: 12px 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 290px;
-      overflow-y: auto;
-    }
-    .receipt-highlights li {
-      padding: 7px 10px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid #22314a;
-      color: #e2e8f0;
-      font-size: 0.86rem;
-      margin: 0;
-    }
-    .receipt-og-preview {
-      width: 100%;
-      border-radius: 12px;
-      border: 1px solid #2a3c59;
-      display: block;
-    }
-    .code-block {
-      background: #090e18;
-      border: 1px solid #24344d;
-      border-radius: 12px;
-      padding: 16px;
-      overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.82rem;
-      color: #bae6fd;
-      line-height: 1.5;
-    }
-    .messenger-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .messenger-chip {
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.36);
-      color: #6ee7b7;
-    }
-    .hidden {
-      display: none;
-    }
+    :root{color-scheme:dark;--bg:#060911;--surface:#0e1523;--surface-2:#141e31;--border:#23324b;--text:#eef4fc;--muted:#94a3b8;--emerald:#10b981;--gold:#f59e0b;--cyan:#38bdf8}
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:radial-gradient(circle at 86% 4%,rgba(16,185,129,.12),transparent 38%),radial-gradient(circle at 12% 24%,rgba(245,158,11,.1),transparent 36%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;line-height:1.58}
+    a{color:var(--cyan);text-decoration:none}
+    a:hover{text-decoration:underline}
+    code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    header{position:sticky;top:0;z-index:30;background:rgba(6,9,17,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+    .nav-wrap{max-width:1060px;margin:0 auto;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.02rem;color:var(--text)}
+    .brand-dot{width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,var(--emerald),var(--gold));box-shadow:0 0 12px rgba(16,185,129,.7)}
+    nav{display:flex;flex-wrap:wrap;gap:16px;font-size:.9rem}
+    nav a{color:var(--muted);font-weight:600}
+    nav a.active,nav a:hover{color:var(--text);text-decoration:none}
+    main{max-width:1060px;margin:0 auto;padding:28px 20px 64px}
+    h1{margin:0 0 12px;font-size:clamp(1.65rem,3vw,2.35rem);line-height:1.2;color:#f8fafc}
+    h2{margin:0 0 10px;font-size:1.36rem;color:#f8fafc}
+    h3{margin:0 0 6px;font-size:1.04rem;color:#f8fafc}
+    p{margin:0 0 12px;color:var(--muted)}
+    .panel{background:linear-gradient(160deg,var(--surface),var(--surface-2));border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:24px;box-shadow:0 16px 38px rgba(0,0,0,.35)}
+    .hero{border-color:rgba(16,185,129,.42);background:radial-gradient(circle at 88% 16%,rgba(16,185,129,.18),transparent 42%),radial-gradient(circle at 12% 88%,rgba(245,158,11,.15),transparent 44%),linear-gradient(160deg,#0c1322,#131d31)}
+    .kicker{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.45);color:#6ee7b7;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--emerald);box-shadow:0 0 9px var(--emerald)}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;background:rgba(56,189,248,.14);color:#bae6fd;border:1px solid rgba(56,189,248,.38)}
+    .badge.gold{background:rgba(245,158,11,.15);color:#fde68a;border-color:rgba(245,158,11,.45)}
+    .badge.emerald{background:rgba(16,185,129,.15);color:#6ee7b7;border-color:rgba(16,185,129,.45)}
+    .btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:10px;font-weight:700;font-size:.88rem;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;text-decoration:none}
+    .btn:hover{filter:brightness(1.1);text-decoration:none;border-color:var(--cyan)}
+    .btn.gold{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#120c02;border-color:transparent}
+    .btn.emerald{background:linear-gradient(135deg,#10b981,#059669);color:#03150e;border-color:transparent}
+    .btn.tg{background:rgba(56,189,248,.15);border-color:rgba(56,189,248,.48);color:#bae6fd}
+    .btn.wa{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.48);color:#86efac}
+    .grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+    .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    @media(max-width:820px){.grid-2{grid-template-columns:1fr}}
+    .card{background:#090f1b;border:1px solid var(--border);border-radius:14px;padding:18px}
+    .card.slot{border-style:dashed;border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.04)}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+    .chip{padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:#090f1b;color:#cbd5e1;font-size:.82rem;font-weight:700;cursor:pointer}
+    .chip.active,.chip:hover{border-color:var(--gold);background:rgba(245,158,11,.16);color:#fde68a}
+    .field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+    label{display:block;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+    input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #283a56;background:#070c16;color:#f8fafc;font-size:.9rem;font-weight:600}
+    input:focus,select:focus{outline:2px solid var(--emerald);outline-offset:1px}
+    .og-img{width:100%;border-radius:12px;border:1px solid rgba(245,158,11,.4);display:block;background:#05080f}
+    .top5-list{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;gap:6px}
+    .top5-list li{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;background:#070c16;border:1px solid #1e2c44;font-size:.88rem;color:#e2e8f0}
+    .rank-pill{min-width:28px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:800;background:rgba(245,158,11,.18);color:#fde68a;border:1px solid rgba(245,158,11,.45)}
+    pre.code{background:#050810;border:1px solid #22324d;border-radius:12px;padding:14px;overflow-x:auto;font-size:.78rem;color:#bae6fd;line-height:1.45;margin:10px 0}
+    .status{min-height:1.3em;font-size:.86rem;font-weight:600;color:#6ee7b7;margin-top:10px}
+    .status.err{color:#fca5a5}
+    .spec-table{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:10px}
+    .spec-table th,.spec-table td{padding:10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+    .spec-table th{color:#fde68a;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em}
+    .hidden{display:none}
+    footer{border-top:1px solid var(--border);padding:24px 20px;text-align:center;color:var(--muted);font-size:.85rem}
   </style>
 </head>
 <body>
   <header>
     <div class="nav-wrap">
-      <a class="brand" href="/">
+      <a class="brand" href="/appdistro">
         <span class="brand-dot" aria-hidden="true"></span>
         <span>AppDistro &times; HipHop Maps</span>
       </a>
       <nav aria-label="Primary navigation">
         <a href="/">Overview</a>
         <a href="/appdistro" class="active">AppDistro</a>
-        <a href="/app/">Live Web App</a>
-        <a href="/creators">Creators</a>
-        <a href="/privacy.html">Privacy</a>
-        <a href="/terms.html">Terms</a>
-        <a href="/removal.html">Free Removal</a>
+        <a href="#debate-launcher">Top 20 Debate</a>
+        <a href="#directory">Directory</a>
+        <a href="#submit-app">Submit App</a>
+        <a href="/app/">Open HipHop Maps</a>
       </nav>
     </div>
   </header>
 
   <main>
-    <section class="ad-hero">
-      <span class="ad-kicker">
-        <span class="ad-dot" aria-hidden="true"></span>
-        <span>Universal Messenger Distribution Protocol &bull; Flagship App #1 Live</span>
-      </span>
-      <h1>Distribute Any App Inside Apple Messages, Google Messages, WhatsApp &amp; Telegram — Zero App Store Friction</h1>
-      <p class="lead">
-        <strong>AppDistro</strong> gives any app or developer one neutral core service layer
-        (<strong>Identity, Permissions, State, Payments, Agent-Callable Actions &amp; Receipts</strong>)
-        compiled automatically into the three surfaces every messenger renders:
-        <strong>1200&times;630 Living OG Previews</strong>, <strong>&lt; 50 KB Instant WebView Micro-Shells</strong>,
-        and <strong>OS-Level App Links &amp; Manifests</strong>.
-      </p>
-      <div class="messenger-chips" aria-label="Supported messengers">
-        <span class="messenger-chip">Apple Messages (iMessage)</span>
-        <span class="messenger-chip">Google Messages (RCS)</span>
-        <span class="messenger-chip">WhatsApp</span>
-        <span class="messenger-chip">Telegram Mini Apps</span>
-        <span class="messenger-chip">Discord Activities</span>
-        <span class="messenger-chip">SMS &amp; Mobile Web</span>
-      </div>
-      <div class="cta-row">
-        <a class="btn amber-cta" href="#live-demo">Try HipHop Maps Live Demo &rarr;</a>
-        <a class="btn" href="/app/">Open Flagship App #1: HipHop Maps</a>
-        <a class="btn secondary" href="/.well-known/chatapp.json" target="_blank" rel="noopener">Inspect chatapp.json Manifest</a>
-        <a class="btn secondary" href="#onboard-app">Onboard Your App</a>
-      </div>
-    </section>
-
-    <section class="grid" aria-label="One Core Service Layer Rendered into Three Surfaces">
-      <article class="card">
-        <span class="badge">Core Service Layer</span>
-        <h3>1. Identity, Permissions, State &amp; Billing</h3>
-        <p>
-          Progressive <code>cap_uid</code> (<code>t0_guest</code> &rarr; <code>t1_messenger</code> &rarr;
-          <code>t2_passkey</code>), action-level rate limits, PII scrubbing, channel-aware billing
-          routing (Telegram Stars, Apple IAP, Discord SKU, Stripe Payment Element), and versioned
-          <code>appdistro_receipts</code>.
-        </p>
-      </article>
-      <article class="card">
-        <span class="badge amber">Surface 1 &amp; 2</span>
-        <h3>2. Living Previews &amp; &lt; 50 KB Micro-Shells</h3>
-        <p>
-          Every executed action mints a shareable <strong>Receipt</strong> with a dynamic
-          <code>1200&times;630</code> PNG card (<code>/api/og/appdistro/...</code>) and a zero-login
-          <code>&lt; 50 KB</code> WebView shell (<code>/d/&lt;appId&gt;/&lt;receiptId&gt;</code>)
-          with 1-tap share-back.
-        </p>
-      </article>
-      <article class="card">
-        <span class="badge emerald">Surface 3</span>
-        <h3>3. OS Layer &amp; Flagship App #1: HipHop Maps</h3>
-        <p>
-          Verified <code>/.well-known/chatapp.json</code> &amp; <code>assetlinks.json</code> deep-link
-          into <strong>HipHop Maps</strong> — featuring Top 20 Rappers, HipHop Family Tree, Culture
-          Spots &amp; Civic Safety across the Top 10 U.S. Hip-Hop Cities.
-        </p>
-      </article>
-    </section>
-
-    <section class="demo-panel" id="live-demo" aria-label="Live Interactive AppDistro Demo">
-      <span class="badge amber">Live Flagship App #1 &bull; HipHop Maps</span>
-      <h2 style="margin-top: 0;">Run a Live AppDistro Action &rarr; Mint a Viral Chat Receipt</h2>
+    <section class="panel hero">
+      <span class="kicker"><span class="dot" aria-hidden="true"></span>Multi-App Messenger Distribution Platform</span>
+      <h1>Launch Any Interactive App Directly Inside Telegram, WhatsApp &amp; Apple Messages</h1>
       <p>
-        Trigger <code>POST /api/appdistro/execute</code> live against Firebase Cloud Functions to
-        generate a real versioned Receipt, dynamic <code>1200&times;630</code> OG card, and
-        <code>&lt; 50 KB</code> Messenger Micro-Shell URL.
+        <strong>AppDistro</strong> turns your web app into shareable <strong>1200&times;630 Living OG Cards</strong>,
+        <strong>&lt; 50 KB Instant Chat Micro-Shells</strong> (<code>/d/&lt;app&gt;/&lt;receipt&gt;</code>), and
+        verified <strong>OS Deep Links</strong> — backed by 1 neutral service layer for identity, permissions,
+        channel-aware payments, and viral share-back loops.
+      </p>
+      <div class="btn-row">
+        <a class="btn gold" href="#debate-launcher">Launch Top 20 Debate Cards &rarr;</a>
+        <a class="btn emerald" href="#submit-app">Submit Your App</a>
+        <a class="btn" href="/app/">Open Flagship #1: HipHop Maps</a>
+        <a class="btn" href="/.well-known/chatapp.json" target="_blank" rel="noopener">Inspect chatapp.json</a>
+      </div>
+    </section>
+
+    <!-- 1. Flagship App #1: HipHop Maps + Live Top 20 Debate Card Launcher -->
+    <section class="panel" id="debate-launcher" aria-label="HipHop Maps Top 20 Debate Card Launcher">
+      <span class="badge gold">Flagship App #1 &bull; Live Top 20 Debate Card Launcher</span>
+      <h2>HipHop Maps &mdash; Who Did We Miss? Launch Any City Debate Card</h2>
+      <p>
+        Pick any of the <strong>Top 10 U.S. Hip-Hop Cities</strong> to preview its dynamic
+        <code>1200&times;630</code> PNG card and launch it straight into group chats on
+        <strong>Telegram</strong>, <strong>WhatsApp</strong>, <strong>iMessage/SMS</strong>, or the
+        <strong>&lt; 50 KB Live Debate Receipt</strong>.
       </p>
 
-      <div class="demo-controls">
+      <div class="chips" id="cityChips" role="group" aria-label="Top 10 Hip-Hop Cities"></div>
+
+      <div class="grid-2" style="margin-top:12px">
         <div>
-          <label class="ad-label" for="demoAction">Agent-Callable Action</label>
-          <select id="demoAction" class="ad-select">
-            <option value="city_top20">city_top20 — Top 20 City Rappers</option>
-            <option value="family_tree">family_tree — HipHop Family Tree</option>
-            <option value="culture_spots">culture_spots — City Culture Spots</option>
-            <option value="sonic_dna">sonic_dna — Sonic DNA Passport</option>
-          </select>
-        </div>
-        <div>
-          <label class="ad-label" for="demoCity">Top 10 Hip-Hop City</label>
-          <select id="demoCity" class="ad-select">
+          <label for="debateCitySelect">Selected Hip-Hop City</label>
+          <select id="debateCitySelect">
             <option value="atlanta">Atlanta, GA</option>
             <option value="new_york">New York, NY</option>
             <option value="chicago">Chicago, IL</option>
@@ -276,193 +137,458 @@
             <option value="miami">Miami, FL</option>
             <option value="philadelphia">Philadelphia, PA</option>
           </select>
+
+          <ol class="top5-list" id="debateTop5List"></ol>
+
+          <div class="btn-row">
+            <a id="launchTgBtn" class="btn tg" href="#" target="_blank" rel="noopener">Telegram</a>
+            <a id="launchWaBtn" class="btn wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+            <a id="launchSmsBtn" class="btn" href="#">iMessage / SMS</a>
+            <a id="launchReceiptBtn" class="btn gold" href="/d/hiphop-maps/debate-atlanta" target="_blank" rel="noopener">Live Receipt &rarr;</a>
+            <button id="copyDebateBtn" class="btn" type="button">Copy Link</button>
+          </div>
+          <div id="debateStatus" class="status" role="status" aria-live="polite"></div>
         </div>
-        <div>
-          <label class="ad-label" for="demoChannel">Target Messenger Surface</label>
-          <select id="demoChannel" class="ad-select">
-            <option value="imessage">iMessage (Apple IAP / App Link)</option>
-            <option value="rcs">Google Messages (RCS)</option>
-            <option value="whatsapp">WhatsApp (Stripe WebView)</option>
-            <option value="telegram">Telegram (Stars XTR)</option>
-            <option value="discord">Discord (Activity SKU)</option>
-            <option value="sms">SMS / Universal Web</option>
-          </select>
-        </div>
-        <div>
-          <label class="ad-label" for="demoArtist">Artist (for Family Tree)</label>
-          <input id="demoArtist" class="ad-input" type="text" value="OutKast" placeholder="e.g. OutKast, Tupac Shakur, Nas">
+
+        <div class="card">
+          <span class="badge emerald">Live 1200&times;630 PNG Card</span>
+          <a id="debateOgLink" href="/api/og/appdistro/hiphop-maps/debate-atlanta.png" target="_blank" rel="noopener">
+            <img id="debateOgPreview" class="og-img" src="/api/og/appdistro/hiphop-maps/debate-atlanta.png" alt="HipHop Maps Top 20 Debate Card Preview">
+          </a>
+          <p id="debateOgPath" style="font-size:.78rem;margin:10px 0 0;word-break:break-all"></p>
         </div>
       </div>
 
-      <div class="cta-row" style="margin-top: 8px;">
-        <button id="runDemoBtn" type="button" class="btn amber-cta">Execute AppDistro Action &rarr;</button>
-        <a class="btn secondary" href="/api/appdistro/apps" target="_blank" rel="noopener">GET /api/appdistro/apps</a>
-        <a class="btn secondary" href="/d/hiphop-maps/featured" target="_blank" rel="noopener">Preview Sample Receipt Shell</a>
-      </div>
-      <p id="demoStatus" style="margin-top: 10px; margin-bottom: 0; font-size: 0.88rem; color: #6ee7b7;"></p>
-
-      <div id="receiptBox" class="receipt-box hidden" aria-live="polite">
-        <div class="receipt-grid">
+      <details style="margin-top:16px">
+        <summary style="cursor:pointer;font-weight:700;color:#fde68a">Live Action API Runner (POST /api/appdistro/execute)</summary>
+        <div class="field-grid" style="margin-top:12px">
           <div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-              <span class="badge" id="rcptIdBadge">Receipt</span>
-              <span class="badge emerald" id="rcptRailBadge">Billing Rail</span>
-            </div>
-            <h3 id="rcptTitle" style="margin: 4px 0; color: #f8fafc; font-size: 1.25rem;"></h3>
-            <p id="rcptSub" style="margin: 0 0 8px; font-size: 0.9rem;"></p>
-            <ul id="rcptHighlights" class="receipt-highlights"></ul>
-            <div class="cta-row" style="margin-top: 10px;">
-              <a id="rcptShareLink" class="btn" href="#" target="_blank" rel="noopener">Open Micro-Shell (/d/...) &rarr;</a>
-              <a id="rcptCtaLink" class="btn secondary" href="/app/" target="_blank" rel="noopener">Open in HipHop Maps</a>
-            </div>
+            <label for="execAction">Action</label>
+            <select id="execAction">
+              <option value="city_top20">city_top20 — Full Top 20 Receipt</option>
+              <option value="family_tree">family_tree — HipHop Family Tree</option>
+              <option value="culture_spots">culture_spots — City Culture Spots</option>
+              <option value="sonic_dna">sonic_dna — Sonic DNA Passport</option>
+            </select>
           </div>
           <div>
-            <span class="ad-label">1200&times;630 Living Receipt OG Card</span>
-            <img id="rcptOgImg" class="receipt-og-preview" alt="AppDistro Living Receipt Preview" src="">
+            <label for="execChannel">Target Channel</label>
+            <select id="execChannel">
+              <option value="telegram">Telegram (Stars XTR)</option>
+              <option value="whatsapp">WhatsApp (Stripe WebView)</option>
+              <option value="imessage">Apple Messages (IAP)</option>
+              <option value="rcs">Google Messages (RCS)</option>
+              <option value="discord">Discord (Activity SKU)</option>
+            </select>
+          </div>
+          <div>
+            <label for="execArtist">Artist (Family Tree)</label>
+            <input id="execArtist" type="text" value="OutKast" placeholder="OutKast, Nas, Tupac Shakur">
           </div>
         </div>
+        <button id="runExecBtn" type="button" class="btn emerald">Mint Live Receipt &rarr;</button>
+        <div id="execStatus" class="status" role="status" aria-live="polite"></div>
+      </details>
+    </section>
+
+    <!-- 2. Live AppDistro Directory -->
+    <section class="panel" id="directory" aria-label="Live AppDistro Directory">
+      <span class="badge emerald">Live Multi-App Directory &bull; GET /api/appdistro/apps</span>
+      <h2>Live Apps &amp; Early-Partner Launcher Slots</h2>
+      <p id="directorySummary">Loading live AppDistro catalog&hellip;</p>
+      <div class="grid-3" id="directoryGrid">
+        <article class="card">
+          <span class="badge gold">#1 Flagship &bull; Live</span>
+          <h3>HipHop Maps (hiphop-maps)</h3>
+          <p>Top 20 Rappers, HipHop Family Tree, 164 Culture Spots &amp; Civic Safety across Top 10 U.S. Cities.</p>
+          <div class="btn-row">
+            <a class="btn gold" href="/d/hiphop-maps/debate-atlanta" target="_blank" rel="noopener">Debate Receipt</a>
+            <a class="btn" href="/app/">Open App</a>
+          </div>
+        </article>
+        <article class="card slot">
+          <span class="badge emerald">App #2 Slot &bull; Open</span>
+          <h3>Early Partner Slot #2</h3>
+          <p>5% intro platform fee, instant OG card compiler, &lt;50 KB WebView shell, and cross-messenger routing.</p>
+          <div class="btn-row"><a class="btn emerald" href="#submit-app">Claim Slot #2 &rarr;</a></div>
+        </article>
+        <article class="card slot">
+          <span class="badge emerald">App #3 Slot &bull; Open</span>
+          <h3>Early Partner Slot #3</h3>
+          <p>Featured directory placement in AppDistro plus Telegram Mini App, WhatsApp &amp; iMessage adapters.</p>
+          <div class="btn-row"><a class="btn emerald" href="#submit-app">Claim Slot #3 &rarr;</a></div>
+        </article>
       </div>
     </section>
 
-    <section class="card" id="onboard-app" style="margin-bottom: 24px;">
-      <span class="badge emerald">Developer Onboarding</span>
-      <h2>Ship Your Web App Across 7 Messengers in Under One Day</h2>
+    <!-- 3. Submit Your App to AppDistro Developer Portal -->
+    <section class="panel" id="submit-app" aria-label="Submit Your App to AppDistro">
+      <span class="badge gold">Developer Portal &bull; POST /api/appdistro/submit</span>
+      <h2>Submit Your App to AppDistro</h2>
       <p>
-        Publish a <code>chatapp.json</code> manifest or register in <code>appdistro_apps/{appId}</code>.
-        AppDistro instantly exposes your app in <code>GET /api/appdistro/apps</code>, executes your
-        declared actions via <code>POST /api/appdistro/execute</code>, renders edge-cached
-        <code>1200&times;630</code> PNG cards, and wraps your actions in universal <code>/d/&lt;appId&gt;/&lt;receiptId&gt;</code>
-        Receipt Micro-Shells.
+        Register your HTTPS web app to receive a review ticket and a copy-ready
+        <code>.well-known/chatapp.json</code> manifest + messenger integration spec.
       </p>
-      <pre class="code-block">POST https://crimemaps-515702.web.app/api/appdistro/execute
-Content-Type: application/json
 
-{
-  "appId": "hiphop-maps",
-  "action": "city_top20",
-  "channel": "imessage",
-  "params": { "citySlug": "atlanta" }
+      <div class="grid-2">
+        <form id="submitAppForm" class="card">
+          <div class="field-grid">
+            <div>
+              <label for="subAppName">App Name (2&ndash;60 chars)</label>
+              <input id="subAppName" name="appName" type="text" required minlength="2" maxlength="60" placeholder="e.g. BeatDrop Poll">
+            </div>
+            <div>
+              <label for="subSlug">App Slug (a-z, 0-9, hyphens)</label>
+              <input id="subSlug" name="slug" type="text" required pattern="[a-z0-9-]{2,32}" placeholder="e.g. beatdrop-poll">
+            </div>
+          </div>
+          <div class="field-grid">
+            <div>
+              <label for="subWebUrl">Public HTTPS Web URL</label>
+              <input id="subWebUrl" name="webUrl" type="url" required placeholder="https://example.com/app">
+            </div>
+            <div>
+              <label for="subEmail">Developer Email</label>
+              <input id="subEmail" name="developerEmail" type="email" required placeholder="dev@example.com">
+            </div>
+          </div>
+          <div class="field-grid">
+            <div>
+              <label for="subCategory">Category</label>
+              <select id="subCategory" name="category">
+                <option value="Music &amp; Culture">Music &amp; Culture</option>
+                <option value="Social &amp; Group Chat">Social &amp; Group Chat</option>
+                <option value="Utilities &amp; Polls">Utilities &amp; Polls</option>
+                <option value="Commerce &amp; Local">Commerce &amp; Local</option>
+                <option value="Events &amp; Ticketing">Events &amp; Ticketing</option>
+                <option value="Civic &amp; Community">Civic &amp; Community</option>
+              </select>
+            </div>
+            <div>
+              <label for="subActions">Declared Actions (comma-separated, optional)</label>
+              <input id="subActions" name="actions" type="text" placeholder="create_poll, vote_now">
+            </div>
+          </div>
+          <div>
+            <label for="subTagline">1-Line Tagline (4&ndash;160 chars)</label>
+            <input id="subTagline" name="tagline" type="text" required minlength="4" maxlength="160" placeholder="Instant 1-tap group chat experiences with live receipts">
+          </div>
+          <div class="btn-row">
+            <button id="submitAppBtn" type="submit" class="btn gold">Submit Your App &rarr;</button>
+          </div>
+          <div id="submitStatus" class="status" role="status" aria-live="polite"></div>
+          <ul id="submitNextSteps" class="hidden" style="margin:10px 0 0;padding-left:18px;font-size:.84rem;color:#cbd5e1"></ul>
+        </form>
+
+        <div class="card">
+          <span class="badge">Manifest Template</span>
+          <h3><code>.well-known/chatapp.json</code> Snippet</h3>
+          <p style="font-size:.84rem">Host this JSON at your origin so messengers and agents discover your actions automatically.</p>
+          <pre id="manifestCode" class="code">{
+  "platform": "AppDistro",
+  "protocol": "appdistro/cap/1.0",
+  "appId": "your-app-slug",
+  "name": "Your App Name",
+  "entryUrl": "https://yourapp.example/app",
+  "microShellUrl": "https://crimemaps-515702.web.app/d/your-app-slug/",
+  "supportedMessengers": ["imessage","rcs","whatsapp","telegram","discord","sms","web"],
+  "actions": [{ "id": "open_card", "label": "Open Card", "authTier": 0, "returnsReceipt": true }],
+  "billingRouter": {
+    "telegram": "telegram_stars",
+    "imessage": "apple_iap",
+    "discord": "discord_sku",
+    "whatsapp": "stripe_payment_element"
+  }
 }</pre>
-    </section>
+          <button id="copyManifestBtn" type="button" class="btn">Copy chatapp.json</button>
+          <div id="manifestStatus" class="status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
 
-    <section class="card" id="registry-live">
-      <span class="badge">Live Registry</span>
-      <h2>Registered AppDistro Apps</h2>
-      <p id="registrySummary">Loading live AppDistro catalog&hellip;</p>
-      <div id="registryList" class="grid" style="margin-bottom: 0;"></div>
+      <div class="card" style="margin-top:18px">
+        <span class="badge emerald">Messenger Adapter Spec</span>
+        <h3>Telegram Mini App, WhatsApp &amp; Apple Messages Integration Spec</h3>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Surface</th>
+              <th>Launch &amp; Share Deep-Link</th>
+              <th>Embed / Identity / Billing</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Telegram Mini App</strong></td>
+              <td><code>https://t.me/&lt;bot&gt;?startapp=&lt;receipt&gt;</code> &amp; <code>https://t.me/share/url</code></td>
+              <td><code>Telegram.WebApp.ready()</code>, HMAC <code>initData</code> (T1), Telegram Stars XTR rail, CSP <code>frame-ancestors https://web.telegram.org https://*.telegram.org</code></td>
+            </tr>
+            <tr>
+              <td><strong>WhatsApp</strong></td>
+              <td><code>https://wa.me/?text=...</code> + Cloud API CTA URL WebView</td>
+              <td>1200&times;630 PNG OG preview, &lt;50 KB Micro-Shell WebView, T0 guest &rarr; passkey, Stripe Payment Element rail</td>
+            </tr>
+            <tr>
+              <td><strong>Apple Messages (iMessage) / SMS</strong></td>
+              <td><code>sms:?&amp;body=...</code> + Universal Link <code>/d/&lt;app&gt;/&lt;receipt&gt;</code></td>
+              <td>Rich iMessage OG link bubble, zero-install Safari/WKWebView shell, Apple StoreKit 2 IAP rail for digital SKUs</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>
 
   <footer>
-    &copy; 2026 AppDistro &bull; Flagship App #1: HipHop Maps.<br>
-    <a href="/">Overview</a> &middot;
-    <a href="/appdistro">AppDistro</a> &middot;
-    <a href="/app/">Live Web App</a> &middot;
-    <a href="/creators">Creators</a> &middot;
-    <a href="/privacy.html">Privacy</a> &middot;
-    <a href="/terms.html">Terms</a> &middot;
-    <a href="/removal.html">Free Removal</a>
+    &copy; 2026 AppDistro &bull; Flagship App #1: HipHop Maps &bull;
+    <a href="/">Overview</a> &middot; <a href="/privacy.html">Privacy</a> &middot;
+    <a href="/terms.html">Terms</a> &middot; <a href="/removal.html">Free Removal</a>
   </footer>
 
   <script>
     (function () {
       'use strict';
-      var runBtn = document.getElementById('runDemoBtn');
-      var statusEl = document.getElementById('demoStatus');
-      var boxEl = document.getElementById('receiptBox');
-      var actionEl = document.getElementById('demoAction');
-      var cityEl = document.getElementById('demoCity');
-      var channelEl = document.getElementById('demoChannel');
-      var artistEl = document.getElementById('demoArtist');
+      var CITIES = {
+        atlanta: { name: 'Atlanta, GA', top5: ['OutKast (André 3000 & Big Boi)', 'Future', 'T.I.', 'Young Thug', 'Gucci Mane'] },
+        new_york: { name: 'New York, NY', top5: ['The Notorious B.I.G.', 'Nas', 'Jay-Z', 'Rakim', 'Wu-Tang Clan'] },
+        chicago: { name: 'Chicago, IL', top5: ['Kanye West', 'Common', 'Chief Keef', 'Juice WRLD', 'Lupe Fiasco'] },
+        los_angeles: { name: 'Los Angeles, CA', top5: ['Kendrick Lamar', 'Tupac Shakur', 'Snoop Dogg', 'Dr. Dre', 'Ice Cube'] },
+        detroit: { name: 'Detroit, MI', top5: ['Eminem', 'J Dilla', 'Big Sean', 'Danny Brown', 'Proof'] },
+        memphis: { name: 'Memphis, TN', top5: ['Three 6 Mafia', 'Young Dolph', '8Ball & MJG', 'Yo Gotti', 'Project Pat'] },
+        houston: { name: 'Houston, TX', top5: ['Scarface / Geto Boys', 'UGK', 'DJ Screw', 'Travis Scott', 'Megan Thee Stallion'] },
+        dallas: { name: 'Dallas, TX', top5: ['Erykah Badu', 'The D.O.C.', 'MO3', 'Yella Beezy', 'Post Malone'] },
+        miami: { name: 'Miami, FL', top5: ['Rick Ross', 'Trick Daddy', 'Trina', '2 Live Crew', 'Denzel Curry'] },
+        philadelphia: { name: 'Philadelphia, PA', top5: ['Black Thought (The Roots)', 'Meek Mill', 'Beanie Sigel', 'Lil Uzi Vert', 'Eve'] }
+      };
 
-      function renderReceipt(receipt) {
-        document.getElementById('rcptIdBadge').textContent = receipt.receiptId;
-        document.getElementById('rcptRailBadge').textContent = 'Rail: ' + receipt.billingRail;
-        document.getElementById('rcptTitle').textContent = receipt.title;
-        document.getElementById('rcptSub').textContent = receipt.cityLabel + ' — ' + receipt.subtitle;
-        var list = document.getElementById('rcptHighlights');
-        while (list.firstChild) list.removeChild(list.firstChild);
-        (receipt.highlights || []).forEach(function (item) {
+      var origin = 'https://crimemaps-515702.web.app';
+      var citySelect = document.getElementById('debateCitySelect');
+      var chipsEl = document.getElementById('cityChips');
+      var top5El = document.getElementById('debateTop5List');
+      var ogImgEl = document.getElementById('debateOgPreview');
+      var ogLinkEl = document.getElementById('debateOgLink');
+      var ogPathEl = document.getElementById('debateOgPath');
+      var tgBtn = document.getElementById('launchTgBtn');
+      var waBtn = document.getElementById('launchWaBtn');
+      var smsBtn = document.getElementById('launchSmsBtn');
+      var rcptBtn = document.getElementById('launchReceiptBtn');
+      var copyDebateBtn = document.getElementById('copyDebateBtn');
+      var debateStatus = document.getElementById('debateStatus');
+
+      function updateDebateCity(slug) {
+        var c = CITIES[slug] || CITIES.atlanta;
+        if (citySelect.value !== slug) citySelect.value = slug;
+        Array.prototype.forEach.call(chipsEl.children, function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-city') === slug);
+        });
+        while (top5El.firstChild) top5El.removeChild(top5El.firstChild);
+        c.top5.forEach(function (artist, idx) {
           var li = document.createElement('li');
-          li.textContent = item;
-          list.appendChild(li);
+          var badge = document.createElement('span');
+          badge.className = 'rank-pill';
+          badge.textContent = '#' + (idx + 1);
+          var txt = document.createElement('span');
+          txt.textContent = artist;
+          li.appendChild(badge);
+          li.appendChild(txt);
+          top5El.appendChild(li);
         });
-        var sharePath = '/d/' + encodeURIComponent(receipt.appId) + '/' + encodeURIComponent(receipt.receiptId);
-        var ogPath = '/api/og/appdistro/' + encodeURIComponent(receipt.appId) + '/' + encodeURIComponent(receipt.receiptId) + '.png';
-        document.getElementById('rcptShareLink').href = sharePath;
-        document.getElementById('rcptCtaLink').href = receipt.ctaUrl || '/app/';
-        document.getElementById('rcptOgImg').src = ogPath;
-        boxEl.classList.remove('hidden');
+        var receiptId = 'debate-' + slug;
+        var ogRel = '/api/og/appdistro/hiphop-maps/' + receiptId + '.png';
+        var receiptRel = '/d/hiphop-maps/' + receiptId;
+        var shareUrl = origin + receiptRel;
+        var msg = c.name + ' Top 20 Rappers on HipHop Maps — Who did we miss? Vote & debate live:';
+        ogImgEl.src = ogRel;
+        ogImgEl.alt = c.name + ' Top 20 Debate Card';
+        ogLinkEl.href = ogRel;
+        ogPathEl.textContent = ogRel;
+        rcptBtn.href = receiptRel;
+        tgBtn.href = 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent(msg);
+        waBtn.href = 'https://wa.me/?text=' + encodeURIComponent(msg + ' ' + shareUrl);
+        smsBtn.href = 'sms:?&body=' + encodeURIComponent(msg + ' ' + shareUrl);
+        copyDebateBtn.setAttribute('data-url', shareUrl);
       }
 
-      if (runBtn) {
-        runBtn.addEventListener('click', function () {
-          var action = actionEl.value;
-          var citySlug = cityEl.value;
-          var channel = channelEl.value;
-          var artistName = (artistEl.value || 'OutKast').trim();
-          var params = { citySlug: citySlug };
-          if (action === 'family_tree') params.artistName = artistName;
-          if (action === 'culture_spots') params.category = 'all';
-          if (action === 'sonic_dna') params.artists = ['Ma Rainey', artistName, 'Kendrick Lamar'];
+      Object.keys(CITIES).forEach(function (slug) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.setAttribute('data-city', slug);
+        btn.textContent = CITIES[slug].name.split(',')[0];
+        btn.addEventListener('click', function () { updateDebateCity(slug); });
+        chipsEl.appendChild(btn);
+      });
+      citySelect.addEventListener('change', function () { updateDebateCity(citySelect.value); });
+      copyDebateBtn.addEventListener('click', function () {
+        var url = copyDebateBtn.getAttribute('data-url') || (origin + '/d/hiphop-maps/debate-atlanta');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () {
+            debateStatus.textContent = 'Copied debate link: ' + url;
+          }).catch(function () {});
+        }
+      });
+      updateDebateCity('atlanta');
 
-          runBtn.disabled = true;
-          statusEl.textContent = 'Executing AppDistro action "' + action + '"...';
-
-          fetch('/api/appdistro/execute', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              appId: 'hiphop-maps',
-              action: action,
-              channel: channel,
-              params: params
-            })
-          })
-            .then(function (r) { return r.json(); })
-            .then(function (data) {
-              runBtn.disabled = false;
-              if (!data || !data.ok || !data.receipt) {
-                statusEl.textContent = (data && data.error) || 'Could not execute action.';
-                return;
-              }
-              statusEl.textContent = 'Receipt minted (' + data.receipt.receiptId + ') via ' + data.identity.tier + '!';
-              renderReceipt(data.receipt);
-            })
-            .catch(function () {
-              runBtn.disabled = false;
-              statusEl.textContent = 'Network error calling /api/appdistro/execute.';
-            });
+      document.getElementById('runExecBtn').addEventListener('click', function () {
+        var btn = this;
+        var st = document.getElementById('execStatus');
+        var action = document.getElementById('execAction').value;
+        var channel = document.getElementById('execChannel').value;
+        var slug = citySelect.value;
+        var artist = (document.getElementById('execArtist').value || 'OutKast').trim();
+        var params = { citySlug: slug };
+        if (action === 'family_tree') params.artistName = artist;
+        if (action === 'culture_spots') params.category = 'all';
+        if (action === 'sonic_dna') params.artists = ['Ma Rainey', artist, 'Kendrick Lamar'];
+        btn.disabled = true;
+        st.textContent = 'Executing ' + action + '...';
+        fetch('/api/appdistro/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ appId: 'hiphop-maps', action: action, channel: channel, params: params })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          btn.disabled = false;
+          if (!d || !d.ok || !d.receipt) { st.textContent = (d && d.error) || 'Execution failed.'; return; }
+          st.textContent = 'Minted ' + d.receipt.receiptId + ' (' + d.receipt.billingRail + ') — opening receipt link ready.';
+          rcptBtn.href = '/d/' + encodeURIComponent(d.receipt.appId) + '/' + encodeURIComponent(d.receipt.receiptId);
+        }).catch(function () {
+          btn.disabled = false;
+          st.textContent = 'Network error calling /api/appdistro/execute.';
         });
+      });
+
+      function safeHref(raw, fallback) {
+        if (typeof raw !== 'string') return fallback;
+        var v = raw.trim();
+        return (v.indexOf('https://') === 0 || v.indexOf('/') === 0) ? v : fallback;
       }
 
+      // 2. Live AppDistro Directory
       fetch('/api/appdistro/apps')
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          var summary = document.getElementById('registrySummary');
-          var list = document.getElementById('registryList');
-          if (!data || !data.ok || !Array.isArray(data.apps)) {
-            summary.textContent = 'Flagship App #1: HipHop Maps (online)';
-            return;
-          }
-          summary.textContent = data.count + ' active app(s) registered on protocol ' + data.protocol + '.';
-          while (list.firstChild) list.removeChild(list.firstChild);
+          if (!data || !data.ok || !Array.isArray(data.apps)) return;
+          document.getElementById('directorySummary').textContent =
+            data.count + ' live app(s) on protocol ' + data.protocol + ' • Early-partner slots #2 & #3 open.';
+          var grid = document.getElementById('directoryGrid');
+          while (grid.firstChild) grid.removeChild(grid.firstChild);
           data.apps.forEach(function (app) {
             var card = document.createElement('article');
             card.className = 'card';
+            var b = document.createElement('span');
+            b.className = app.isFlagship ? 'badge gold' : 'badge emerald';
+            b.textContent = app.isFlagship ? '#' + app.rank + ' Flagship • Live' : '#' + app.rank + ' Live App';
             var h = document.createElement('h3');
-            h.textContent = '#' + app.rank + ' ' + app.name + ' (' + app.appId + ')';
+            h.textContent = app.name + ' (' + app.appId + ')';
             var p = document.createElement('p');
             p.textContent = app.tagline;
+            var row = document.createElement('div');
+            row.className = 'btn-row';
+            var a1 = document.createElement('a');
+            a1.className = 'btn gold';
+            a1.href = app.isFlagship ? '/d/hiphop-maps/debate-atlanta' : safeHref(app.microShellUrl, '#');
+            a1.textContent = app.isFlagship ? 'Debate Receipt' : 'Live Receipt';
+            var a2 = document.createElement('a');
+            a2.className = 'btn';
+            a2.href = safeHref(app.entryUrl, '/app/');
+            a2.textContent = 'Open App';
+            row.appendChild(a1);
+            row.appendChild(a2);
+            card.appendChild(b);
             card.appendChild(h);
             card.appendChild(p);
-            list.appendChild(card);
+            card.appendChild(row);
+            grid.appendChild(card);
           });
+          [2, 3].forEach(function (slotNum) {
+            if (data.apps.length < slotNum) {
+              var s = document.createElement('article');
+              s.className = 'card slot';
+              s.innerHTML = '<span class="badge emerald">App #' + slotNum + ' Slot &bull; Open</span>' +
+                '<h3>Early Partner Slot #' + slotNum + '</h3>' +
+                '<p>5% intro fee, dynamic 1200&times;630 OG cards &amp; cross-messenger distribution.</p>' +
+                '<div class="btn-row"><a class="btn emerald" href="#submit-app">Claim Slot #' + slotNum + ' &rarr;</a></div>';
+              grid.appendChild(s);
+            }
+          });
+        }).catch(function () {});
+
+      // 3. Developer App Submission Form
+      var nameIn = document.getElementById('subAppName');
+      var slugIn = document.getElementById('subSlug');
+      var slugEdited = false;
+      slugIn.addEventListener('input', function () { slugEdited = slugIn.value.trim().length > 0; });
+      nameIn.addEventListener('input', function () {
+        if (!slugEdited) {
+          slugIn.value = nameIn.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+        }
+      });
+
+      document.getElementById('submitAppForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = document.getElementById('submitAppBtn');
+        var st = document.getElementById('submitStatus');
+        var stepsEl = document.getElementById('submitNextSteps');
+        var rawActions = document.getElementById('subActions').value.trim();
+        var actions = rawActions ? rawActions.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : undefined;
+        var payload = {
+          appName: nameIn.value.trim(),
+          slug: slugIn.value.trim(),
+          webUrl: document.getElementById('subWebUrl').value.trim(),
+          developerEmail: document.getElementById('subEmail').value.trim(),
+          category: document.getElementById('subCategory').value,
+          tagline: document.getElementById('subTagline').value.trim()
+        };
+        if (actions && actions.length > 0) payload.actions = actions;
+
+        btn.disabled = true;
+        st.className = 'status';
+        st.textContent = 'Submitting app to AppDistro review queue...';
+        stepsEl.classList.add('hidden');
+
+        fetch('/api/appdistro/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
         })
-        .catch(function () {
-          var summary = document.getElementById('registrySummary');
-          if (summary) summary.textContent = 'Flagship App #1: HipHop Maps (hiphop-maps) — Live across 7 messengers.';
-        });
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            btn.disabled = false;
+            if (!data || !data.ok) {
+              st.className = 'status err';
+              st.textContent = (data && data.error) || 'Could not submit app.';
+              return;
+            }
+            st.className = 'status';
+            st.textContent = 'Submitted! Ticket ' + data.submissionId + ' (' + data.status + '). Manifest template updated on the right.';
+            if (data.chatAppManifestTemplate) {
+              document.getElementById('manifestCode').textContent = JSON.stringify(data.chatAppManifestTemplate, null, 2);
+            }
+            if (Array.isArray(data.nextSteps)) {
+              while (stepsEl.firstChild) stepsEl.removeChild(stepsEl.firstChild);
+              data.nextSteps.forEach(function (step) {
+                var li = document.createElement('li');
+                li.textContent = step;
+                stepsEl.appendChild(li);
+              });
+              stepsEl.classList.remove('hidden');
+            }
+          })
+          .catch(function () {
+            btn.disabled = false;
+            st.className = 'status err';
+            st.textContent = 'Network error submitting to /api/appdistro/submit.';
+          });
+      });
+
+      document.getElementById('copyManifestBtn').addEventListener('click', function () {
+        var text = document.getElementById('manifestCode').textContent || '';
+        var st = document.getElementById('manifestStatus');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            st.textContent = 'Copied .well-known/chatapp.json template!';
+          }).catch(function () {});
+        }
+      });
     })();
   </script>
 </body>

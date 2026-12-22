@@ -239,6 +239,30 @@ class MapMarkerIconService {
     return candidates;
   }
 
+  String _memorialCacheKey(String memorialId, String? stackLabel) =>
+      stackLabel == null ? memorialId : '$memorialId|s$stackLabel';
+
+  /// Returns true when the memorial marker pin for [memorialId] (with optional
+  /// [stackCount] band) is permanently cached in memory.
+  ///
+  /// Failed remote portrait fetches never insert into [_memorialCache], so
+  /// this returns `false` on transient network errors and allows retry.
+  bool hasCachedMemorialPhoto(
+    String memorialId, {
+    String? photoUrl,
+    int? stackCount,
+  }) {
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final key = _memorialCacheKey(memorialId, stackLabel);
+    if (!_memorialCache.containsKey(key)) return false;
+    final normalizedUrl = (photoUrl ?? '').trim();
+    if (_isRemoteUrl(normalizedUrl) &&
+        !_fetchedPhotoBytesCache.containsKey(normalizedUrl)) {
+      return _memorialCache.containsKey(key);
+    }
+    return true;
+  }
+
   /// Renders a 54x64 logical-px circular Hip-Hop Memorial portrait pin with a
   /// glowing gold/white-accented ring, bottom pointer, and subtle star badge.
   ///
@@ -253,8 +277,7 @@ class MapMarkerIconService {
     String? photoUrl,
   }) {
     final stackLabel = _resolveStackBadgeLabel(stackCount);
-    final cacheKey =
-        stackLabel == null ? memorialId : '$memorialId|s$stackLabel';
+    final cacheKey = _memorialCacheKey(memorialId, stackLabel);
     final cached = _memorialCache[cacheKey];
     if (cached != null) {
       return Future<BitmapDescriptor>.value(cached);
@@ -309,9 +332,18 @@ class MapMarkerIconService {
     return image;
   }
 
-  /// Whether a real decoded Top 20 Rapper photo pin is cached for [artistMbid].
-  bool hasCachedArtistPhoto({required String artistMbid, int? rank}) =>
-      _artistCache.containsKey(_artistCacheKey(artistMbid, rank, null));
+  /// Whether a real decoded Top 20 Rapper photo pin is cached for [artistMbid]
+  /// (with optional [rank] and hero [stackCount] band).
+  bool hasCachedArtistPhoto({
+    required String artistMbid,
+    int? rank,
+    int? stackCount,
+  }) {
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    return _artistCache.containsKey(
+      _artistCacheKey(artistMbid, rank, stackLabel),
+    );
+  }
 
   String _artistCacheKey(String mbid, int? rank, String? stackLabel) {
     final base = 'artist|$mbid|${rank ?? 0}';

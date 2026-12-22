@@ -10,7 +10,7 @@ Use this copy-paste kit together with [APP_STORE_COMPLIANCE.md](./APP_STORE_COMP
 | :--- | :--- | :--- | :--- |
 | **App Name** | 30 chars | 30 chars | `HipHop Maps` |
 | **Subtitle (iOS)** | — | 30 chars | `Music Roots, Streams & Safety` |
-| **Short Description (Android)** | 80 chars | — | `Top 10 Hip-Hop Cities, 200 Rappers, 164 Culture Spots, 129 Memorials & Safety.` |
+| **Short Description (Android)** | 80 chars | — | `Top 10 Hip-Hop Cities, 200 Rappers, 164 Culture Spots, 130 Memorials & Safety.` |
 | **Primary Category** | Music & Audio / Navigation | Music | Music (Secondary: Navigation / Reference) |
 | **Support URL** | Required | Required | `https://crimemaps-515702.web.app/` |
 | **Privacy Policy URL** | Required | Required | `https://crimemaps-515702.web.app/privacy.html` |
@@ -28,10 +28,10 @@ hiphop,music roots,hip hop memorials,indie music,podcasts,civic safety,crime map
 ```text
 DISCLAIMER: HipHop Maps is an independent private application and is NOT affiliated with, endorsed by, or representing any government entity, police department, sheriff's office, or law enforcement agency.
 
-Explore the Top 10 Hip-Hop Cities on one dark car-nav map — 200 Top 20 Rappers, 164 Culture Spots, 129 Memorials, HipHop Family Tree, 100% indie local streams, AppDistro messenger sharing & a dedicated Crime tab.
+Explore the Top 10 Hip-Hop Cities on one dark car-nav map — 200 Top 20 Rappers, 164 Culture Spots, 130 Memorials, HipHop Family Tree, 100% indie local streams, AppDistro messenger sharing & a dedicated Crime tab.
 
 TWO-TAB MAP (HIPHOP | CRIME)
-• HipHop Tab: Top 20 Rappers photo pins (#1–#20/city), 164 Culture Spots (Studios, Labels, Media/Radio, Venues/Clubs, Streetwear), 129 Memorials (110 in Top 10), Indie Streams & Hip-Hop Live Pins — zero crime bleed.
+• HipHop Tab: Top 20 Rappers photo pins (#1–#20/city), 164 Culture Spots (Studios, Labels, Media/Radio, Venues/Clubs, Streetwear), 130 Memorials (110 in Top 10), Indie Streams & Hip-Hop Live Pins — zero crime bleed.
 • Crime Tab: 1-tap switch to live civic safety, incidents, mugshots, civic cameras & historical zones — zero hip-hop bleed.
 
 TOP 10 CITIES, 200 RAPPERS & HIPHOP FAMILY TREE
@@ -79,13 +79,13 @@ HIPHOP MAPS PRO (OPTIONAL SUBSCRIPTION)
 • Upgrade (Monthly or Annual) for ad-free Indie Stream/Podcast, 3D Flyovers, 365-day heatmaps, unlimited geofence alerts & offline camera sync. Auto-renews unless canceled 24h before renewal.
 ```
 
-### Release Notes (v1.0.0 (13) — verified <= 500 chars)
+### Release Notes (v1.0.0 (14) — verified 426 / 500 chars)
 ```text
-HipHop Maps v1.0.0 (13) — 100% Artist & Memorial Photos:
-• 100% real artist portraits on ALL 200 Top 20 Rappers across all 10 cities (ATL, NYC, CHI, LA, DET, MEM, HOU, DAL, MIA, PHL) & all 130 Hip-Hop Memorials
-• Two-Tab Map: cleanly switch between HipHop & Crime with zero overlap
-• 164 Culture Spots (Studios, Labels, Media/Radio, Venues/Clubs, Streetwear)
-• HipHop Family Tree, Bookmarks & AppDistro messenger sharing
+HipHop Maps v1.0.0 (14) — Pre-Launch Edition:
+• Top 10 Hip-Hop Cities: 200 Top 20 Rappers & 130 Memorials (100% verified photos)
+• Viral Top 20 Debate Cards: share any city's Top 20 in WhatsApp, Telegram & SMS via AppDistro
+• 164 Culture Spots (Studios, Labels, Radio, Venues, Streetwear) + B2B Claim/Sponsor flow
+• Two-Tab HipHop | Crime Map, HipHop Family Tree & Bookmarks
 • Presumed Innocent, 45-day TTL & 100% free removal
 ```
 
@@ -120,11 +120,13 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 
 ---
 
-## 4. Store Graphic Assets Generated in Repository
+## 4. Store Graphic Assets & Production Application Kit in Repository
 
 - **Google Play Hi-Res App Icon (`512 x 512`):** [assets/store/app_icon_512x512.png](../assets/store/app_icon_512x512.png) (plus Android `mipmap-*`, all 15 opaque iOS `AppIcon.appiconset` PNGs including `1024x1024`, and Web `icons/`)
-- **Google Play Feature Graphic (`1024 x 500`):** [assets/store/feature_graphic_1024x500.png](../assets/store/feature_graphic_1024x500.png) (also hosted as OpenGraph preview at `https://crimemaps-515702.web.app/og-card.png`)
-- **Live Android Phone Screenshots (`1080 x 2100`, 24-bit RGB PNG, ratio `1.94 <= 2.0`):** [assets/store/screenshots/](../assets/store/screenshots/)
+- **Rebranded HipHop Maps Feature Graphic (`1024 x 500`, 24-bit RGB PNG, zero alpha):** [assets/store/feature_graphic_1024x500.png](../assets/store/feature_graphic_1024x500.png) (mirrored as OpenGraph preview at `https://crimemaps-515702.web.app/og-card.png`)
+- **Rebranded HipHop Maps Phone Screenshots (`1080 x 2100`, 24-bit RGB PNG, ratio `1.944 <= 2.0`, zero alpha):** [assets/store/screenshots/](../assets/store/screenshots/) (`01_hiphop_top20_map.png`, `02_culture_spots.png`, `03_hiphop_family_tree.png`, `04_crime_safety_tab.png`, `05_bookmarks_pro.png` + compressed Web `.jpg` mirrors in `hosting/screenshots/`)
+- **30-Second Vertical Launch Trailer (`1080 x 1920`, 30 fps, H.264/AAC, `5.58 MB`):** [marketing/HipHopMaps_Launch_Trailer_30s.mp4](../marketing/HipHopMaps_Launch_Trailer_30s.mp4) (hosted live at `https://crimemaps-515702.web.app/trailer.html`)
+- **Dec 24 Google Play Production Access Application Kit (Copy-Paste Questionnaire + Runbook):** [PLAY_PRODUCTION_APPLICATION_KIT.md](./PLAY_PRODUCTION_APPLICATION_KIT.md)
 
 ---
 
