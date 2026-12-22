@@ -428,7 +428,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Gertrude "Ma" Rainey, honored as the "Mother of the Blues," pioneered recorded blues storytelling with commanding vocals and bold Southern womanhood.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Ma_Rainey',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/MaRainey.jpg/330px-MaRainey.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b1652da218f4076a19d6ce23a2a63ba5/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -448,7 +449,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Known as the "Empress of the Blues," Bessie Smith toured alongside Ma Rainey and became the highest-paid Black entertainer of the 1920s, shaping jazz and soul phrasing.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Bessie_Smith',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Bessie_Smith_%281936%29_by_Carl_Van_Vechten.jpg/330px-Bessie_Smith_%281936%29_by_Carl_Van_Vechten.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/348682a4eed897a5459a355b78541d09/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -468,7 +470,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Deep Ellum street icon Blind Lemon Jefferson was the first commercially successful male country bluesman, mentoring Dallas guitarists including T-Bone Walker.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Blind_Lemon_Jefferson',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Blindlemonjeffersoncirca1926.jpg/330px-Blindlemonjeffersoncirca1926.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9b66df4b913250876cf8ec4245b67422/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -488,7 +491,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Cornetist and bandleader Joe "King" Oliver carried New Orleans collective improvisation north to Chicago and directly mentored a young Louis Armstrong.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/King_Oliver',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/King_Oliver_%281915_portrait%29.jpg/330px-King_Oliver_%281915_portrait%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c6f6608aaf3b00c9e9a5cf2d1cc63fc4/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -508,7 +512,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Louis "Satchmo" Armstrong transformed popular music through virtuosic solo improvisation, rhythmic swing, and gravel-voiced scat phrasing that echoes across hip-hop cadence.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Louis_Armstrong',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Louis_Armstrong_in_Color_%28restored%29.jpg/330px-Louis_Armstrong_in_Color_%28restored%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/4183bdf530dc33a0c3d82af440bb6f8d/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -519,6 +524,8 @@ class CuratedRootsCatalog {
       name: 'Chick Webb',
       primaryGenres: <String>['Swing', 'Big Band Jazz', 'Jazz'],
       originCity: 'Baltimore',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9aa863b904ac07b4158e1e1176191b0a/500x500-000000-80-0-0.jpg',
       originCitySlug: null,
       originStateCode: 'MD',
       originLat: 39.2904,
@@ -545,7 +552,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Led through Deep Ellum by Blind Lemon Jefferson, T-Bone Walker electrified the blues guitar and pioneered showmanship that directly shaped B.B. King, Chuck Berry, and Jimi Hendrix.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/T-Bone_Walker',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/T-Bone_Walker_1972.jpg/330px-T-Bone_Walker_1972.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/983124c90eb80bcd169f3808cad61175/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -565,7 +573,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'In just 29 recorded masters, Mississippi Delta genius Robert Johnson fused boogie basslines, haunted poetry, and slide guitar that rewrote blues, rock, and Southern storytelling.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Robert_Johnson',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Robert_Johnson.png/330px-Robert_Johnson.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/6fe76e39b74708ddc0b9171263a6ef86/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -585,7 +594,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'McKinley Morganfield brought raw Delta blues up the Great Migration highway to Chicago’s South Side, electrifying it into the booming blueprint for modern urban music.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Muddy_Waters',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Muddy_Waters_november_1976.jpg/330px-Muddy_Waters_november_1976.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/183c51b2b94b0e67a4d47cb9682c9ba1/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -605,7 +615,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'The "Godmother of Rock and Roll" wedded sanctified Arkansas gospel fervor with distorted electric guitar picking, igniting Chuck Berry, Little Richard, and gospel-rap.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Sister_Rosetta_Tharpe',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Sister_Rosetta_Tharpe_%281938_publicity_photo_-_headshot%29.jpg/330px-Sister_Rosetta_Tharpe_%281938_publicity_photo_-_headshot%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/4f477e555a91b0ff8900b2a5ea1f5862/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -625,7 +636,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Born in New Orleans and celebrated in Chicago, the "Queen of Gospel" carried Bessie Smith’s blues phrasing into civil-rights anthems that echo in soul and hip-hop choirs.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Mahalia_Jackson',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Mahalia_Jackson_Com_L10-0125-0004.tif/lossy-page1-330px-Mahalia_Jackson_Com_L10-0125-0004.tif.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d42310b99b79bab99c0800bb89f6cfda/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -645,7 +657,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Lower Ninth Ward legend Antoine "Fats" Domino fused rolling boogie-woogie piano with New Orleans R&B triplets, paving the city’s rhythmic road toward bounce and Cash Money.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Fats_Domino',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Fats_Domino_in_Amsterdam_1962_%28crop%29.jpg/330px-Fats_Domino_in_Amsterdam_1962_%28crop%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/8af53fc27160544665eedb7efddb46da/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -665,7 +678,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Raised in the rural South, Ray Charles merged sacred gospel ecstasy with secular blues and jazz swing to invent modern soul music—later immortalized by Kanye West’s "Gold Digger."',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Ray_Charles',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Ray_Charles_classic_piano_pose.jpg/330px-Ray_Charles_classic_piano_pose.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/13ff3fb9ce04d808362f487ca36543b9/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -685,7 +699,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'The "King of the Blues" distilled Delta sorrow and T-Bone Walker phrasing into singing vibrato on Beale Street, turning Memphis into a global blues capital.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/B.B._King',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Bbking.jpg/330px-Bbking.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/973c19d3b87d4f253c0df8f1808f3705/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -705,7 +720,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'A master storyteller of American youth, St. Louis pioneer Chuck Berry married sharp lyrical cadence to driving double-stop guitar riffs that shaped rock and rap storytelling alike.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Chuck_Berry',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Chuck_Berry_1957.jpg/330px-Chuck_Berry_1957.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/640aee5b55b61120ea1bcaa1f2cfc216/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -725,7 +741,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Crossing from the Soul Stirrers into chart-topping pop and independent master ownership, Sam Cooke pioneered the blueprint for Black artist entrepreneurship in music.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Sam_Cooke',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Sam_Cooke_2.jpg/330px-Sam_Cooke_2.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c9f9ec07b3e436ded27404f6c08bd33f/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -745,7 +762,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'The "Godfather of Soul" weaponized "The One" downbeat and drum breaks like "Funky Drummer," becoming the single most sampled foundational artist in hip-hop history.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/James_Brown',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/James_Brown_1996_%28HQ%29.jpg/330px-James_Brown_1996_%28HQ%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c9629ef2cc26ee5559900063aac52ffd/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -765,7 +783,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Raised in Detroit’s New Bethel Baptist Church, the "Queen of Soul" fused gospel fire, piano command, and fearless lyricism that echoes across R&B, soul, and hip-hop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Aretha_Franklin',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Aretha_Franklin_1968.jpg/330px-Aretha_Franklin_1968.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/4453648f7e780028c2be766b21474223/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -785,7 +804,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Macon, Georgia’s Otis Redding teamed with Stax Records in Memphis to forge raw Southern soul classics later sampled into generational hip-hop anthems by Jay-Z and Kanye West.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Otis_Redding',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Otis_Redding_1967.JPG/330px-Otis_Redding_1967.JPG',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/8db430bd07e5bc668ed64fb6db90f4e4/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -805,7 +825,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Through Motown elegance and socially conscious masterpieces like "What’s Going On," Marvin Gaye expanded soul into intimate, album-length storytelling.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Marvin_Gaye',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Marvin_Gaye_in_1973.jpg/330px-Marvin_Gaye_in_1973.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/149cf44d269d34d3277b97ea1b907366/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -824,7 +845,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Detroit multi-instrumentalist Stevie Wonder pioneered analog synthesizers, harmonic depth, and civic commentary, directly inspiring Coolio, J Dilla, and modern West/Midwest rap.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Stevie_Wonder',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/SWonderBSTHyde060719-72_%28cropped%29.jpg/330px-SWonderBSTHyde060719-72_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b8138428e7b0ce78843106b4b83d4e77/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -844,7 +866,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Memphis icon Isaac Hayes built widescreen orchestral soul, spoken-word intros, and deep basslines sampled extensively by Three 6 Mafia, Geto Boys, and Wu-Tang Clan.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Isaac_Hayes',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Issac_Hayes_1998.jpg/330px-Issac_Hayes_1998.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/e5c5e694c8a6d6c59d55e4555979161a/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -864,7 +887,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Born in Seattle and steeped in blues guitar from Muddy Waters and T-Bone Walker, Jimi Hendrix turned electric sound design into cosmic Afrofuturism that fueled OutKast and Travis Scott.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Jimi_Hendrix',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Jimi_Hendrix_%281967%29_%28cropped%29.jpg/330px-Jimi_Hendrix_%281967%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2deec542fc75d5691434c407ee077ff7/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -883,7 +907,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Working with Willie Mitchell at Royal Studios in Memphis, Al Green forged velvety falsetto grooves whose crisp drums became timeless gold for hip-hop producers.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Al_Green',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Al_Green_in_Washington_D.C_%28cropped%29.jpg/330px-Al_Green_in_Washington_D.C_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/87275264cd9f1ba45e8f1116deac4f60/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -902,7 +927,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Led by George Clinton out of Detroit and New Jersey, P-Funk supplied the squelchy Moog basslines and sci-fi mythology behind West Coast G-funk and OutKast’s Southern cosmos.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Parliament-Funkadelic',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/George_Clinton_2006.jpg/330px-George_Clinton_2006.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f2b75bed097417bd74c0bf6be64dfdd6/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: false,
@@ -921,7 +947,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'At 1520 Sedgwick Avenue in the Bronx on August 11, 1973, Clive "Kool Herc" Campbell isolated funk drum breaks using two turntables—inventing the "Merry-Go-Round" and igniting hip-hop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/DJ_Kool_Herc',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Dj_Kool_Herc-03.jpg/330px-Dj_Kool_Herc-03.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/318722c7505f122d923750b45e8018c1/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -940,7 +967,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Bronx engineer and DJ Grandmaster Flash formalized Quick Mix Theory, backspinning, and social commentary on "The Message," elevating the turntable into a lead instrument.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Grandmaster_Flash',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Grandmaster_Flash_-_James_Lavelle%27s_Meltdown_Festival_2014_%28cropped%29.jpg/330px-Grandmaster_Flash_-_James_Lavelle%27s_Meltdown_Festival_2014_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/e3afb257f854e6dab9f9aeca8eaea5b0/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -959,7 +987,8 @@ class CuratedRootsCatalog {
           'Emmy-winning Oklahoma City rapper and community organizer Jabee earned praise from Chuck D for vivid storytelling rooted in OKC’s Eastside cultural heritage.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Jabee',
       wikidataQid: 'Q24895087',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Jabee.jpg/330px-Jabee.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9a730fa086fb5f17dd734393bd99fc85/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -978,7 +1007,8 @@ class CuratedRootsCatalog {
           'Raised in Tulsa, Gary "Litefoot" Davis broke barriers as a foundational pioneer of Native American hip-hop and independent distribution across the Plains.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Litefoot',
       wikidataQid: 'Q1865086',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Litefoot_tahlequah_1995.jpg/330px-Litefoot_tahlequah_1995.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/41275a379319ac75a6f876e20947afba/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -997,7 +1027,8 @@ class CuratedRootsCatalog {
           'Named for Greenwood, Archer, and Pine streets in Historic Black Wall Street, Tulsa’s Wilson brothers crafted funk grooves heavily sampled by Snoop Dogg, Nas, and Kanye West.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/The_Gap_Band',
       wikidataQid: 'Q992295',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Gap_Band.jpg/330px-Gap_Band.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/1ff68f6c86605e6971a316928b352891/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1007,6 +1038,8 @@ class CuratedRootsCatalog {
       name: 'Magna Carda',
       primaryGenres: <String>['Jazz Rap', 'Neo-Soul', 'Hip-Hop'],
       originCity: 'Austin',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3cc7993d7ed9234c145fedbf9c97a55b/500x500-000000-80-0-0.jpg',
       originCitySlug: 'austin',
       originStateCode: 'TX',
       originLat: 30.2672,
@@ -1031,7 +1064,8 @@ class CuratedRootsCatalog {
           'Born in Austin, Texas and raised in St. Louis, Nelly turned sing-song Midwestern cadences and Diamond-selling hooks into early-2000s cultural ubiquity.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Nelly',
       wikidataQid: 'Q218992',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Iverson_Nelly_2_%28cropped%29_%282%29_%283x4%29.jpg/330px-Iverson_Nelly_2_%28cropped%29_%282%29_%283x4%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/dc43f109ef8abdcfe23c1894ac1d54ce/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1052,7 +1086,8 @@ class CuratedRootsCatalog {
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Foolio',
       memorialIds: <String>['mem-foolio-tampa'],
       wikidataQid: 'Q116255795',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Julio_Foolio_2022_mugshot.jpg/330px-Julio_Foolio_2022_mugshot.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/8d9cd2318198a3551a68946750bb4096/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1071,7 +1106,8 @@ class CuratedRootsCatalog {
           'Jacksonville’s 95 South electrified dancefloors nationwide with "Whoot, There It Is," spreading Florida’s trunk-rattling 808 bass sound coast to coast.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/95_South',
       wikidataQid: 'Q4646005',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/d/d5/95_South_New.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/41fdb0a176616928665cd60ee00a9ba4/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1081,6 +1117,8 @@ class CuratedRootsCatalog {
       name: 'DJ Magic Mike',
       primaryGenres: <String>['Orlando Bass', 'Miami Bass', 'Electro'],
       originCity: 'Orlando',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/65ff12b43925853580e077a8238e66d2/500x500-000000-80-0-0.jpg',
       originCitySlug: 'orlando',
       originStateCode: 'FL',
       originLat: 28.5383,
@@ -1106,7 +1144,8 @@ class CuratedRootsCatalog {
           'With the multi-platinum anthem "Tootsee Roll," 69 Boyz carried Orlando’s high-tempo party bass sound to mainstream charts.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/69_Boyz',
       wikidataQid: 'Q4642388',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/6925_Signature_Tee.jpg/330px-6925_Signature_Tee.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/bfc8943fcdc1eb4d5bfc95b21c976e4e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1125,7 +1164,8 @@ class CuratedRootsCatalog {
           'Tampa Bay / St. Petersburg powerhouse Rod Wave pours gospel-inflected sorrow and soaring vocal runs over trap percussion, topping Billboard with raw vulnerability.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Rod_Wave',
       wikidataQid: 'Q78754352',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Beautiful_Mind_Tour_Pittsburgh%2C_PA_4.jpg/330px-Beautiful_Mind_Tour_Pittsburgh%2C_PA_4.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/317fdb25ec62d66553f0ca1a090b7d24/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1144,7 +1184,8 @@ class CuratedRootsCatalog {
           'Representing "Cashville," Young Buck bridged Nashville grit with Cash Money roots and multi-platinum G-Unit anthems.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Young_Buck',
       wikidataQid: 'Q311244',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/35/Young_Buck_Departs_From_LAX_-_cropped_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/cf3485fe93255e29adc7e6f1a3398327/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1163,7 +1204,8 @@ class CuratedRootsCatalog {
           'Nashville lyricist Starlito built a fierce independent following across the South with candid introspection and prolific Grind Hard collaborations.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Starlito',
       wikidataQid: 'Q2838700',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Star_show.jpg/330px-Star_show.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/841a989e0af1b2afde884c2c72b4a8bc/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1182,7 +1224,8 @@ class CuratedRootsCatalog {
           'Acclaimed Phoenix/Tempe trio pushing avant-garde jazz rap and boundary-breaking sound design out of the American Southwest.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Injury_Reserve',
       wikidataQid: 'Q24075128',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Injury_Reserve_%2838711164950%29.png/330px-Injury_Reserve_%2838711164950%29.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7cc5f2f0d11f4527afb599781a520fcd/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1201,7 +1244,8 @@ class CuratedRootsCatalog {
           'Tempe/Phoenix independent powerhouse Futuristic turned rapid-fire Midwest-meets-Southwest flows into millions of direct-to-fan streams.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Futuristic_(rapper)',
       wikidataQid: 'Q22959179',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Futuristic.jpeg/330px-Futuristic.jpeg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c508283bca91b64c4664a3863736337d/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1220,7 +1264,8 @@ class CuratedRootsCatalog {
           'Little Rock artist and producer Kari Faux merges Southern rap confidence with sharp funk grooves, earning praise from Childish Gambino and HBO’s Insecure.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Kari_Faux',
       wikidataQid: 'Q23879737',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Kari_Faux_08-15-2016_-3_%2828773907160%29.jpg/330px-Kari_Faux_08-15-2016_-3_%2828773907160%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d3a36b90e4d252dc2ab2ab6886d5c45a/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1230,6 +1275,8 @@ class CuratedRootsCatalog {
       name: 'Bankroll Freddie',
       primaryGenres: <String>['Southern Hip-Hop', 'Trap'],
       originCity: 'Little Rock',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/53982b1041443725b16ec2b159d37950/500x500-000000-80-0-0.jpg',
       originCitySlug: 'little_rock',
       originStateCode: 'AR',
       originLat: 34.7300,
@@ -1255,7 +1302,8 @@ class CuratedRootsCatalog {
           'Formed in Denver, Flobots paired sharp civic storytelling with live viola and brass on the chart-topping anthem "Handlebars."',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Flobots',
       wikidataQid: 'Q675787',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/FlobotsLiveTucson08.jpg/330px-FlobotsLiveTucson08.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/89ba0bd94dbd31e2cb67dd5b4b5bc30d/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1265,6 +1313,8 @@ class CuratedRootsCatalog {
       name: 'Trev Rich',
       primaryGenres: <String>['Hip-Hop', 'Melodic Rap'],
       originCity: 'Denver',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/038e8e5fdc28e2932f99a9eae8ea7a1d/500x500-000000-80-0-0.jpg',
       originCitySlug: 'denver',
       originStateCode: 'CO',
       originLat: 39.7500,
@@ -1289,7 +1339,8 @@ class CuratedRootsCatalog {
           'Gary, Indiana powerhouse Freddie Gibbs represents Indiana hip-hop globally, pairing razor-sharp technical cadence with Madlib and The Alchemist soul loops.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Freddie_Gibbs',
       wikidataQid: 'Q1246237',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Freddie_Gibbs_close-up_from_Well_Being_Trust.png/330px-Freddie_Gibbs_close-up_from_Well_Being_Trust.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d6b8027630bf2c2cd179d56724eeaae2/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1299,6 +1350,8 @@ class CuratedRootsCatalog {
       name: 'Mark Battles',
       primaryGenres: <String>['Midwest Hip-Hop', 'Indie Hip-Hop'],
       originCity: 'Indianapolis',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9487113fa86e7d4368b36897d5d2d604/500x500-000000-80-0-0.jpg',
       originCitySlug: 'indianapolis',
       originStateCode: 'IN',
       originLat: 39.7700,
@@ -1323,7 +1376,8 @@ class CuratedRootsCatalog {
           'Born in Des Moines, Iowa before anchoring TLC in Atlanta, Tionne "T-Boz" Watkins helped turn hip-hop soul into the defining voice of 1990s global pop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/T-Boz',
       wikidataQid: 'Q273981',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Tionne_Watkins_2016.jpg/330px-Tionne_Watkins_2016.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/ba63238c2a33dd5ed1f44b165bbee945/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1333,6 +1387,8 @@ class CuratedRootsCatalog {
       name: 'Young Fyre',
       primaryGenres: <String>['Hip-Hop Production', 'R&B', 'Midwest Hip-Hop'],
       originCity: 'Des Moines',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/4c4993cfc7bbe1171e8a1af1e20bccdd/500x500-000000-80-0-0.jpg',
       originCitySlug: 'des_moines',
       originStateCode: 'IA',
       originLat: 41.5900,
@@ -1348,6 +1404,8 @@ class CuratedRootsCatalog {
       name: 'XV',
       primaryGenres: <String>['Midwest Hip-Hop', 'Alternative Hip-Hop'],
       originCity: 'Wichita',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/bd1401c798757de968b983b96b75e75f/500x500-000000-80-0-0.jpg',
       originCitySlug: 'wichita',
       originStateCode: 'KS',
       originLat: 37.6872,
@@ -1372,7 +1430,8 @@ class CuratedRootsCatalog {
           'Louisville chart-topper Jack Harlow rose through Private Garden collective roots to spotlight Kentucky hip-hop worldwide with effortless charisma.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Jack_Harlow',
       wikidataQid: 'Q59727812',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Glasto2023_%28365_of_468%29_%2853008938551%29_%28cropped%29.jpg/330px-Glasto2023_%28365_of_468%29_%2853008938551%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/acf97ceb30d48a97e47afd1c3f9b68ce/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1391,7 +1450,8 @@ class CuratedRootsCatalog {
           'With "Trapsoul," Louisville’s Bryson Tiller codified the modern fusion of moody R&B falsetto and crisp 808 trap percussion.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Bryson_Tiller',
       wikidataQid: 'Q21066641',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Bryson_Tiller_August_2018_%28cropped%29.jpg/330px-Bryson_Tiller_August_2018_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d7af8b6f54a0e2b825d5ae92f9e767da/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1410,7 +1470,8 @@ class CuratedRootsCatalog {
           'Backed by Yo Gotti’s CMG, Louisville’s EST Gee cemented Kentucky’s raw, urgent voice on contemporary Billboard rap charts.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/EST_Gee',
       wikidataQid: 'Q107618894',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/EST_Gee_2025.jpg/330px-EST_Gee_2025.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/77232f05069f46bbf0b0796d07972074/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1429,7 +1490,8 @@ class CuratedRootsCatalog {
           'From Hollygrove Hot Boy to global architect of Young Money, Lil Wayne’s punchline density and Auto-Tuned experimentation shaped virtually every modern rapper.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lil_Wayne',
       wikidataQid: 'Q15615',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Lil_Wayne_%2823513397583%29.jpg/330px-Lil_Wayne_%2823513397583%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3ced6f5ba94b771cf704fec83c58c798/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1448,7 +1510,8 @@ class CuratedRootsCatalog {
           'Calliope Projects mogul Percy "Master P" Miller built No Limit Records into an unprecedented independent ownership empire retaining 100% of his masters.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Master_P',
       wikidataQid: 'Q722042',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Master_p-02.jpg/330px-Master_p-02.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/0546e51c645167b124deebb4202b44f7/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1467,7 +1530,8 @@ class CuratedRootsCatalog {
           'Magnolia Projects legend Juvenile took New Orleans bounce cadences global over Mannie Fresh beats with the timeless classic "Back That Azz Up."',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Juvenile_(rapper)',
       wikidataQid: 'Q724501',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/b/bc/Juvenile%28rapper%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f88aa95b697e2d277aeb01a54a9a143d/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1477,6 +1541,8 @@ class CuratedRootsCatalog {
       name: 'Soulja Slim',
       primaryGenres: <String>['New Orleans Rap', 'Southern Hip-Hop'],
       originCity: 'New Orleans',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/20373d6a86a52852fc24858ab11b6507/500x500-000000-80-0-0.jpg',
       originCitySlug: 'new_orleans',
       originStateCode: 'LA',
       originLat: 30.0038,
@@ -1495,6 +1561,8 @@ class CuratedRootsCatalog {
       name: 'Magnolia Shorty',
       primaryGenres: <String>['New Orleans Bounce', 'Southern Hip-Hop'],
       originCity: 'New Orleans',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/19ad61a54d5aab22e154dcf3cce76d44/500x500-000000-80-0-0.jpg',
       originCitySlug: 'new_orleans',
       originStateCode: 'LA',
       originLat: 30.0365,
@@ -1522,7 +1590,8 @@ class CuratedRootsCatalog {
           'Co-founder of Strange Music, Kansas City’s Tech N9ne pioneered rapid-fire chopper flows and one of the most lucrative independent touring empires in hip-hop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Tech_N9ne',
       wikidataQid: 'Q359303',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Tech_N9ne_Interview_2025.png/330px-Tech_N9ne_Interview_2025.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/5751b6eb329e5f02d2890c772e0b6539/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1532,6 +1601,8 @@ class CuratedRootsCatalog {
       name: 'Mac Dre',
       primaryGenres: <String>['Hyphy', 'West Coast Hip-Hop', 'Bay Area'],
       originCity: 'Kansas City',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/90ca5b96a455c9771fc6250b002d7bd5/500x500-000000-80-0-0.jpg',
       originCitySlug: 'kansas_city',
       originStateCode: 'MO',
       originLat: 38.9726,
@@ -1559,7 +1630,8 @@ class CuratedRootsCatalog {
           'Las Vegas-raised XXL Freshman Dizzy Wright championed Bone Thugs-inspired melody and positive independent hip-hop throughout the 2010s.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Dizzy_Wright',
       wikidataQid: 'Q1709109',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Dizzy_Wright_%2840302590941%29.png/330px-Dizzy_Wright_%2840302590941%29.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/842a80ad48e185d56ed1b1953d83a44e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1578,7 +1650,8 @@ class CuratedRootsCatalog {
           'Charlotte’s DaBaby exploded from Queen City grassroots marketing to command multiple Billboard No. 1 hits with razor-dry comic delivery.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/DaBaby',
       wikidataQid: 'Q62107457',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/DaBaby_2026.jpg/330px-DaBaby_2026.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/0570f0dde1e2a1121d8da9b2664a3ad7/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1597,7 +1670,8 @@ class CuratedRootsCatalog {
           'Raised in Fayetteville, North Carolina, Dreamville founder J. Cole honors Tupac, Nas, and OutKast through soulful, self-produced platinum storytelling.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/J._Cole',
       wikidataQid: 'Q204018',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/HOTSPOTATL_-_21_Savage_%26_J.Cole_Light_Birthday_Bash_ATL_2023_On_FIRE_%28xu6HKf40MX0_-_2m38s%29_%28cropped%29_%28cropped%29.jpg/330px-HOTSPOTATL_-_21_Savage_%26_J.Cole_Light_Birthday_Bash_ATL_2023_On_FIRE_%28xu6HKf40MX0_-_2m38s%29_%28cropped%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/dc8d97f19855c8ea3f15ee6db784198e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1616,7 +1690,8 @@ class CuratedRootsCatalog {
           'North Carolina’s Grammy-nominated lyricist Rapsody channels 9th Wonder soul chops, MC Lyte precision, and Nina Simone truth into modern classic albums.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Rapsody',
       wikidataQid: 'Q7294351',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/%22Soundtrack_%2763%22_at_the_Apollo_Theater_%2838678194380%29_%28cropped%29.jpg/330px-%22Soundtrack_%2763%22_at_the_Apollo_Theater_%2838678194380%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/149bc3bde3d0d7b2c4130670a7baedef/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1626,6 +1701,8 @@ class CuratedRootsCatalog {
       name: 'Blueprint',
       primaryGenres: <String>['Underground Hip-Hop', 'Midwest Hip-Hop'],
       originCity: 'Columbus',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/cover/440de81cf09fb1ce726d3a6a350709ba/500x500-000000-80-0-0.jpg',
       originCitySlug: 'columbus',
       originStateCode: 'OH',
       originLat: 39.9612,
@@ -1651,7 +1728,8 @@ class CuratedRootsCatalog {
           'Discovered by Eazy-E out of Ohio, Bone Thugs-n-Harmony invented fast melodic singing-rapping harmony that echoed through Tupac, Migos, and Juice WRLD.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Bone_Thugs-n-Harmony',
       wikidataQid: 'Q4444669',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Bone_Thugs_N_Harmony.jpg/330px-Bone_Thugs_N_Harmony.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/bced5c497aa9cdb9d5fe530b7e89543b/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1661,6 +1739,8 @@ class CuratedRootsCatalog {
       name: 'Speaker Knockerz',
       primaryGenres: <String>['Melodic Trap', 'Southern Hip-Hop'],
       originCity: 'Columbia',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/1ea65e94016800512558b8a39432224b/500x500-000000-80-0-0.jpg',
       originCitySlug: 'columbia',
       originStateCode: 'SC',
       originLat: 34.0007,
@@ -1688,7 +1768,8 @@ class CuratedRootsCatalog {
           'Birmingham’s YBN Nahmir fused West Coast bounce with Alabama youth energy on the breakthrough platinum hit "Rubbin Off the Paint."',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/YBN_Nahmir',
       wikidataQid: 'Q45121636',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/YBN_Nahmir.png/330px-YBN_Nahmir.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7b4fa502550e5133cc2b0a5d0d3d8f31/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1698,6 +1779,8 @@ class CuratedRootsCatalog {
       name: 'Doe B',
       primaryGenres: <String>['Southern Hip-Hop', 'Alabama Rap'],
       originCity: 'Birmingham',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f6b5c7db50b7644fbfe3cd943bde1515/500x500-000000-80-0-0.jpg',
       originCitySlug: 'birmingham',
       originStateCode: 'AL',
       originLat: 32.3698,
@@ -1716,6 +1799,8 @@ class CuratedRootsCatalog {
       name: 'IshDARR',
       primaryGenres: <String>['Midwest Hip-Hop', 'Alternative Hip-Hop'],
       originCity: 'Milwaukee',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/703e9a3e2713abd7ab2d7ca5f5b076bc/500x500-000000-80-0-0.jpg',
       originCitySlug: 'milwaukee',
       originStateCode: 'WI',
       originLat: 43.0389,
@@ -1740,7 +1825,8 @@ class CuratedRootsCatalog {
           'Co-founded by Milwaukee-born Speech and thriving in Atlanta, Arrested Development won Grammy history with "Tennessee" blending Southern blues and joyful uplift.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Arrested_Development_(group)',
       wikidataQid: 'Q699534',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/2018_Arrested_Development_Promo_picture.png/330px-2018_Arrested_Development_Promo_picture.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/fa4d595c157ae354c086edee0af50a2e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1759,7 +1845,8 @@ class CuratedRootsCatalog {
           'Pacific Northwest legend Sir Mix-a-Lot put Seattle bass rap atop the Billboard Hot 100 while championing independent production out of the Rainier Valley.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Sir_Mix-a-Lot',
       wikidataQid: 'Q982674',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/9/96/SirMixaLotDec06.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/e6f504b620a4a79651f0df1b9a1f1660/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1778,7 +1865,8 @@ class CuratedRootsCatalog {
           'Alongside Ryan Lewis, Seattle’s Macklemore notched unprecedented independent No. 1 chart runs anchored by Northwest horn hooks and social storytelling.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Macklemore',
       wikidataQid: 'Q484874',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/P2N2022Macklemore_1.jpg/330px-P2N2022Macklemore_1.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/05f641adbfea9526116737ee6fb751b9/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1788,6 +1876,8 @@ class CuratedRootsCatalog {
       name: 'Camoflauge',
       primaryGenres: <String>['Southern Hip-Hop', 'Savannah Rap'],
       originCity: 'Savannah',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f628006518f466b92d54780f9a2b3b6c/500x500-000000-80-0-0.jpg',
       originCitySlug: 'savannah',
       originStateCode: 'GA',
       originLat: 32.0493,
@@ -1814,7 +1904,8 @@ class CuratedRootsCatalog {
           'Savannah’s Quando Rondo merges raw emotional melodies with Southern trap testimony, carrying Coastal Georgia’s sound worldwide.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Quando_Rondo',
       wikidataQid: 'Q58756200',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Quando_Rondo_Icebox_2019_%28cropped%29.jpg/330px-Quando_Rondo_Icebox_2019_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c7c157ea76bbc69ab6f9bf40c1f1c555/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1833,7 +1924,8 @@ class CuratedRootsCatalog {
           'Vallejo innovator Earl "E-40" Stevens enriched hip-hop’s dictionary with inventive slang, eccentric cadences, and fierce Bay Area independent business savvy.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/E-40',
       wikidataQid: 'Q162634',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/E-40.jpg/330px-E-40.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/ec7efd59bcf544fdab908c8b42c125fb/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1852,7 +1944,8 @@ class CuratedRootsCatalog {
           'Selling trunk-load cassettes in East Oakland before pioneering Bay Area basslines, Too \$hort inspired Southern and West Coast indie legends alike.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Too_Short',
       wikidataQid: 'Q158223',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Too_Short_2023_%28cropped%292.jpg/330px-Too_Short_2023_%28cropped%292.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/884eabba4096fdf8455cc92454425bfe/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1873,7 +1966,8 @@ class CuratedRootsCatalog {
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Shock_G',
       memorialIds: <String>['mem-shockg-oakland'],
       wikidataQid: 'Q922830',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/87/Shock_G_aka_Humpty_%28288900903%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/e7c61c8a05af004f770e3b428b075e43/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1883,6 +1977,8 @@ class CuratedRootsCatalog {
       name: 'The Jacka',
       primaryGenres: <String>['Bay Area Rap', 'Mob Music'],
       originCity: 'San Francisco',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c1b562c26f0f5867c9e2b33d7a3d41d9/500x500-000000-80-0-0.jpg',
       originCitySlug: 'san_francisco',
       originStateCode: 'CA',
       originLat: 37.7478,
@@ -1911,7 +2007,8 @@ class CuratedRootsCatalog {
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Run-DMC',
       memorialIds: <String>['mem-jammasterjay-nyc'],
       wikidataQid: 'Q159351',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Run-DMC_in_1986.jpg/330px-Run-DMC_in_1986.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/19b54ef583e6e709239ad8ea020526e0/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1931,7 +2028,8 @@ class CuratedRootsCatalog {
       wikipediaUrl: 'https://en.wikipedia.org/wiki/A_Tribe_Called_Quest',
       memorialIds: <String>['mem-phifedawg-queens'],
       wikidataQid: 'Q300602',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/A_Tribe_Called_Quest_montage.png/330px-A_Tribe_Called_Quest_montage.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2eb7a7b91b203c9df637fce85bcaa295/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1952,7 +2050,8 @@ class CuratedRootsCatalog {
       wikipediaUrl: 'https://en.wikipedia.org/wiki/MF_Doom',
       memorialIds: <String>['mem-mfdoom-longbeach'],
       wikidataQid: 'Q304675',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/MF_Doom_-_Hultsfred_2011_%28cropped%2Crotated%29.jpg/330px-MF_Doom_-_Hultsfred_2011_%28cropped%2Crotated%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7dc35cb3ac1a39d02ddad6b153b473dc/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -1973,7 +2072,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'André 3000 and Big Boi met at Tri-Cities High School in East Point, fusing live funk, gospel choirs, and psychedelic soul to place Atlanta at the center of global hip-hop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Outkast',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/2014227235242_2014-08-15_Rock%27n%27Heim_-_Sven_-_5D_MK_II_-_250_-_IMG_0063_mod.jpg/330px-2014227235242_2014-08-15_Rock%27n%27Heim_-_Sven_-_5D_MK_II_-_250_-_IMG_0063_mod.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/32b909447841adfe4fd4770b1c1530ed/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 289550,
@@ -1995,7 +2095,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Self-proclaimed King of the South Clifford Harris Jr. (T.I.) helped codify mainstream trap music out of Bankhead with Grand Hustle Records and \'Trap Muzik.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/T.I.',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/T.I._February_2026.png/330px-T.I._February_2026.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/77f8109f2a8f6bf0ebaf7214d9e964ab/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 14967,
@@ -2017,7 +2118,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Raised in Atlanta\'s Kirkwood neighborhood and mentored inside Dungeon Family, Nayvadius Wilburn pioneered Auto-Tuned croon-rap melancholy that defined 2010s–2020s trap.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Future_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Future_-_Openair_Frauenfeld_2019_01_%28rectangular_crop%29.jpg/330px-Future_-_Openair_Frauenfeld_2019_01_%28rectangular_crop%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/1a695ee9c2cb49fab81d408836100ff3/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 128050210,
@@ -2039,7 +2141,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Born in Bessemer, Alabama and forged in East Atlanta\'s Zone 6, Gucci Mane built 1017 Records into an indie incubator launching Future, Young Thug, and Migos.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Gucci_Mane',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Gucci_Mane%2C_Clout_Festival_2024_%28cropped%29.jpg/330px-Gucci_Mane%2C_Clout_Festival_2024_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/887fe074ecf8b10e4a16f897a5eaf761/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 62374520,
@@ -2061,7 +2164,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Atlanta\'s Young Thug pushed rap vocals into elastic, melodic instrumentation, reshaping songwriting across pop, Atlanta trap, and global hip-hop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Young_Thug',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Young_Thug_at_FIU_%28cropped%29.jpg/330px-Young_Thug_at_FIU_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/89833703db63ec93f85f7979c2fb37f3/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 81886939,
@@ -2083,7 +2187,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Former Atlanta radio DJ Christopher Bridges (Ludacris) founded Disturbing tha Peace, delivering rubbery animated cadences and multi-platinum Southern anthems.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Ludacris',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Ludacris_at_NAS_Pax_River_2_%28cropped%29.jpg/330px-Ludacris_at_NAS_Pax_River_2_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/06bf939a7ae7e65f6ce44c63d2b10213/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2104,7 +2209,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Raised between Columbia, SC and Atlanta\'s Southside, Jeezy pioneered anthemic motivational trap with \'Let\'s Get It: Thug Motivation 101.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Jeezy',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Jeezy.png/330px-Jeezy.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3e24cb05b71d0fe71e187ec1a1f1eabc/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2125,7 +2231,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Discovered by OutKast in Atlanta\'s West End and raised in Adamsville, Killer Mike merges blistering civic commentary and classic Southern bounce solo and in Run the Jewels.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Killer_Mike',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Killer_Mike_The_Circus_2017.png/330px-Killer_Mike_The_Circus_2017.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/ddd8f53a88204af98218b108a5ef4978/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2146,7 +2253,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Shéyaa Bin Abraham-Joseph (21 Savage) emerged from East Atlanta\'s Zone 6 with deadpan, razor-spare delivery alongside Metro Boomin and Slaughter Gang.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/21_Savage',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/21_Savage_2018.jpg/330px-21_Savage_2018.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/76b4cd56c7e94e8d2bdc3e2157e1080f/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2167,7 +2275,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Oakland City\'s Dominique Jones (Lil Baby) rose through Quality Control Music into one of the highest-streaming voices in modern hip-hop with \'My Turn\' and \'The Bigger Picture.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lil_Baby',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Lil_Baby_2023.png/330px-Lil_Baby_2023.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/40eb91eecca8f455b0ce06da80509775/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2189,7 +2298,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Gwinnett County lyricist Kirsnick Khari Ball (Takeoff) anchored Migos with razor-precise triplet cadences that transformed modern Atlanta trap across the world.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Takeoff_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Takeoff_performing_with_Migos_in_2017_%2836471054572%29.jpg/330px-Takeoff_performing_with_Migos_in_2017_%2836471054572%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/abf3e0ab862b03a1f6947b56b652e81c/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-takeoff-houston'],
@@ -2211,7 +2321,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'CeeLo Green, Khujo, T-Mo, and Big Gipp coined \'Dirty South\' from Southwest Atlanta as founding pillars of the Dungeon Family collective.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Goodie_Mob',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Goodie_Mob_Backwoods_Backstage_85_South_Show_Live_%40_One_Music_Fest.png/330px-Goodie_Mob_Backwoods_Backstage_85_South_Show_Live_%40_One_Music_Fest.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/503c6a65d6e4dc8d9b88322b5090b510/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2232,7 +2343,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'So So Def founder Jermaine Dupri turned Atlanta into a chart-topping R&B and hip-hop hit factory across Kris Kross, Da Brat, Xscape, and Usher.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Jermaine_Dupri',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Jermaine_Dupri_%286883571664%29_%28cropped%29.jpg/330px-Jermaine_Dupri_%286883571664%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b0d30009357820ddeb7c654d0c3a834c/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2253,7 +2365,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'College Park\'s Sergio Kitchens (Gunna) perfected airy, water-smooth melodic trap flows over guitar loops inside Young Thug\'s YSL orbit.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Gunna_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Gunna_June_2025.png/330px-Gunna_June_2025.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f6ae30d19f7e865c79b070de2087bd96/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2274,7 +2387,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Riverdale innovator Jordan Carter (Playboi Carti) sparked the global rage-rap wave with hypnotic ad-libs, punk energy, and \'Whole Lotta Red.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Playboi_Carti',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Playboi_Carti%2C_Clout_Festival_2024_05_%28cropped%29.jpg/330px-Playboi_Carti%2C_Clout_Festival_2024_05_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b90097972a60d9d8598a79a786be1a3a/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2295,7 +2409,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'ClayCo powerhouse Alyssa Stephens (Latto) broke out as a fierce Atlanta freestyle technician, carrying Southern female rap to multi-platinum global charts.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Latto',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Latto_WHTA_interview_2024_05.png/330px-Latto_WHTA_interview_2024_05.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/01a5b9598e1de78a0cfad893c0e4e161/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2316,7 +2431,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'East Atlanta\'s Destin Route (JID) pairs hyper-kinetic syllable switches and velvety melodies on Dreamville classics like \'The Forever Story.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/JID',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/f/f9/JID12345.webp',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/beda34bc7e3dc93afb1d1fa38f42dbd7/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2337,7 +2453,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'From Playaz Circle (signed by Ludacris) to Grammy-winning solo hits, College Park\'s 2 Chainz mastered witty luxury punchlines and Atlanta longevity.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/2_Chainz',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/2_Chainz_at_Pretty_Girls_Like_Trap_Music_Tour.jpg/330px-2_Chainz_at_Pretty_Girls_Like_Trap_Music_Tour.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/873921e514293393713418ecfe96ea81/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2358,7 +2475,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Riverdale\'s Waka Flocka Flame teamed with Lex Luger on \'Flockaveli\' to fuse mosh-pit adrenaline, booming 808 brass, and modern trap energy.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Waka_Flocka_Flame',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Waka_Flocka_2016.png/330px-Waka_Flocka_2016.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/6a44788d75dc02a62e25139d15b30722/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2379,7 +2497,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Producer and frontman Lil Jon took Atlanta\'s rowdy crunk sound to the top of the Billboard Hot 100, bridging Southern club energy and global pop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lil_Jon',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/LilJon2024.jpg/330px-LilJon2024.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f9337a38797e6b8a8e71c60e85a234a0/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2394,6 +2513,8 @@ class CuratedRootsCatalog {
       name: 'The Notorious B.I.G.',
       primaryGenres: <String>['East Coast Hip-Hop', 'Gangsta Rap', 'Boom-Bap'],
       originCity: 'New York',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/87e928a899c183eb10f1da14db7485dd/500x500-000000-80-0-0.jpg',
       originCitySlug: 'new_york',
       originStateCode: 'NY',
       originLat: 40.6872,
@@ -2423,7 +2544,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Raised in Queensbridge by jazz trumpeter Olu Dara, Nas penned \'Illmatic\'—widely hailed as hip-hop\'s lyrical gold standard.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Nas',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Nas_%2852380600682%29_%28cropped%29.jpg/330px-Nas_%2852380600682%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f6e4f9d1f6be43c36339a9a96dcee725/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 35307,
@@ -2445,7 +2567,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'From Brooklyn\'s Marcy Houses to hip-hop\'s first billionaire mogul, Jay-Z built Roc-A-Fella and Roc Nation on sharp double-entendres and soulful production.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Jay-Z',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Jay-Z_meets_with_New_York_Senate_Majority_Leader_in_Albany_%28cropped%29.webp/330px-Jay-Z_meets_with_New_York_Senate_Majority_Leader_in_Albany_%28cropped%29.webp',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a59aabd18e84d732ce3b9f6f5c4e5f50/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 1352449404,
@@ -2467,7 +2590,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Channeling John Coltrane\'s saxophone phrasing, Rakim revolutionized MCing with cool internal rhymes and jazz-synced pocket flows.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Rakim',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Rakim_at_Paid_Dues_4_%28cropped%29.jpg/330px-Rakim_at_Paid_Dues_4_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3374b615f305a8094f8098bb6d5b9743/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 97217,
@@ -2489,7 +2613,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Staten Island\'s nine-member collective blended gritty soul loops, Isaac Hayes warmth, and martial-arts lore, including the unforgettable Ol\' Dirty Bastard.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Wu-Tang_Clan',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Wu-Tang_Clan_at_Exit_festival_2023.jpg/330px-Wu-Tang_Clan_at_Exit_festival_2023.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/103e32678e5f4e8d53bd3e5224f13df1/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-odb-manhattan'],
@@ -2513,7 +2638,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Yonkers legend Earl \'DMX\' Simmons debuted five consecutive albums at No. 1 with raw prayerful honesty and electrifying Ruff Ryders energy.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/DMX',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/DMX.rapper_%28cropped%29.jpg/330px-DMX.rapper_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/6c9736b65a2a759dda59b6bba2329a62/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-dmx-yonkers'],
@@ -2535,7 +2661,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Jamaica\'s Curtis \'50 Cent\' Jackson stormed global charts with \'Get Rich or Die Tryin\',\' backed by Dr. Dre and Eminem, turning G-Unit into a media empire.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/50_Cent',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Curtis_%2250_Cent%22_Jackson_visits_Barksdale_AFB_%285%29_%28cropped%29.jpg/330px-Curtis_%2250_Cent%22_Jackson_visits_Barksdale_AFB_%285%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/58da3cca2d598e43c7a7823cf75277e5/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2557,7 +2684,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Soundview, Bronx icon Christopher \'Big Pun\' Rios became the first solo Latino rapper to achieve Platinum certification through jaw-dropping breath control and wordplay.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Big_Pun',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Big_Pun_sig.svg/330px-Big_Pun_sig.svg.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f3f50a8a87e0eed15d32ccef59d91905/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-bigpun-bronx'],
@@ -2579,7 +2707,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Boogie Down Productions\' \'The Teacha\' KRS-One fused fierce South Bronx ragga-bounce and philosophical lyricism on \'Criminal Minded\' and \'Sound of da Police.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/KRS-One',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/1520_Sedgwick_KRS1_%2C_Sen_Schumer_%26_Cindy_Campbell_%28KRS_One_crop%29.jpg/330px-1520_Sedgwick_KRS1_%2C_Sen_Schumer_%26_Cindy_Campbell_%28KRS_One_crop%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a75fea0dfa01c5fbff827074c8d29ea9/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2600,7 +2729,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Def Jam\'s flagship solo superstar LL Cool J bridged booming Queens battle bravado and romantic hip-hop ballads across five decades.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/LL_Cool_J',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/LL_COOL_J_%28cropped_1%29.jpg/330px-LL_COOL_J_%28cropped_1%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7337efcfad3c3f6e6ecec377b18e800a/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2621,7 +2751,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Queensbridge duo Prodigy and Havoc crafted stark, atmospheric boom-bap classics like \'Shook Ones, Pt. II\' anchored by icy piano loops.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Prodigy_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Prodigy.jpg/330px-Prodigy.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/6091301866ae1bb1caa54a33a4033f23/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-prodigy-queens'],
@@ -2643,7 +2774,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Leader of The Diplomats (Dipset), Harlem\'s Cam\'ron paired slick internal rhymes and sped-up soul beats with unmistakable pink-fur cultural flair.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Cam%27ron',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Cam%27ron_2014_%28portrait_crop%29.JPG/330px-Cam%27ron_2014_%28portrait_crop%29.JPG',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/eb6c3d3f8674330d759d35a8ce644864/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2664,7 +2796,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Harlem\'s A\$AP Rocky fused Houston chopped-and-screwed haze, Memphis triplet cadence, and high-fashion style to redefine New York rap in the 2010s.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/ASAP_Rocky',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/A%24AP_Rocky_at_the_2025_Cannes_Film_Festival_%28cropped_3x4%29.jpg/330px-A%24AP_Rocky_at_the_2025_Cannes_Film_Festival_%28cropped_3x4%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/5eebb137c5f4d0eb8fb5f9227e1b6288/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2685,7 +2818,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Raised in South Jamaica, Queens, Nicki Minaj revolutionized global pop-rap with razor-sharp alter egos, ferocious animated delivery, and Young Money dominance.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Nicki_Minaj',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Nicki_Minaj_2025_%283x4_cropped%29.jpg/330px-Nicki_Minaj_2025_%283x4_cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/cf30ba4b709168aee196dcf16f259f22/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2707,7 +2841,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Canarsie\'s booming baritone voice Bashar Jackson (Pop Smoke) fused UK drill sliding bass with New York swagger, sparking a global drill explosion.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Pop_Smoke',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Pop_Smoke_2020_%282%29.jpg/330px-Pop_Smoke_2020_%282%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/ba0332d0d6755b6def09154da8d1736b/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-popsmoke-la'],
@@ -2729,7 +2864,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Flatbush\'s Pro Era co-founder Joey Bada\$\$ revived crisp 1990s Brooklyn boom-bap lyricism on \'1999\' and \'B4.Da.\$\$\' while still a teenager.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Joey_Badass',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Joey_Badass_2025.jpg/330px-Joey_Badass_2025.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d1be00d41334b5939bbd79fc0c2d871d/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2750,7 +2886,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Anchoring The LOX out of Yonkers, Jadakiss earned universal respect as one of New York\'s most lethal punchline technicians and raspy-voiced storytellers.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Jadakiss',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Jadakiss_Tight_Crop.jpg/330px-Jadakiss_Tight_Crop.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3fe1cfce1bbb81bce788fbe329e43e42/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2772,7 +2909,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Harlem D.I.T.C. prodigy Lamont Coleman perfected razor-sharp punchline lyricism honored by a beloved mural on 139th Street and Lenox Avenue.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Big_L',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Big_L_signature.png/330px-Big_L_signature.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/93a141128e51c82bf7b3eb29c338454d/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-bigl-nyc'],
@@ -2794,7 +2932,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Terror Squad founder Fat Joe elevated South Bronx Latino hip-hop from Diggin\' in the Crates underground grit to global chart-toppers like \'Lean Back.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Fat_Joe',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/FatJoeApr2011.jpg/330px-FatJoeApr2011.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7ee24fafbb40a4748da87f1b71c8d152/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2815,7 +2954,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Highbridge, Bronx superstar Belcalis Almánzar (Cardi B) became the first female solo rapper to win Best Rap Album with her candid, brassy blockbuster \'Invasion of Privacy.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Cardi_B',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Cardi_B_at_2026_Essence_Festival_of_Culture_02_%28cropped%29_%28cropped%29.jpg/330px-Cardi_B_at_2026_Essence_Festival_of_Culture_02_%28cropped%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/af776cd99efbc010c3782030df0e7e1e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2838,7 +2978,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Chicago producer and rapper Kanye West reshaped 21st-century hip-hop by pitching up classic soul and gospel samples from Ray Charles, Aretha Franklin, and Otis Redding.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Kanye_West',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Kanye_West_at_the_2009_Tribeca_Film_Festival_%28crop_2%29.jpg/330px-Kanye_West_at_the_2009_Tribeca_Film_Festival_%28crop_2%29.jpg',
+      imageUrl:
+          'https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/21/fd/d3/21fdd3d4-0c00-53ef-3903-d0569c49a812/19UMGIM89397.rgb.jpg/600x600bb.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 2715720,
@@ -2860,7 +3001,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Side lyricist Common partnered with No I.D., J Dilla, and Kanye West to deliver poetic, jazz-drenched Chicago classics anchored in warmth and social insight.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Common_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Common-byPhilipRomano.jpg/330px-Common-byPhilipRomano.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f23001f5765fad4722a58a8dc3a22cb9/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2881,7 +3023,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Guinness-recognized rapid-fire legend Twista put Chicago\'s West Side on the global map with effortless supersonic phrasing and \'Kamikaze.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Twista',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Twista_101109_photoby_Adam-Bielawski.jpg/330px-Twista_101109_photoby_Adam-Bielawski.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/85542e5011a75061eb0849912546b45a/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2902,7 +3045,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Recording from Parkway Gardens on Chicago\'s South Side, Chief Keef launched global drill music, directly shaping Brooklyn, London, and Midwest youth scenes.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Chief_Keef',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Chief_Keef_2019_performance.jpg/330px-Chief_Keef_2019_performance.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a29d10aa80b1b1caf5772bc258dfc563/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2924,7 +3068,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Chicago\'s Jarad \'Juice WRLD\' Higgins turned effortless off-the-dome freestyles into stadium emo-rap anthems before passing away at Midway Airport in 2019.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Juice_Wrld',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Juice_WRLD_-_Les_Ardentes_2019_%28cropped_2%29.jpg/330px-Juice_WRLD_-_Les_Ardentes_2019_%28cropped_2%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2ecf2968fbbc8eb042b241b8e60e5d7e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-juicewrld-chicago'],
@@ -2946,7 +3091,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Englewood powerhouse Durk Banks (Lil Durk) founded Only The Family (OTF), evolving Chicago drill into soaring, Grammy-winning melodic street testimony.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lil_Durk',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/Lil_Durk_in_2022.png/330px-Lil_Durk_in_2022.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a444b8a46557331b3bc96e49f1aa3d8f/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2967,7 +3113,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'West Side Chicago wordsmith Lupe Fiasco married complex double-entendre poetry, skateboard culture, and incisive politics on \'Food & Liquor\' and \'The Cool.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lupe_Fiasco',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Lupe_Fiasco_%28cropped%29.jpg/330px-Lupe_Fiasco_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f76f59a8a1786fd6a29fd69cbffd5a8f/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -2988,7 +3135,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Winning Grammy history independently with \'Coloring Book,\' Chance the Rapper fused Chicago church choirs, brass, and civic activism into joyful modern hip-hop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Chance_the_Rapper',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Chance_The_Rapper_performing_at_Stir_Cove%2C_Council_Bluffs%2C_October_2026_%28close-up_crop%29.jpg/330px-Chance_The_Rapper_performing_at_Stir_Cove%2C_Council_Bluffs%2C_October_2026_%28close-up_crop%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9fd66f828f13b67130b01681b4758654/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3009,7 +3157,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Shore lyricist G Herbo elevated Chicago drill into breathless, deeply introspective PTSD chronicles celebrated on \'PTSD\' and \'Swervo.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/G_Herbo',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/G_Herbo_November_2025.jpg/330px-G_Herbo_November_2025.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/469692441b42616e0b194ffd4fa26d04/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3030,7 +3179,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Cabrini-Green standout Taurus Bartlett (Polo G) surged to Billboard No. 1 with piano-driven melodic anthems like \'Rapstar\' and \'Pop Out.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Polo_G',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/9/91/Polo_G_in_2022_%28cropped%29.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9faf91af495202aeab93e2d91b975851/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3052,7 +3202,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Chicago narrative rapper Dayvon Bennett (King Von) drew acclaim for vivid cinematic storytelling before losing his life in Atlanta in November 2020.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/King_Von',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/King_Von.png/330px-King_Von.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b09e4a95b142b80f4730ab0c64356e3c/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-kingvon-atlanta'],
@@ -3074,7 +3225,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'West Side Chicago MC Da Brat made history with \'Funkdafied\' as the first female solo rapper to earn a RIAA Platinum album.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Da_Brat',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/f/fb/Da_Brat_Aug_2018.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/30d6d8ce57fcd539036c4734f20242e5/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3095,7 +3247,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'West Side Austin\'s Saba (Pivot Gang) delivers tender, rhythmically intricate stories of grief and brotherhood on modern Chicago classic \'Care for Me.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Saba_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/8b/.Saba.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/955ec638f5a9da6605c441ed80e00266/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3116,7 +3269,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Bronzeville poet-rapper Fatimah Warner (Noname) weaves intimate spoken-word cadence over warm neo-soul arrangements and grassroots literary activism.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Noname_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Outside_Lands_2017_IMG_8586_%2835768634493%29_%28cropped%29.jpg/330px-Outside_Lands_2017_IMG_8586_%2835768634493%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/17b1b7869ed48873aed02f7448ccbeec/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3137,7 +3291,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Side baritone Mick Jenkins pairs deep philosophical metaphors and dusty jazz percussion across \'The Water[s]\' and \'Elephant in the Room.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Mick_Jenkins',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Mick_Jenkins_October_2016.jpg/330px-Mick_Jenkins_October_2016.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b82083dab86dfe3af24399d49ec755ca/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3158,7 +3313,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Deep-voiced South Shore veteran Lil Bibby became both a drill icon (\'Free Crack\') and Grade A Productions executive who signed Juice WRLD and The Kid LAROI.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lil_Bibby',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Lil_Bibby.jpg/330px-Lil_Bibby.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b5ef20bc8380dd35b710b5c8c33d78a9/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3171,6 +3327,8 @@ class CuratedRootsCatalog {
       name: 'Crucial Conflict',
       primaryGenres: <String>['Midwest Hip-Hop', 'Chicago Rap'],
       originCity: 'Chicago',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/6470a139f7920f4cbb1d6b5e0789715f/500x500-000000-80-0-0.jpg',
       originCitySlug: 'chicago',
       originStateCode: 'IL',
       originLat: 41.8981,
@@ -3189,6 +3347,8 @@ class CuratedRootsCatalog {
       name: 'Do or Die',
       primaryGenres: <String>['Midwest Hip-Hop', 'Chicago Rap'],
       originCity: 'Chicago',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a67804fc2affa2bf0a429fe9d7fe246f/500x500-000000-80-0-0.jpg',
       originCitySlug: 'chicago',
       originStateCode: 'IL',
       originLat: 41.8594,
@@ -3207,6 +3367,8 @@ class CuratedRootsCatalog {
       name: 'Bump J',
       primaryGenres: <String>['Chicago Rap', 'Midwest Hip-Hop'],
       originCity: 'Chicago',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/8a652075b1f8b6958cdf6474f25ac167/500x500-000000-80-0-0.jpg',
       originCitySlug: 'chicago',
       originStateCode: 'IL',
       originLat: 41.7912,
@@ -3233,7 +3395,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'West Side cult favorite Lucki carved a hypnotic, minimalist diary-rap universe over hazy synths, inspiring a wave of underground Gen-Z artists.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lucki',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Lucki_sig.svg/330px-Lucki_sig.svg.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7ed1364aaf4af20a506f9d245a8269b7/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3257,7 +3420,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Poet, actor, and revolutionary lyricist, Tupac Shakur became hip-hop\'s enduring global symbol of truth, West Coast fire, and deep compassion.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Tupac_Shakur',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Tupac_Shakur_in_1995.jpg/330px-Tupac_Shakur_in_1995.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/dc2743d871b5935004292eed2cd55f68/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-tupac-vegas'],
@@ -3280,7 +3444,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'From N.W.A to Death Row and Aftermath, Dr. Dre synthesized P-Funk grooves into G-funk and launched Snoop Dogg, Eminem, 50 Cent, and Kendrick Lamar.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Dr._Dre',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Dr_Dre_sig.svg/330px-Dr_Dre_sig.svg.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/0d9a24d054cbc5ab11843beed9f1422b/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 35315,
@@ -3302,7 +3467,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Long Beach cultural ambassador Snoop Dogg brought laid-back melodic charisma over Dr. Dre\'s P-Funk synths to become one of music\'s most recognizable icons.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Snoop_Dogg',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Snoop_Dogg%2C_WrestleMania_XL_%28cropped%29_%28cropped%29.jpg/330px-Snoop_Dogg%2C_WrestleMania_XL_%28cropped%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/ecee555cd9f4af2617272852ff8562d2/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 21769,
@@ -3324,7 +3490,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'The first non-classical/jazz artist awarded the Pulitzer Prize for Music, Compton\'s Kendrick Lamar weaves Tupac, OutKast, and Black jazz history into modern epic albums.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Kendrick_Lamar',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/KendrickSZASPurs230725-144_%28cropped%29_desaturated.jpg/330px-KendrickSZASPurs230725-144_%28cropped%29_desaturated.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/be0a7c550567f4af0ed202d7235b74d6/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 368183298,
@@ -3346,7 +3513,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Central\'s primary pen behind N.W.A and \'AmeriKKKa\'s Most Wanted,\' Ice Cube sharpened political fury into enduring West Coast cinema and music.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Ice_Cube',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Ice_Cube_September_2025.png/330px-Ice_Cube_September_2025.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/fed698ba00e781ff0064c34682762c32/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 471370,
@@ -3369,7 +3537,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Crenshaw icon Ermias \'Nipsey Hussle\' Asghedom turned independent ownership and neighborhood investment into a living legacy commemorated at Nipsey Hussle Square.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Nipsey_Hussle',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Soundtrack_Beat_Battle_Judging_Panel_March2011_%28cropped%29.jpg/330px-Soundtrack_Beat_Battle_Judging_Panel_March2011_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f670fa3474ef2f2391239ea1dd461633/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-nipsey-la'],
@@ -3392,7 +3561,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Ruthless Records founder and N.W.A spark plug Eric \'Eazy-E\' Wright bankrolled West Coast hip-hop\'s independence from Compton before his passing in 1995.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Eazy-E',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Eazy_E_headshot.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/41a201f08b0db5a7699f8d0f29fc4f99/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-eazye-compton'],
@@ -3414,7 +3584,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Compton\'s Jayceon Taylor (The Game) reignited classic West Coast dominance with \'The Documentary,\' bridging N.W.A heritage, Aftermath, and 2000s LA street rap.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/The_Game_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/The_Game_2016.jpg/330px-The_Game_2016.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2ae3ca3551516cf84058ac22122658b3/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3427,6 +3598,8 @@ class CuratedRootsCatalog {
       name: 'Nate Dogg',
       primaryGenres: <String>['G-Funk', 'West Coast Hip-Hop', 'R&B'],
       originCity: 'Los Angeles',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/35e509e5a4a385f58936fb388f108ee8/500x500-000000-80-0-0.jpg',
       originCitySlug: 'los_angeles',
       originStateCode: 'CA',
       originLat: 33.7966,
@@ -3456,7 +3629,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Compton producer-MC David Blake (DJ Quik) engineered dazzling live-bass G-funk mastery across \'Quik Is the Name,\' \'Safe + Sound,\' and timeless LA records.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/DJ_Quik',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Dj-quik-2015.jpg/330px-Dj-quik-2015.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/1112c99b37ea5852422dc6bc0d1a65c1/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3477,7 +3651,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Compton\'s Keenon Jackson (YG) teamed with DJ Mustard to carry G-funk bounce into modern LA anthems like \'My Krazy Life\' and \'Still Brazy.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/YG_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/YG.jpg/330px-YG.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/8a9371b0d2f6b389f8e15d077cd1a475/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3498,7 +3673,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'From Odd Future\'s DIY disruption to Grammy-winning orchestral triumphs \'IGOR\' and \'Call Me If You Get Lost,\' Tyler redefined creative autonomy out of Ladera Heights.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Tyler%2C_the_Creator',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Tyler_The_Creator_Toronto_2025_%28cropped%29.jpg/330px-Tyler_The_Creator_Toronto_2025_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/5eceecd683beab6dd901a7931294a121/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3519,7 +3695,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Central / Figueroa TDE heavyweight ScHoolboy Q forged gritty, hypnotic anthems on \'Oxymoron\' and \'Blank Face LP\' alongside Black Hippy.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Schoolboy_Q',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/ScHoolboy_Q_Lies_Still_%28cropped%29_%28cropped%29.png/330px-ScHoolboy_Q_Lies_Still_%28cropped%29_%28cropped%29.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/712254b1fdbf8ee516eb25cd991b9bae/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3540,7 +3717,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'North Long Beach\'s Vince Staples distills sobering social observation into razor-sharp, futuristic West Coast minimalism across \'Summertime \'06\' and \'Big Fish Theory.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Vince_Staples',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Vince_Staples_by_Gage_Skidmore.jpg/330px-Vince_Staples_by_Gage_Skidmore.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/52c68f84bdb34d5e43cda73c0c458931/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3561,7 +3739,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Long Beach producer-MC Warren G paired silky soul samples with Nate Dogg on \'Regulate,\' cementing 213\'s mellow melodic side of West Coast G-funk.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Warren_G',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Warren_G_and_Kurupt_%28cropped%29.jpg/330px-Warren_G_and_Kurupt_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/fe64bdc84f9799a4dc9b88dc5ae6e85a/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3582,7 +3761,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Fronting South Gate\'s Cypress Hill, B-Real\'s unmistakable nasal cadence and dusty boom-bap fused Latino LA culture with multi-platinum rock-rap energy.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/B-Real',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Cypress_Hill_-_B-Real_-_Nova_Rock_-_2016-06-11-17-17-51.jpg/330px-Cypress_Hill_-_B-Real_-_Nova_Rock_-_2016-06-11-17-17-51.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2d85d8a48e24a755e0ce628841619126/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3595,6 +3775,8 @@ class CuratedRootsCatalog {
       name: 'Mack 10',
       primaryGenres: <String>['West Coast Hip-Hop', 'Gangsta Rap'],
       originCity: 'Los Angeles',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/5d43634c1537aeb7ec38b9bc79275e44/500x500-000000-80-0-0.jpg',
       originCitySlug: 'los_angeles',
       originStateCode: 'CA',
       originLat: 33.9617,
@@ -3622,7 +3804,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Compton Grammy winner Roddy Ricch surged worldwide with \'The Box\' and \'Racks in the Middle,\' uniting West Coast melody and Atlanta trap polish.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Roddy_Ricch',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Roddy_Ricch_2022.png/330px-Roddy_Ricch_2022.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c57bd89d86ac6242777632c1f41d9461/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3643,7 +3826,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Carson philosopher-MC Ab-Soul anchors TDE\'s Black Hippy with dense double-entendres, spiritual inquiry, and sharp West Coast lyricism.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Ab-Soul',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Ab-Soul_-_AfroPunk_Festival_2015.jpg/330px-Ab-Soul_-_AfroPunk_Festival_2015.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3ec289f2e220d8d002848f59ee5dc2d4/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3656,6 +3840,8 @@ class CuratedRootsCatalog {
       name: 'Dom Kennedy',
       primaryGenres: <String>['West Coast Hip-Hop', 'Indie Hip-Hop'],
       originCity: 'Los Angeles',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/378f488eb26ff586c165db6c6cc6e90b/500x500-000000-80-0-0.jpg',
       originCitySlug: 'los_angeles',
       originStateCode: 'CA',
       originLat: 34.0094,
@@ -3685,7 +3871,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Sharpened on Detroit\'s 8 Mile battle circuit alongside Proof and signed by Dr. Dre, Eminem became the best-selling rapper in history through multisyllabic ferocity.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Eminem',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Eminem_2021_Color_Corrected.jpg/330px-Eminem_2021_Color_Corrected.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/0f30bbd33a680030054af004d698d6ac/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 111051,
@@ -3699,6 +3886,8 @@ class CuratedRootsCatalog {
       name: 'J Dilla',
       primaryGenres: <String>['Instrumental Hip-Hop', 'Soul Rap', 'Detroit'],
       originCity: 'Detroit',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a831d82f59a1ea05fe9b72109a62a228/500x500-000000-80-0-0.jpg',
       originCitySlug: 'detroit',
       originStateCode: 'MI',
       originLat: 42.4214,
@@ -3728,7 +3917,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Westside Detroit lyrical heavyweight Royce da 5\'9" co-starred in Bad Meets Evil and Slaughterhouse, uniting golden-age precision with Motor City grit.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Royce_da_5%279%22',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Royce_feeling_it.jpg/330px-Royce_feeling_it.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/4220850176e17ddfdb8b3d35cfdb0fe2/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3749,7 +3939,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Discovered outside a Detroit radio station by Kanye West, Big Sean carried Westside Detroit ambition and sharp punchlines to multi-platinum chart success.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Big_Sean',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Big_Sean_February_2025.png/330px-Big_Sean_February_2025.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/8710634599612079efa18e1bfe192c76/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3770,7 +3961,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Joy Road storyteller Tee Grizzley ignited the national Detroit renaissance with \'First Day Out,\' delivering relentless beat-shifting confessions.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Tee_Grizzley',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Tee_Grizzley.jpg/330px-Tee_Grizzley.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a11d10cdbac3c8c19028ba1b4bd48c19/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3791,7 +3983,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Linwood maverick Danny Brown shattered hip-hop conventions with shrieked wit, post-punk production, and critically revered albums \'XXX\' and \'Atrocity Exhibition.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Danny_Brown',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Danny_Brown_%282022%29_%28cropped%29.jpg/330px-Danny_Brown_%282022%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b9891630fd028c358069d5b6a4013c53/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3813,7 +4006,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'The Hip-Hop Shop host and D12 co-founder DeShaun \'Proof\' Holton mentored Detroit\'s golden battle-rap generation before his passing in 2006.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Proof_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/ProofAug05.jpg/330px-ProofAug05.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/5a004c3679566ba15f9a9985dc648c4f/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-proof-detroit'],
@@ -3827,6 +4021,8 @@ class CuratedRootsCatalog {
       name: 'Esham',
       primaryGenres: <String>['Acid Rap', 'Horrorcore', 'Detroit Rap'],
       originCity: 'Detroit',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2b50089a0e8d49c355b36721489bcdab/500x500-000000-80-0-0.jpg',
       originCitySlug: 'detroit',
       originStateCode: 'MI',
       originLat: 42.3932,
@@ -3854,7 +4050,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Westside Detroit enforcer Trick Trick forged \'Welcome 2 Detroit\' with Eminem and championed local unity across Motor City hip-hop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Trick_Trick',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Trick-trick-8.jpg/330px-Trick-trick-8.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/fcf5002de204b58eafdf11fa5938181c/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3875,7 +4072,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Eastside Detroit\'s DeJ Loaf stunned rap with the hushed, razor-cold hit \'Try Me,\' proving whisper-soft melody could dominate hip-hop charts.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Dej_Loaf',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/DeJ_Loaf_in_2015.jpg/330px-DeJ_Loaf_in_2015.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9d037c27a7d073da1594ce1e6dfc5c18/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3896,7 +4094,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Westside Detroit star Kash Doll turned magnetic punchlines and independent hustle into anthems like \'Ice Me Out\' and major acting roles.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Kash_Doll',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Kash_Doll_in_2021.png/330px-Kash_Doll_in_2021.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/62702c603a9bf882b75075e4fd4dc35b/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3917,7 +4116,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Team Eastside anchor Babyface Ray refined Detroit\'s nonchalant, off-the-beat conversational cool across \'Unfuckwittable\' and \'FACE.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Babyface_Ray',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Babyface_Ray_2022.png/330px-Babyface_Ray_2022.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/10bc54e1fe6d3396ce5bd330c8c9fced/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3938,7 +4138,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Quietly devastating Eastside lyricist Boldy James teamed with The Alchemist and Griselda to deliver some of the sharpest crime-poetry albums of the 2020s.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Boldy_James',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Boldy_James_%282025%29_%28cropped%29.jpg/330px-Boldy_James_%282025%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9b735d89b32ba4af8e708ee3acc21044/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3959,7 +4160,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Westside Detroit\'s Veeze charmed critics nationwide on \'Ganger\' with wry, whisper-draped punchlines and effortless off-kilter timing.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Veeze',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Veeze_Detroit_%282023%29.jpg/330px-Veeze_Detroit_%282023%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/fcb8092101cc6ad37bdf753b4942b34e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -3980,7 +4182,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Eastside powerhouse Sada Baby turned manic kinetic energy, wild ad-libs, and viral hits like \'Whole Lotta Choppas\' into Detroit cult stardom.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Sada_Baby',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Sada_Baby_The_85_South_Comedy_Show_2022.png/330px-Sada_Baby_The_85_South_Comedy_Show_2022.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d558b0d1bf2a524460b26b9cf0b708c1/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4001,7 +4204,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Eastside entrepreneur Icewear Vezzo powered Detroit\'s \'Rich Off Pints\' era, keeping Motor City street rap self-funded and relentless.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Icewear_Vezzo',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Icewear_Vezzo_detroit_mi.jpg/330px-Icewear_Vezzo_detroit_mi.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/da9d24f0d70d18cdf7a158a22d8c209f/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4014,6 +4218,8 @@ class CuratedRootsCatalog {
       name: 'Elzhi',
       primaryGenres: <String>['Detroit Rap', 'Lyrical Rap', 'Boom-Bap'],
       originCity: 'Detroit',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/33c22528791a9981e00747b555f2ec60/500x500-000000-80-0-0.jpg',
       originCitySlug: 'detroit',
       originStateCode: 'MI',
       originLat: 42.3887,
@@ -4041,7 +4247,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Real name, no gimmicks: Westside Detroit\'s Obie Trice delivered the platinum Shady Records classic \'Cheers\' over Eminem and Timbaland beats.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Obie_Trice',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/ObieTriceConcert_2006_cropped.jpg/330px-ObieTriceConcert_2006_cropped.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d5712df961c567668bc4b58fef2de973/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4053,6 +4260,8 @@ class CuratedRootsCatalog {
       name: 'Payroll Giovanni',
       primaryGenres: <String>['Detroit Rap', 'Street Rap'],
       originCity: 'Detroit',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3fb9159fca21d5476e39ae4ef7dcbd92/500x500-000000-80-0-0.jpg',
       originCitySlug: 'detroit',
       originStateCode: 'MI',
       originLat: 42.3492,
@@ -4078,7 +4287,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Ypsilanti\'s BabyTron dazzled Gen-Z hip-hop with rapid-fire pop-culture punchlines flipped across retro 80s synths and nostalgic movie themes.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/BabyTron',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Babytron_performing_at_the_Knitting_Factory_in_NY_on_April_19th_2022.png/330px-Babytron_performing_at_the_Knitting_Factory_in_NY_on_April_19th_2022.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/de41f0e2a39edc2ab1ee82af35259005/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4101,7 +4311,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Academy Award-winning Memphis legends DJ Paul, Juicy J, Lord Infamous, Koopsta Knicca, Gangsta Boo, and Crunchy Black invented the triplet hi-hat blueprints behind trap and phonk.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Juicy_J',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Juicy_J_2014_February_%28cropped%29.jpg/330px-Juicy_J_2014_February_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7922771c15b17477573be4e73552eae5/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-koopstaknicca-memphis'],
@@ -4116,6 +4327,8 @@ class CuratedRootsCatalog {
       name: '8Ball & MJG',
       primaryGenres: <String>['Memphis Rap', 'Southern Hip-Hop'],
       originCity: 'Memphis',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/17643d7f77754d0d33c7bb49c7f35d05/500x500-000000-80-0-0.jpg',
       originCitySlug: 'memphis',
       originStateCode: 'TN',
       originLat: 35.1184,
@@ -4143,7 +4356,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'North Memphis icon Project Pat perfected sing-song offbeat bounce and deadpan Southern storytelling on \'Mista Don\'t Play\' and \'Ghetty Green.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Project_Pat',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/ProjectPat.jpg/330px-ProjectPat.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/de9b019f8b8a66e4111297baeac81349/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4165,7 +4379,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Independent Paper Route Empire founder Adolph Thornton Jr. (Young Dolph) embodied Castalia hustle and mentorship before his tragic passing in South Memphis.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Young_Dolph',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Young_Dolph_February_2017.png/330px-Young_Dolph_February_2017.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/47349f837edf60064944d96f519c9c29/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-youngdolph-memphis'],
@@ -4187,7 +4402,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'North Memphis veteran Yo Gotti turned grassroots mixtape persistence into the powerhouse CMG label amplifying GloRilla, Moneybagg Yo, and EST Gee.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Yo_Gotti',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Yo_Gotti_2023.png/330px-Yo_Gotti_2023.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/970b8e70f178cbdd9b22a8837be0e852/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4208,7 +4424,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Co-founder of Three 6 Mafia and Academy Award winner, DJ Paul forged menacing 808 hi-hat rolls and eerie piano samples that birthed global trap and phonk.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/DJ_Paul',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/5/5d/DJ_Paul_of_Three_6_Mafia_%282015%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a3fc9d747de9abe116d97092a8d01e6f/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4230,7 +4447,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Revered as the \'Queen of Memphis,\' Whitehaven\'s Lola Mitchell (Gangsta Boo) shattered barriers inside Three 6 Mafia with fearless solo classics like \'Enquiring Minds.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Gangsta_Boo',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/0/0e/Gangsta_Boo_performing_at_House_of_Blues_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d7b504f052f30fdc7baa0e6a289bae4c/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-gangstaboo-memphis'],
@@ -4244,6 +4462,8 @@ class CuratedRootsCatalog {
       name: 'Lord Infamous',
       primaryGenres: <String>['Memphis Rap', 'Horrorcore'],
       originCity: 'Memphis',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d81587cccd1e95bea3e96c87dde49020/500x500-000000-80-0-0.jpg',
       originCitySlug: 'memphis',
       originStateCode: 'TN',
       originLat: 35.1688,
@@ -4272,7 +4492,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Memphis star Moneybagg Yo topped the Billboard 200 with \'A Gangsta\'s Pain,\' blending gravelly candor and Yo Gotti\'s CMG momentum.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Moneybagg_Yo',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Moneybagg_Yo_WHTA_2023.png/330px-Moneybagg_Yo_WHTA_2023.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/55e79fe57e97cb7b9349351c6df7790e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4293,7 +4514,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Paper Route Empire flagship Key Glock carries Young Dolph\'s fearless independent legacy with booming horns and effortless South Memphis cool.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Key_Glock',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Key_Glock_2024_interview.png/330px-Key_Glock_2024_interview.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7d3c7abd0ac968025f4aeb1fd373eeb9/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4314,7 +4536,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Frayser\'s GloRilla revived bold Memphis bass cadence and Gangsta Boo\'s fearless spirit, breaking globally with anthemic modern Southern energy.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/GloRilla',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Mariah_the_Scientist_and_GloRilla_Birthday_Bash_performance_2025._02_%28cropped%29.png/330px-Mariah_the_Scientist_and_GloRilla_Birthday_Bash_performance_2025._02_%28cropped%29.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/6bccd80c250c642b7d5262480e8af617/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4335,7 +4558,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Four-track cassette visionary Tommy Wright III forged lo-fi South Memphis masterpieces like \'Ashes 2 Ashes, Dust 2 Dust\' revered by global phonk producers.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Tommy_Wright_III',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Tommy_Wright_III_at_Broken_Neck_2019.png/330px-Tommy_Wright_III_at_Broken_Neck_2019.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a7cf507bb2a6f83395074a73157a874e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4348,6 +4572,8 @@ class CuratedRootsCatalog {
       name: 'Playa Fly',
       primaryGenres: <String>['Memphis Rap', 'Southern Hip-Hop'],
       originCity: 'Memphis',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/8371ad1cdb29e612d7e12af04643c645/500x500-000000-80-0-0.jpg',
       originCitySlug: 'memphis',
       originStateCode: 'TN',
       originLat: 35.0888,
@@ -4366,6 +4592,8 @@ class CuratedRootsCatalog {
       name: 'Kingpin Skinny Pimp',
       primaryGenres: <String>['Memphis Rap', 'Horrorcore'],
       originCity: 'Memphis',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9f9586811a725d48ae9af0ba82158ec8/500x500-000000-80-0-0.jpg',
       originCitySlug: 'memphis',
       originStateCode: 'TN',
       originLat: 35.1612,
@@ -4392,7 +4620,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Hypnotize Minds standout La Chat commanded \'Murder She Spoke\' with fierce unapologetic South Memphis storytelling alongside Gangsta Boo.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/La_Chat',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/La_Chat_in_2022.png/330px-La_Chat_in_2022.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2e3df472a36c08b2ec8c0a5170dff383/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4405,6 +4634,8 @@ class CuratedRootsCatalog {
       name: 'Big Scarr',
       primaryGenres: <String>['Memphis Rap', 'Trap'],
       originCity: 'Memphis',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/125dc7add92daed66f0f12ee36f0a8b0/500x500-000000-80-0-0.jpg',
       originCitySlug: 'memphis',
       originStateCode: 'TN',
       originLat: 35.0792,
@@ -4434,7 +4665,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Memphis phenom Pooh Shiesty delivered the defining viral anthem \'Back in Blood,\' putting raw Memphis cadence atop the Billboard Hot 100.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Pooh_Shiesty',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Pooh_Shiesty_2025.png/330px-Pooh_Shiesty_2025.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7c762377bf93183c6c353389b57779f0/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4455,7 +4687,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Parkway Village dynamo NLE Choppa broke globally as a teenager with \'Shotta Flow,\' merging hyper-energetic Memphis bounce and charismatic showmanship.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/NLE_Choppa',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/NLE_Choppa_2025.png/330px-NLE_Choppa_2025.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d71038f6c1c2010102550e5fad6743a4/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4476,7 +4709,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'North Memphis spark plug Duke Deuce resurrected high-octane crunk dance energy on \'Crunk Ain\'t Dead\' for Quality Control Music.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Duke_Deuce',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Duke_Deuce_DITL_WHTA_2024_%28cropped%29.png/330px-Duke_Deuce_DITL_WHTA_2024_%28cropped%29.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a1a7366bdaa7de357189d4fd8e3b4d29/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4489,6 +4723,8 @@ class CuratedRootsCatalog {
       name: 'Al Kapone',
       primaryGenres: <String>['Memphis Rap', 'Southern Hip-Hop'],
       originCity: 'Memphis',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c234cd736cdc851530e2a6c7cee0a032/500x500-000000-80-0-0.jpg',
       originCitySlug: 'memphis',
       originStateCode: 'TN',
       originLat: 35.1021,
@@ -4517,7 +4753,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Anchoring Houston\'s Geto Boys and solo classics like \'The Diary,\' Brad \'Scarface\' Jordan elevated Southern rap introspection to literary heights.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Scarface_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Scarface_%28rapper%29_%28cropped%29.jpg/330px-Scarface_%28rapper%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/074bd5cebb7637b78d8769d200a9f025/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 140309,
@@ -4539,7 +4776,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Port Arthur\'s Bun B and Pimp C fused church organ chords, Willie Hutch soul, and deep Gulf Coast blues storytelling into one of the South\'s most revered catalogs.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Bun_B',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Bun_B_2025.jpg/330px-Bun_B_2025.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/d7a7551a575e5e55ab20c79a791d0600/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4552,6 +4790,8 @@ class CuratedRootsCatalog {
       name: 'Pimp C',
       primaryGenres: <String>['Southern Hip-Hop', 'Country Rap', 'Soul Rap'],
       originCity: 'Houston',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/29c4b99c84292b07dd223bfa270c46ef/500x500-000000-80-0-0.jpg',
       originCitySlug: 'houston',
       originStateCode: 'TX',
       originLat: 29.7524,
@@ -4573,6 +4813,8 @@ class CuratedRootsCatalog {
       name: 'DJ Screw',
       primaryGenres: <String>['Chopped and Screwed', 'Southern Hip-Hop'],
       originCity: 'Houston',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b8783fa52beedff17573a5b6403e74c7/500x500-000000-80-0-0.jpg',
       originCitySlug: 'houston',
       originStateCode: 'TX',
       originLat: 29.6694,
@@ -4602,7 +4844,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Mixing Houston\'s DJ Screw haze with Hendrix-inspired psychedelic distortion and arena energy, Travis Scott reshaped 2010s–2020s hip-hop sonic staging.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Travis_Scott',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/TravisScott-byPhilipRomano_%28cropped%29.jpg/330px-TravisScott-byPhilipRomano_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/8d8316146026d7e6ce377e314536df62/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4623,7 +4866,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Channeling Pimp C\'s candor and classic Houston bounce alongside fierce freestyling, Megan Thee Stallion commands mainstream rap with unmistakable Texas swagger.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Megan_Thee_Stallion',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Megan_Thee_Stallion_Adweek_pose.jpg/330px-Megan_Thee_Stallion_Adweek_pose.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/55a20b812fec74d0a72d870545fc2123/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4644,7 +4888,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Northside Houston\'s \'People\'s Champ\' Paul Wall brought Swishahouse charisma and iconic custom-grill craftsmanship to Billboard No. 1 with \'The Peoples Champ.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Paul_Wall',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Paul_Wall_%40_SXSW_2022_%2851959068535%29.jpg/330px-Paul_Wall_%40_SXSW_2022_%2851959068535%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/aa5d9889b48efa0fa9927e7ee3565c45/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4665,7 +4910,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Homestead icon Slim Thug built Boss Hogg Outlawz and anchored \'Still Tippin\',\' embodying towering independent Houston pride.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Slim_Thug',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Slim_Thug_2025.jpg/330px-Slim_Thug_2025.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/93276d8fc35e2e71155c4eafec55da55/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4686,7 +4932,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Grammy winner Chamillionaire turned slick Northside wordplay into the global No. 1 smash \'Ridin\'\' before pioneering hip-hop venture investing.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Chamillionaire',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Chamillionaire_July_2008_%28cropped%29.jpg/330px-Chamillionaire_July_2008_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9afd9624a221e96ce66b8deb453e6056/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4699,6 +4946,8 @@ class CuratedRootsCatalog {
       name: 'Mike Jones',
       primaryGenres: <String>['Houston Rap', 'Swishahouse', 'Southern Hip-Hop'],
       originCity: 'Houston',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3364536c06c6a49e6d753a41c6306304/500x500-000000-80-0-0.jpg',
       originCitySlug: 'houston',
       originStateCode: 'TX',
       originLat: 29.8254,
@@ -4726,7 +4975,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'The \'Mo City Don\' Z-Ro fused aching gospel-blues singing with defiant Screwed Up Click rapping across classic Houston albums like \'The Life of Joseph W. McVey.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Z-Ro',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Z-Ro_cropped.jpg/330px-Z-Ro_cropped.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c40c276e6244a169474c4e21a7ced01e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4747,7 +4997,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Rap-A-Lot cult treasure Devin the Dude crafted witty, velvet-smooth stoner-soul classics prized by Dr. Dre, Snoop Dogg, and OutKast alike.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Devin_the_Dude',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Devin_the_Dude_performing_in_2024_%28cropped%29.png/330px-Devin_the_Dude_performing_in_2024_%28cropped%29.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/000edaf42c41fae5836e3db9e1d474a0/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4768,7 +5019,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Celebrated by Houston with official \'Trae Day\' honors, Trae tha Truth paired gravelly street authenticity with tireless Gulf Coast disaster relief.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Trae_tha_Truth',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Trae_tha_Truth_at_Essence_Festival_of_Culture_July_2025_%28cropped%29_%28cropped%29.jpg/330px-Trae_tha_Truth_at_Essence_Festival_of_Culture_July_2025_%28cropped%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/6c52d7c88962b50bb81f2253349bb966/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4789,7 +5041,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Herschelwood icon Lil\' Keke authored \'Southside\' and \'Don\'t Mess wit Texas,\' becoming an enduring ambassador for DJ Screw\'s Southside Houston movement.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lil%27_Keke',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Missouri_City_Juneteenth_Celebration%2C_TX_6-15-24%2C_Lil%27_Keke_%28cropped%29.jpg/330px-Missouri_City_Juneteenth_Celebration%2C_TX_6-15-24%2C_Lil%27_Keke_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/495c4d93f17370f5d3d53a6b6f3df7b4/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4802,6 +5055,8 @@ class CuratedRootsCatalog {
       name: 'Fat Pat',
       primaryGenres: <String>['Houston Rap', 'Screwed Up Click'],
       originCity: 'Houston',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/832cfffed88b288d2b98b891ee6820b8/500x500-000000-80-0-0.jpg',
       originCitySlug: 'houston',
       originStateCode: 'TX',
       originLat: 29.6624,
@@ -4823,6 +5078,8 @@ class CuratedRootsCatalog {
       name: 'Big Hawk',
       primaryGenres: <String>['Houston Rap', 'Screwed Up Click'],
       originCity: 'Houston',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2a1c665e20d3e69c8f0748c29322472a/500x500-000000-80-0-0.jpg',
       originCitySlug: 'houston',
       originStateCode: 'TX',
       originLat: 29.6581,
@@ -4843,6 +5100,8 @@ class CuratedRootsCatalog {
       name: 'Big Moe',
       primaryGenres: <String>['Houston Rap', 'Chopped and Screwed', 'R&B'],
       originCity: 'Houston',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/ae63046e51d26a63fd29df1330bd352e/500x500-000000-80-0-0.jpg',
       originCitySlug: 'houston',
       originStateCode: 'TX',
       originLat: 29.6798,
@@ -4872,7 +5131,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Fifth Ward firebrand Willie D brought razor-sharp political defiance and fierce energy as co-anchor of Houston\'s legendary Geto Boys.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Willie_D',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/WillieD2017.png/330px-WillieD2017.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/0b1334db3cb971d62ae87de186afb46e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4894,7 +5154,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Unforgettable Geto Boys showman Richard \'Bushwick Bill\' Shaw brought surreal theater and dark horrorcore energy to Houston classics until 2019.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Bushwick_Bill',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Bushwick_Bill_pic_%28cropped%29.jpg/330px-Bushwick_Bill_pic_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/01d8ee83f1bd5da3aaba1eb5403a3373/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4915,7 +5176,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Alief vocalist-rapper Don Toliver pairs cosmic wailing falsetto and Houston bounce on Cactus Jack standouts like \'Heaven or Hell\' and \'Hardstone Psycho.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Don_Toliver',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Don_Toliver_at_nitrous_octane_world_tour_leg_2_in_Oslo_%28cropped%29.jpg/330px-Don_Toliver_at_nitrous_octane_world_tour_leg_2_in_Oslo_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2670219ffd5035c27aab2295dca242dd/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4938,7 +5200,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Dallas-born lyricist Tracy Curry (The D.O.C.) bridged Texas precision with Ruthless Records and Dr. Dre\'s classic West Coast era.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/The_D.O.C.',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/DOC_2025_%28cropped%29.jpg/330px-DOC_2025_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/56c38c6b87f1b2271176182d8e8cbffd/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4959,7 +5222,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Dallas icon Erykah Badu fused Billie Holiday phrasing, jazz warmth, and J Dilla / OutKast hip-hop bounce into the crown jewel of the neo-soul movement.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Erykah_Badu',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Erykah_Badu_at_EssenceFest_2025_-_01_%28cropped%29.jpg/330px-Erykah_Badu_at_EssenceFest_2025_-_01_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/559a518d415c84c4e41515c77057fc9c/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -4980,7 +5244,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Oak Cliff breakout Markies Conway (Yella Beezy) pushed modern Dallas rap back onto national radio with \'That\'s on Me\' and relentless regional anthems.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Yella_Beezy',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Yella_Beezy_2025.jpg/330px-Yella_Beezy_2025.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/1e7baec2e2c42695de3a1e431d50678e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5001,7 +5266,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Booming baritone Xavier Landum (BigXthaPlug) took brass-driven Texas soul samples global with \'Texas,\' \'Mmhmm,\' and \'TAKE CARE.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/BigXthaPlug',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/BigXthaPlug_2026.png/330px-BigXthaPlug_2026.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3f6d083ad4de06b9cab0c838083cc3fe/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5014,6 +5280,8 @@ class CuratedRootsCatalog {
       name: 'MO3',
       primaryGenres: <String>['Southern Hip-Hop', 'Melodic Rap'],
       originCity: 'Dallas',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/763ff59c0892050a0f37fd47bdcb9e7b/500x500-000000-80-0-0.jpg',
       originCitySlug: 'dallas',
       originStateCode: 'TX',
       originLat: 32.7429,
@@ -5034,6 +5302,8 @@ class CuratedRootsCatalog {
       name: 'Trapboy Freddy',
       primaryGenres: <String>['Dallas Rap', 'Trap'],
       originCity: 'Dallas',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/27f840d93ae52925cfaa85adc2184e37/500x500-000000-80-0-0.jpg',
       originCitySlug: 'dallas',
       originStateCode: 'TX',
       originLat: 32.7192,
@@ -5059,7 +5329,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'North Dallas hitmaker Dorrough Music sparked a nationwide viral bounce wave with the platinum smash \'Ice Cream Paint Job.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Dorrough',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Dorrough_Music.jpg/330px-Dorrough_Music.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/580d554a4dc298ef34378703375beea9/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5072,6 +5343,8 @@ class CuratedRootsCatalog {
       name: 'Big Tuck',
       primaryGenres: <String>['Dallas Rap', 'Southern Hip-Hop'],
       originCity: 'Dallas',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/ff27c5bd7fb94912d72c33d31b5f8881/500x500-000000-80-0-0.jpg',
       originCitySlug: 'dallas',
       originStateCode: 'TX',
       originLat: 32.7356,
@@ -5089,6 +5362,8 @@ class CuratedRootsCatalog {
       name: 'Tum Tum',
       primaryGenres: <String>['Dallas Rap', 'Southern Hip-Hop'],
       originCity: 'Dallas',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/27df8c4f43612b1a28f7dc6f6046399f/500x500-000000-80-0-0.jpg',
       originCitySlug: 'dallas',
       originStateCode: 'TX',
       originLat: 32.7084,
@@ -5115,7 +5390,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Dallas breakout artist Dashawn Robertson (Lil Loaded) earned national acclaim with \'6locc 6a6y\' before passing away in Dallas at age 20.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lil_Loaded',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Lil_Loaded.png/330px-Lil_Loaded.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/01802186ae62549d9ab0740d2c4471f7/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-lilloaded-dallas'],
@@ -5137,7 +5413,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Raised in Grapevine near Dallas, Post Malone fused trap drums, grunge melancholy, and folk warmth to break streaming records worldwide.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Post_Malone',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Post_Malone_July_2021_%28cropped%29.jpg/330px-Post_Malone_July_2021_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a5a8cca44e7eab2db7d44e039bed2574/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5158,7 +5435,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Park Row\'s Misharron Allen (Asian Doll) became the first woman signed to Gucci Mane\'s 1017 Eskimo, blending fierce Dallas bravado with global drill energy.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Asian_Doll',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Asian_Doll_on_Talk_of_the_Town.jpg/330px-Asian_Doll_on_Talk_of_the_Town.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7699867b5710e236c626abdbfe531288/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5170,6 +5448,8 @@ class CuratedRootsCatalog {
       name: 'Go Yayo',
       primaryGenres: <String>['DFW Rap', 'Trap', 'Southern Hip-Hop'],
       originCity: 'Dallas',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/cover/1c5259f26beb118c587ee3a06a6eca57/500x500-000000-80-0-0.jpg',
       originCitySlug: 'dallas',
       originStateCode: 'TX',
       originLat: 32.7254,
@@ -5187,6 +5467,8 @@ class CuratedRootsCatalog {
       name: 'Tay-K',
       primaryGenres: <String>['DFW Rap', 'Trap'],
       originCity: 'Dallas',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/ca1dd40c9114806f4f94b151f6dab716/500x500-000000-80-0-0.jpg',
       originCitySlug: 'dallas',
       originStateCode: 'TX',
       originLat: 32.7357,
@@ -5214,7 +5496,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Pleasant Grove Grammy winner Bobby Sessions penned civic anthems for \'The Hate U Give\' and Megan Thee Stallion\'s \'Savage\' remix.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Bobby_Sessions',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Bobby_Sessions_in_2022.jpg/330px-Bobby_Sessions_in_2022.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/fb8fa08b92c40411598cf85492cd78f0/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5226,6 +5509,8 @@ class CuratedRootsCatalog {
       name: 'Headwreck',
       primaryGenres: <String>['Dallas Rap', 'Southern Hip-Hop'],
       originCity: 'Dallas',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/bc6d352b3e6ffcf4ae88e987a1d9b067/500x500-000000-80-0-0.jpg',
       originCitySlug: 'dallas',
       originStateCode: 'TX',
       originLat: 32.7412,
@@ -5242,6 +5527,8 @@ class CuratedRootsCatalog {
       name: 'Fat B (DSR)',
       primaryGenres: <String>['Dallas Rap', 'Southern Hip-Hop'],
       originCity: 'Dallas',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/71127b415e22b3835e92a9a39f33e89b/500x500-000000-80-0-0.jpg',
       originCitySlug: 'dallas',
       originStateCode: 'TX',
       originLat: 32.7135,
@@ -5267,7 +5554,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Texas breakout Quin NFN united Austin and Dallas audiences with high-tempo melodies and viral freestyle runs like \'Talking My Shit.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Quin_NFN',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Quin_NFN_2024.png/330px-Quin_NFN_2024.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/597ff6e07dd29eaad8013927f58f912f/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5288,7 +5576,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Rapid-fire bilingual MC Snow Tha Product built an independent empire out of North Texas, dazzling fans across English and Spanish hip-hop alike.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Snow_Tha_Product',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Snow_Tha_Product.jpg/330px-Snow_Tha_Product.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/0ef536e932c0ad46960923cca016f009/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5300,6 +5589,8 @@ class CuratedRootsCatalog {
       name: 'B.Hamp',
       primaryGenres: <String>['Dallas Rap', 'Pop Rap'],
       originCity: 'Dallas',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a03ce1ca681f523b5739ebe9376eff18/500x500-000000-80-0-0.jpg',
       originCitySlug: 'dallas',
       originStateCode: 'TX',
       originLat: 32.7021,
@@ -5327,7 +5618,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Slip-N-Slide icon Trick Daddy gave Liberty City its eternal anthems \'I\'m a Thug\' and \'Take It to da House,\' carrying raw Miami soul worldwide.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Trick_Daddy',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Trick_Daddy_2015.jpg/330px-Trick_Daddy_2015.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7ffbb64376a7a64afa1f912bd45244e2/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5348,7 +5640,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Carol City\'s Rick Ross built Maybach Music Group on luxury orchestral soul beats and booming Miami bravado.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Rick_Ross',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Rick_Ross_in_the_trap%21_%28cropped%29.jpg/330px-Rick_Ross_in_the_trap%21_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/660150a3d74c7974d0d41dc79e2ad1d7/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 4022281,
@@ -5361,6 +5654,8 @@ class CuratedRootsCatalog {
       name: '2 Live Crew',
       primaryGenres: <String>['Miami Bass', 'Southern Hip-Hop', 'Electro'],
       originCity: 'Miami',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/520518a02714d6f073777e893d9a3013/500x500-000000-80-0-0.jpg',
       originCitySlug: 'miami',
       originStateCode: 'FL',
       originLat: 25.8294,
@@ -5387,7 +5682,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Little Havana\'s \'Mr. 305\' Armando Pérez evolved from Lil Jon-backed Miami crunk freestyles into a globe-trotting bilingual arena icon.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Pitbull_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Pitbull_%2852703405994%29_%28cropped%29.jpg/330px-Pitbull_%2852703405994%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f755bcad19948129e670598a52d3f874/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5408,7 +5704,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Liberty City\'s \'Da Baddest Bitch\' Trina stormed onto Trick Daddy\'s \'Nann Nigga\' and reigned as Miami\'s fearless queen of Southern hip-hop.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Trina',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Trina_Bleu_Magazine_Signing.jpg/330px-Trina_Bleu_Magazine_Signing.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/333c37038ac20ed93394470a2f35e8d6/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5429,7 +5726,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Pompano Beach\'s Bill Kapri (Kodak Black) fused Haitian-American pride, raw confession, and unmistakable drawl into platinum hits like \'Super Gremlin.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Kodak_Black',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Kodak_Black_2022.png/330px-Kodak_Black_2022.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/ea8a331290d65200aaf09a7748975079/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5450,7 +5748,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Emerging from Carol City\'s Raider Klan underground, Denzel Curry fuses Three 6 Mafia bounce, punk ferocity, and intricate Floridian lyricism.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Denzel_Curry',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Denzel_Curry_Boston_2025_%28cropped%29.jpg/330px-Denzel_Curry_Boston_2025_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f0d047c02138800e4921a46f4b72f995/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5471,7 +5770,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Carol City\'s Tramar Dillard (Flo Rida) fused Miami bass hooks and infectious pop energy into record-shattering No. 1 hits including \'Low.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Flo_Rida',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Flo_Rida_%2855415823772%29_%28cropped%29.jpg/330px-Flo_Rida_%2855415823772%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/874be1584f9f2dd969bb8cce97916f37/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5492,7 +5792,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Slip-N-Slide powerhouse Plies delivered raw Florida storytelling and platinum R&B-rap hits including \'Shawty\' and \'Bust It Baby.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Plies_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Plies_%28rapper%29.jpg/330px-Plies_%28rapper%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/3b6087fe928188c6bbc465845f66f9a8/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5513,7 +5814,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Liberty City\'s Jatavia Johnson (JT) propelled City Girls from Miami\'s underground into a cultural force fusing fearless bass cadence and razor wit.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/JT_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/JT_July_2018.png/330px-JT_July_2018.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/fc19ba96dc39e500dc3a4df53a9d9f4e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5534,7 +5836,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Opa-locka\'s Caresha Brownlee (Yung Miami) brought electric Miami club charisma across City Girls hits and her Emmy-nominated media empire.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Yung_Miami',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Yung_Miami.png/330px-Yung_Miami.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/497490df4e414906877835279b7650dc/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5555,7 +5858,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Broward County\'s Ace Hood turned high-speed intensity and motivational hits like \'Bugatti\' and \'Hustle Hard\' into enduring Miami-era staples.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Ace_Hood',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Ace_Hood_side_profile_%28cropped%29.jpg/330px-Ace_Hood_side_profile_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/169f9d2fecaaecf96ea22d2416ae9520/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5568,6 +5872,8 @@ class CuratedRootsCatalog {
       name: 'Gunplay',
       primaryGenres: <String>['Miami Rap', 'Hardcore Hip-Hop'],
       originCity: 'Miami',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/b609d2a9353f7af4340199a7dd7b76c8/500x500-000000-80-0-0.jpg',
       originCitySlug: 'miami',
       originStateCode: 'FL',
       originLat: 25.9512,
@@ -5594,7 +5900,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Opa-locka\'s Brisco represented Dade County inside Poe Boy / Cash Money, keeping classic Miami street cadence alive.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Brisco_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Brisco.jpg/330px-Brisco.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/e7319510839c9576dd623fea3e36f422/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5607,6 +5914,8 @@ class CuratedRootsCatalog {
       name: 'Ball Greezy',
       primaryGenres: <String>['Miami Rap', 'R&B', 'Miami Bass'],
       originCity: 'Miami',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/99b0b9240db5529ebe0336862e8c3f7c/500x500-000000-80-0-0.jpg',
       originCitySlug: 'miami',
       originStateCode: 'FL',
       originLat: 25.9281,
@@ -5633,7 +5942,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'West Miami indie icon Pouya fused rapid-fire Bone Thugs cadences with gritty South Florida bass alongside \$uicideboy\$ and Denzel Curry.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Pouya',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Pouya_2019_%28cropped%29.jpg/330px-Pouya_2019_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/f58501013f543d42ea50cd4f4a5858d0/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5655,7 +5965,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Florida genre-bender Jahseh Onfroy bridged raw distorted bass, acoustic vulnerability, and punk angst to define the SoundCloud rap era.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/XXXTentacion',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Xxxtentacion_%28cropped%29.jpg/330px-Xxxtentacion_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/62e6edfaf5461eeb5b7310903229607a/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-xxxtentacion-fl'],
@@ -5677,7 +5988,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Broward County\'s Ski Mask the Slump God flipped cartoon pop references and blistering rhythmic leaps alongside XXXTentacion in Members Only.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Ski_Mask_the_Slump_God',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Ski_Mask_The_Slump_God_%282018%29.jpg/330px-Ski_Mask_The_Slump_God_%282018%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/2a4c612826cd83bf1a4fe371f410abaf/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5689,6 +6001,8 @@ class CuratedRootsCatalog {
       name: 'Ice Billion Berg',
       primaryGenres: <String>['Miami Rap', 'Southern Hip-Hop'],
       originCity: 'Miami',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/96f95602728725184ec3578429465604/500x500-000000-80-0-0.jpg',
       originCitySlug: 'miami',
       originStateCode: 'FL',
       originLat: 25.8442,
@@ -5714,7 +6028,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Carol City producer-MC SpaceGhostPurrp founded Raider Klan, bridging lo-fi Memphis tape grit directly into modern cloud rap and A\$AP Mob.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/SpaceGhostPurrp',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/SpaceGhostPurrp_2013.jpg/330px-SpaceGhostPurrp_2013.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a810f54400dd00120670ddb3434b924f/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5737,7 +6052,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Anchored by Black Thought and Questlove, Philadelphia\'s The Roots turned live soul-jazz musicianship into hip-hop\'s most durable ensemble legacy.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Black_Thought',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/The_Roots_at_2026_Montreux_Jazz_Festival-12.jpg/330px-The_Roots_at_2026_Montreux_Jazz_Festival-12.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/291cb4ff470e4ecbb8dabf915f07ab9e/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 43680,
@@ -5759,7 +6075,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'North Philly\'s Meek Mill carried high-octane street battle passion into stadium anthems like \'Dreams and Nightmares\' and criminal-justice reform.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Meek_Mill',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Meek.jpg/330px-Meek.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/741cca5221a05446b21e3bbea0bb4dd1/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 313865761,
@@ -5781,7 +6098,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'South Philly\'s \'Broad Street Bully\' Beanie Sigel led State Property on Roc-A-Fella, pairing raw gravel confession with soul-sample power on \'The Truth.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Beanie_Sigel',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Beanie_Sigel_%28tHEMq0B7URw%29_%28cropped%29.png/330px-Beanie_Sigel_%28tHEMq0B7URw%29_%28cropped%29.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a9de86d02f8c64f09d63eb4c693d4469/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5802,7 +6120,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'North Philly\'s Freeway voiced urgent spiritual fire over Just Blaze soul chops on \'Philadelphia Freeway\' and the eternal classic \'What We Do.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Freeway_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Freewayj.png/330px-Freewayj.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/bece91dc79e5361e8d482dda026457dd/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5823,7 +6142,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Philadelphia\'s Lil Uzi Vert fused rockstar energy, hyper-melodic synth hooks, and Atlanta trap influence to define a generation.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Lil_Uzi_Vert',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Lil_Uzi_Vert_%282018%29.png/330px-Lil_Uzi_Vert_%282018%29.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/aee2db9a69abb62ae05b644d0ea68055/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       itunesArtistId: 940710524,
@@ -5845,7 +6165,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Grammy winner Eve rose from West Philly as Ruff Ryders\' First Lady, uniting raw battle poise with global crossover smashes like \'Let Me Blow Ya Mind.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Eve_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Eve_2011_cropped.jpg/330px-Eve_2011_cropped.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/9f2e6d75d4de466c50da8ba3b312dbb8/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5866,7 +6187,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'With DJ Jazzy Jeff, West Philly\'s Fresh Prince won the very first Grammy Award for Best Rap Performance and carried hip-hop humor across global cinema.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Will_Smith',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/TechCrunch_Disrupt_San_Francisco_2019_-_Day_1_%2848834070763%29_%28cropped%29.jpg/330px-TechCrunch_Disrupt_San_Francisco_2019_-_Day_1_%2848834070763%29_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7754658e4932fec19e183aaba77b1b80/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5887,7 +6209,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'West Philly pioneer Schoolly D forged \'P.S.K. What Does It Mean?\' in 1985—widely credited as inventing gangsta rap and directly inspiring Ice-T and N.W.A.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Schoolly_D',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Schooly-d-house-of-blues-2012.jpg/330px-Schooly-d-house-of-blues-2012.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7ceaee19792e0da74283afc47a7df9cb/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5908,7 +6231,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'West Philly punchline specialist Cassidy turned lethal DVD battle dominance into platinum Swizz Beatz hits \'Hotel\' and \'I\'m a Hustla.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Cassidy_%28rapper%29',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Cassidy_85_South_Show_2023.png/330px-Cassidy_85_South_Show_2023.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/fccaf0f964651a3417ae520bc2a7c1af/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5929,7 +6253,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Major Figgas founder Gillie Da Kid bridged North Philly battle lore and modern hip-hop media as co-host of \'Million Dollaz Worth of Game.\'',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Gillie_da_Kid',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Gillie_da_Kid.jpg/330px-Gillie_da_Kid.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/274d23276e35cf1d1de0085a2e2dac78/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -5942,6 +6267,8 @@ class CuratedRootsCatalog {
       name: 'Peedi Crakk',
       primaryGenres: <String>['Philly Rap', 'East Coast Hip-Hop'],
       originCity: 'Philadelphia',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7d151179c5aaad202239b4ada093eba6/500x500-000000-80-0-0.jpg',
       originCitySlug: 'philadelphia',
       originStateCode: 'PA',
       originLat: 39.9812,
@@ -5960,6 +6287,8 @@ class CuratedRootsCatalog {
       name: 'AR-AB',
       primaryGenres: <String>['Philly Rap', 'Hardcore Hip-Hop'],
       originCity: 'Philadelphia',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a69d9b6e99f96dd79ef07021a92dd0f3/500x500-000000-80-0-0.jpg',
       originCitySlug: 'philadelphia',
       originStateCode: 'PA',
       originLat: 40.0042,
@@ -5977,6 +6306,8 @@ class CuratedRootsCatalog {
       name: 'Kur',
       primaryGenres: <String>['Philly Rap', 'Storytelling Rap'],
       originCity: 'Philadelphia',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/c66fc8e7b46c79fa05cc95bc98947a2b/500x500-000000-80-0-0.jpg',
       originCitySlug: 'philadelphia',
       originStateCode: 'PA',
       originLat: 40.0612,
@@ -6002,7 +6333,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'North Philly visionary Tierra Whack dazzled music with the Grammy-nominated 15-minute audiovisual suite \'Whack World,\' fusing surreal humor and lyrical agility.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Tierra_Whack',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Tierra_Whack_MoMA_2018_%28cropped%29.jpg/330px-Tierra_Whack_MoMA_2018_%28cropped%29.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/551801d31eb5b3ee670707e82ecbc05c/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -6024,7 +6356,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Germantown, Philadelphia melodic artist Rakim Allen (PnB Rock) fused vulnerable R&B hooks with East Coast street rap before his tragic passing in South Los Angeles.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/PnB_Rock',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/PnB_Rock_performing_in_2016.png/330px-PnB_Rock_performing_in_2016.png',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/a45639e7d64a65275541499967d51dcc/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       memorialIds: <String>['mem-pnbrock-la'],
@@ -6037,6 +6370,8 @@ class CuratedRootsCatalog {
       name: 'Leaf Ward',
       primaryGenres: <String>['Philly Rap', 'Street Rap'],
       originCity: 'Philadelphia',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/70da45e4483721c5ea0c230fe18be57e/500x500-000000-80-0-0.jpg',
       originCitySlug: 'philadelphia',
       originStateCode: 'PA',
       originLat: 39.9498,
@@ -6062,7 +6397,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Dream Chasers veteran Omelly anchored North Philly\'s 2010s surge alongside his cousin Meek Mill with booming street anthems.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Meek_Mill',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Meek.jpg/330px-Meek.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/88953ce5d76876a66d232272be295a82/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -6083,7 +6419,8 @@ class CuratedRootsCatalog {
       bioSummary:
           'Half of Young Gunz, South Philly\'s Young Chris dazzled on \'Can\'t Stop, Won\'t Stop\' and influenced cadences across a generation of East Coast MCs.',
       wikipediaUrl: 'https://en.wikipedia.org/wiki/Young_Chris',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Young_Chris_by_Sandra_Alphonse.jpg/330px-Young_Chris_by_Sandra_Alphonse.jpg',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7bf30059522802d1ec5304f9b0a607d0/500x500-000000-80-0-0.jpg',
       imageLicense: 'CC BY-SA / Public Domain (Wikimedia Commons)',
       imageCredit: 'Wikimedia Commons / Wikipedia',
       isHipHopLegend: true,
@@ -6096,6 +6433,8 @@ class CuratedRootsCatalog {
       name: 'Neef Buck',
       primaryGenres: <String>['Philly Rap', 'East Coast Hip-Hop'],
       originCity: 'Philadelphia',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/7bf30059522802d1ec5304f9b0a607d0/500x500-000000-80-0-0.jpg',
       originCitySlug: 'philadelphia',
       originStateCode: 'PA',
       originLat: 39.9312,
@@ -6114,6 +6453,8 @@ class CuratedRootsCatalog {
       name: 'Sparks (State Property)',
       primaryGenres: <String>['Philly Rap', 'East Coast Hip-Hop'],
       originCity: 'Philadelphia',
+      imageUrl:
+          'https://cdn-images.dzcdn.net/images/artist/5600a9910f02a63b4da3c0ac38a8945d/500x500-000000-80-0-0.jpg',
       originCitySlug: 'philadelphia',
       originStateCode: 'PA',
       originLat: 39.9228,

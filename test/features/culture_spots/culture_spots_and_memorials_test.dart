@@ -169,12 +169,20 @@ void main() {
           reason: 'Empty portraitUrl on memorial ${memorial.id}',
         );
         expect(
-          portrait.startsWith('https://commons.wikimedia.org/') ||
+          portrait.startsWith('https://cdn-images.dzcdn.net/') ||
               portrait.startsWith('https://upload.wikimedia.org/') ||
-              portrait.startsWith('assets/memorials/'),
+              portrait.startsWith('assets/memorials/') ||
+              (portrait.startsWith('https://') &&
+                  portrait.contains('.mzstatic.com/')),
           isTrue,
           reason:
               'Unexpected portraitUrl source "$portrait" on ${memorial.id}',
+        );
+        expect(
+          portrait.contains('Special:FilePath'),
+          isFalse,
+          reason:
+              'Direct verified URL required (no Special:FilePath redirect) on ${memorial.id}',
         );
         expect(memorial.address.trim(), isNotEmpty);
         expect(memorial.latitude, inInclusiveRange(24.0, 50.0));

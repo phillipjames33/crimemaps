@@ -42,280 +42,280 @@ class CuratedMemorialRepository implements MemorialRepository {
   static const Map<String, String> _portraitUrlsById = <String, String>{
     // West Coast & Los Angeles
     'mem-tupac-vegas':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Tupac_Shakur_in_1995.jpg',
+        'assets/memorials/tupac.jpg',
     'mem-tupac-la':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Tupac_Shakur_in_1995.jpg',
+        'assets/memorials/tupac.jpg',
     'mem-biggie-la': 'assets/memorials/biggie.jpg',
     'mem-nipsey-la':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Soundtrack_Beat_Battle_Judging_Panel_March2011_(cropped).jpg',
+        'assets/memorials/nipsey.jpg',
     'mem-popsmoke-la':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Pop_Smoke_2020_(2).jpg',
+        'assets/memorials/popsmoke.jpg',
     'mem-pnbrock-la':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/PnB_Rock_performing_in_2016.png',
+        'assets/memorials/pnbrock.jpg',
     'mem-drakeo-la':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Palm_tree_expo_park_banc_california_stadium.jpg',
+        'assets/memorials/drakeo_venue.jpg',
     'mem-eazye-compton':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Eazy_E_headshot.jpg',
+        'assets/memorials/eazye.jpg',
     'mem-natedogg-longbeach': 'assets/memorials/natedogg.jpg',
     'mem-coolio-la':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Coolio_2.jpg',
+        'assets/memorials/coolio.jpg',
     'mem-thejacka-oakland':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Oakland_skyline.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/c1b562c26f0f5867c9e2b33d7a3d41d9/500x500-000000-80-0-0.jpg',
     'mem-slim400-inglewood':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/The_Forum_Inglewood_2014.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/f0e866a1f76f00db3f8ee35a7ca5bd45/500x500-000000-80-0-0.jpg',
     'mem-lilpeep-tucson':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Lil-Peep_PrettyPuke_Photoshoot.png',
+        'assets/memorials/lilpeep.jpg',
     'mem-shockg-oakland':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Shock_G_aka_Humpty_(288900903)_(cropped).jpg',
+        'assets/memorials/shockg.jpg',
     'mem-macmiller-la':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Mac_Miller_(7)_%E2%80%93_splash!_Festival_20_(2017)_(cropped).jpg',
+        'assets/memorials/macmiller.jpg',
     'mem-mausberg-compton':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Compton_Martin_Luther_King_Jr_Memorial.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/1112c99b37ea5852422dc6bc0d1a65c1/500x500-000000-80-0-0.jpg',
     'mem-halfounce-la':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Wilshire_Boulevard_Koreatown_Los_Angeles.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/d97f2ad5d9291c435ba46f47b19cd83e/500x500-000000-80-0-0.jpg',
     'mem-moneysignsuede-la':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Pacific_Boulevard_Huntington_Park.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/dfd6a8419bb5906bf49ea6035d0584b0/500x500-000000-80-0-0.jpg',
 
     // Atlanta
     'mem-kingvon-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/King_Von.png',
+        'assets/memorials/kingvon.jpg',
     'mem-bankrollfresh-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Bankroll_Fresh.jpg',
+        'assets/memorials/bankrollfresh.jpg',
     'mem-shawtylo-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Atlanta_from_Jackson_Street_Bridge.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/077c312325eb22fe0bc35892fc07f35b/500x500-000000-80-0-0.jpg',
     'mem-richhomiequan-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Rich_Homie_Quan_at_Under_The_Influence_Tour_(cropped).jpg',
+        'assets/memorials/richhomiequan.jpg',
     'mem-trouble-conyers':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Midtown_Atlanta_skyline_at_night.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/c08da76a4c68549ea3a8dd0c37b7020d/500x500-000000-80-0-0.jpg',
     'mem-takeoff-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Takeoff_performing_with_Migos_in_2017_(36471054572).jpg',
+        'assets/memorials/takeoff.jpg',
     'mem-lilkeed-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/State_Farm_Arena_2019.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/873ef941f1d0afc0eed2b15de15ccacb/500x500-000000-80-0-0.jpg',
     'mem-lefteye-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Lisa_Lopes.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/e2dac864e9a4f947416486a4baeba3c2/500x500-000000-80-0-0.jpg',
     'mem-ricowade-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Outkast_Coachella_2014.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/64c0ef9c438a5a792c645b75509cf422/500x500-000000-80-0-0.jpg',
     'mem-lilmarlo-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Atlanta_Skyline_from_Buckhead.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/910c64449686587a974a528c4e354940/500x500-000000-80-0-0.jpg',
     'mem-chriskelly-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Kris_Kross_1992.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/11073bc1bf7296d603998014c21f7226/500x500-000000-80-0-0.jpg',
     'mem-slimdunkin-atlanta':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Tabernacle_Atlanta.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/ad55bb30b5bbf841d704ef66a2590282/500x500-000000-80-0-0.jpg',
 
     // Memphis
     'mem-youngdolph-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Young_Dolph_February_2017.png',
+        'assets/memorials/youngdolph.jpg',
     'mem-lordinfamous-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Three_6_Mafia_2006.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/d81587cccd1e95bea3e96c87dde49020/500x500-000000-80-0-0.jpg',
     'mem-koopstaknicca-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Beale_Street_at_night.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/17d2bcf6c030633ea93dc2a7f8bd971f/500x500-000000-80-0-0.jpg',
     'mem-gangstaboo-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Gangsta_Boo_performing_at_House_of_Blues_(cropped).jpg',
+        'assets/memorials/gangstaboo.jpg',
     'mem-bigscarr-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/FedExForum_Memphis_TN_2013.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/125dc7add92daed66f0f12ee36f0a8b0/500x500-000000-80-0-0.jpg',
     'mem-snootiewild-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Snootie_WIld.jpg',
+        'assets/memorials/snootiewild.jpg',
     'mem-princessloko-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Sun_Studio_in_Memphis_TN.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/2e2c2c45bb9017a9ac8ff4f86b12f8ba/500x500-000000-80-0-0.jpg',
     'mem-lottacashdesto-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Memphis_skyline_from_Mud_Island.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/47349f837edf60064944d96f519c9c29/500x500-000000-80-0-0.jpg',
     'mem-isaachayes-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Isaac_Hayes_1973.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/e5c5e694c8a6d6c59d55e4555979161a/500x500-000000-80-0-0.jpg',
     'mem-williemitchell-memphis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Royal_Studios_Memphis.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/339ff3722260f2ea35be5c04ef38acc1/500x500-000000-80-0-0.jpg',
 
     // Houston & Port Arthur
     'mem-takeoff-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Takeoff_performing_with_Migos_in_2017_(36471054572).jpg',
+        'assets/memorials/takeoff.jpg',
     'mem-djscrew-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Robert_Earl_Davis.png',
+        'assets/memorials/djscrew.jpg',
     'mem-fatpat-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Houston_Skyline.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/832cfffed88b288d2b98b891ee6820b8/500x500-000000-80-0-0.jpg',
     'mem-bighawk-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Houston_night_skyline.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/2a1c665e20d3e69c8f0748c29322472a/500x500-000000-80-0-0.jpg',
     'mem-bigpokey-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Center_2013.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/245b5fbad78b15e68e964d9cd43a7119/500x500-000000-80-0-0.jpg',
     'mem-bigmoe-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/SugarHill_Recording_Studios_Houston.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/ae63046e51d26a63fd29df1330bd352e/500x500-000000-80-0-0.jpg',
     'mem-snootiewild-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Snootie_WIld.jpg',
+        'assets/memorials/snootiewild.jpg',
     'mem-pimpc-portarthur':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Smoke-queen-and-pimpc.jpg',
+        'assets/memorials/pimpc.jpg',
     'mem-pimpc-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Smoke-queen-and-pimpc.jpg',
+        'assets/memorials/pimpc.jpg',
     'mem-bushwickbill-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Bushwick_Bill_2013.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/01d8ee83f1bd5da3aaba1eb5403a3373/500x500-000000-80-0-0.jpg',
     'mem-bigmello-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Houston_skyline_at_dusk.jpg',
+        'https://cdn-images.dzcdn.net/images/cover/cdf1cc2d86bc7d98b649857dfe66deb2/500x500-000000-80-0-0.jpg',
     'mem-beatking-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Houston_Downtown_Skyline_2019.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/343cd6e46e11a5a13e625205ff2923d5/500x500-000000-80-0-0.jpg',
     'mem-bigsteve-houston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Houston_Texas_Skyline.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/bf29703a642f12623fc830a014a2e93a/500x500-000000-80-0-0.jpg',
 
     // Dallas
     'mem-mo3-dallas':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/MO3_being_interviewed_in_2019.png',
+        'assets/memorials/mo3.jpg',
     'mem-lilloaded-dallas':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Lil_Loaded.png',
+        'assets/memorials/lilloaded.jpg',
     'mem-droguapo-dallas':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Dallas_skyline_at_night.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/c50be7fced608c95199ba162c4a90b86/500x500-000000-80-0-0.jpg',
     'mem-bfgstraap-dallas':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Trees_Deep_Ellum_Dallas.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/879fa60c7473ce473537efcc889efbd1/500x500-000000-80-0-0.jpg',
     'mem-royhargrove-dallas':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Roy_Hargrove_2007.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/417cd23015ef70cb59efc6d97d301452/500x500-000000-80-0-0.jpg',
     'mem-blindlemon-dallas':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Blind_Lemon_Jefferson.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/9b66df4b913250876cf8ec4245b67422/500x500-000000-80-0-0.jpg',
 
     // Miami & South Florida
     'mem-xxxtentacion-fl':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Xxxtentacion_(cropped).jpg',
+        'assets/memorials/xxxtentacion.jpg',
     'mem-xxxtentacion-miami':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Xxxtentacion_(cropped).jpg',
+        'assets/memorials/xxxtentacion.jpg',
     'mem-freshkidice-miami':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/2_Live_Crew_1990.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/0082ff45d50efb1cfd13393fa204d09d/500x500-000000-80-0-0.jpg',
     'mem-brothermarquis-miami':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Criteria_Studios_Miami.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/da424ee941d538db6456e5d2e514901b/500x500-000000-80-0-0.jpg',
     'mem-wavynavypooh-miami':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Miami_Panorama_2014.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/0e7ae8a67857518474704a3162a3b564/500x500-000000-80-0-0.jpg',
     'mem-wizdawizard-miami':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/AmericanAirlines_Arena_Miami.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/6d796b4e99cf447fd622519331f55f26/500x500-000000-80-0-0.jpg',
     'mem-blowfly-miami':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Blowfly_performing_live.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/cdf75834e502efa3fc49a49900defd0d/500x500-000000-80-0-0.jpg',
     'mem-bettywright-miami':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Betty_Wright_1974.JPG',
+        'https://cdn-images.dzcdn.net/images/artist/7a3eb7b28e000a5c78f9bff000c626a3/500x500-000000-80-0-0.jpg',
 
     // Other South Coast-to-Coast Landmarks
     'mem-camoflauge-savannah':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Savannah_Historic_District.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/f628006518f466b92d54780f9a2b3b6c/500x500-000000-80-0-0.jpg',
     'mem-souljaslim-nola':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/New_Orleans_Skyline.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/20373d6a86a52852fc24858ab11b6507/500x500-000000-80-0-0.jpg',
     'mem-magnoliashorty-nola':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/French_Quarter_New_Orleans.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/19ad61a54d5aab22e154dcf3cce76d44/500x500-000000-80-0-0.jpg',
     'mem-geemoney-batonrouge':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Baton_Rouge_Skyline.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/7595dfdd3ed4601c0c24847867455674/500x500-000000-80-0-0.jpg',
     'mem-younggreatness-nola':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Canal_Street_New_Orleans.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/09e98fddfd1db5745ef9bae6b8acefca/500x500-000000-80-0-0.jpg',
     'mem-doeb-montgomery':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Montgomery_Alabama.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/f6b5c7db50b7644fbfe3cd943bde1515/500x500-000000-80-0-0.jpg',
     'mem-speakerknockerz-columbia':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Columbia_South_Carolina_skyline.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/1ea65e94016800512558b8a39432224b/500x500-000000-80-0-0.jpg',
     'mem-foolio-tampa':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Julio_Foolio_2022_mugshot.jpg',
+        'assets/memorials/foolio.jpg',
 
     // New York
     'mem-bigl-nyc': 'assets/memorials/bigl.jpg',
     'mem-jammasterjay-nyc':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Jam_Master_Jay.png',
+        'assets/memorials/jammasterjay.jpg',
     'mem-scottlarock-bronx':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/1520_Sedgwick_Avenue.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/c8ccd6127006b2be72f252be2257a882/500x500-000000-80-0-0.jpg',
     'mem-bigpun-bronx':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Big_Pun_Mural_Bronx.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/f3f50a8a87e0eed15d32ccef59d91905/500x500-000000-80-0-0.jpg',
     'mem-dmx-yonkers':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/DMX.rapper_(cropped).jpg',
+        'assets/memorials/dmx.jpg',
     'mem-prodigy-queens':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Prodigy.jpg',
+        'assets/memorials/prodigy.jpg',
     'mem-odb-manhattan':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Ol%27_Dirty_Bastard.png',
+        'assets/memorials/odb.jpg',
     'mem-phifedawg-queens':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Phife_Dawg-mika.jpg',
+        'assets/memorials/phifedawg.jpg',
     'mem-seanprice-brooklyn':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Sean_Price_at_the_Come_Up_Show_2013.jpg',
+        'assets/memorials/seanprice.jpg',
     'mem-mfdoom-longbeach':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/MF_Doom_-_Hultsfred_2011_(cropped).jpg',
+        'assets/memorials/mfdoom.jpg',
     'mem-chinx-queens':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Unisphere_in_Flushing_Meadows_Corona_Park.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/a50d3330aa78cedf9adc27c6eeb59476/500x500-000000-80-0-0.jpg',
     'mem-stackbundles-queens':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Rockaway_Beach_Queens.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/09a6d425c7cda1c33f3b2252aa1c6854/500x500-000000-80-0-0.jpg',
     'mem-biggie-brooklyn': 'assets/memorials/biggie.jpg',
     'mem-popsmoke-brooklyn':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Pop_Smoke_2020_(2).jpg',
+        'assets/memorials/popsmoke.jpg',
     'mem-guru-brooklyn':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Guru_(rapper).jpg',
+        'assets/memorials/guru.jpg',
     'mem-bizmarkie-ny':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Biz_Markie_2018.jpg',
+        'assets/memorials/bizmarkie.jpg',
     'mem-heavyd-mountvernon':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Heavy_D_2009.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/e3e8cd690647f0ecd0e8d079b2b43cf8/500x500-000000-80-0-0.jpg',
     'mem-fredthegodson-bronx':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Yankee_Stadium_Bronx_aerial.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/df7e9400177d7848b5e2d98342e3dd8c/500x500-000000-80-0-0.jpg',
     'mem-ecstasy-brooklyn':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Barclays_Center_September_2012.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/6feb8a2f703fc2a7c12a715347f37913/500x500-000000-80-0-0.jpg',
     'mem-trugoy-ny':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/De_La_Soul_2016.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/f65b7206c56dc13de6d246d186535825/500x500-000000-80-0-0.jpg',
 
     // Philadelphia & East Coast Landmarks
     'mem-pnbrock-philly':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/PnB_Rock_performing_in_2016.png',
+        'assets/memorials/pnbrock.jpg',
     'mem-malikb-philly':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/The_Roots_performing_live.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/de5d0ef754e82eaada632654086deff3/500x500-000000-80-0-0.jpg',
     'mem-leonardhubbard-philly':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Sigma_Sound_Studios_Philadelphia.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/291cb4ff470e4ecbb8dabf915f07ab9e/500x500-000000-80-0-0.jpg',
     'mem-chynnarogers-philly':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Theater_of_the_Living_Arts_Philly.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/44f65ba185274966fbe789fe54a805b8/500x500-000000-80-0-0.jpg',
     'mem-tech9-philly':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Philadelphia_City_Hall_from_Broad_Street.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/8dfbd8051970d2a623e66041ae13f725/500x500-000000-80-0-0.jpg',
     'mem-tommyhill-philly':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Philadelphia_skyline_from_South_Street_Bridge.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/c2cecae724c9ff2f4c5c664f8c3b45cf/500x500-000000-80-0-0.jpg',
     'mem-lilsnupe-philly':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Wells_Fargo_Center_2019.jpg',
+        'https://cdn-images.dzcdn.net/images/cover/f1357d5694eb73a268a7bd3b57aba8a2/500x500-000000-80-0-0.jpg',
     'mem-macmiller-pittsburgh':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Mac_Miller_(7)_%E2%80%93_splash!_Festival_20_(2017)_(cropped).jpg',
+        'assets/memorials/macmiller.jpg',
     'mem-jimmywopo-pittsburgh':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Pittsburgh_dawn_city_pano.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/33c31eb82591166dbd4651508516b236/500x500-000000-80-0-0.jpg',
     'mem-guru-boston':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Guru_(rapper).jpg',
+        'assets/memorials/guru.jpg',
     'mem-bizmarkie-baltimore':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Biz_Markie_2018.jpg',
+        'assets/memorials/bizmarkie.jpg',
 
     // Chicago
     'mem-juicewrld-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Juice_WRLD_-_Les_Ardentes_2019_(cropped_2).jpg',
+        'assets/memorials/juicewrld.jpg',
     'mem-fbgduck-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/FBG_Duck_2019.jpg',
+        'assets/memorials/fbgduck.jpg',
     'mem-fredosantana-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Chicago_skyline_from_Adler_Planetarium.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/e760d1c9399714de5c173a76a2a8b23f/500x500-000000-80-0-0.jpg',
     'mem-liljojo-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Lil_JoJo_in_a_recording_studio.png',
+        'assets/memorials/liljojo.jpg',
     'mem-lacapone-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/House_of_Blues_Chicago.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/1200cdb05e56a4ca6d7397d2fec7b627/500x500-000000-80-0-0.jpg',
     'mem-youngpappy-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Metro_Chicago.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/b1a99c917e46395bdec539aa9f71cc8e/500x500-000000-80-0-0.jpg',
     'mem-kingvon-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/King_Von.png',
+        'assets/memorials/kingvon.jpg',
     'mem-capo-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/United_Center_2.jpg',
+        'https://cdn-images.dzcdn.net/images/cover/1ce0ef9ca15463db2facb715bacb8044/500x500-000000-80-0-0.jpg',
     'mem-edai-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Chicago_River_North_skyline.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/110f791888b7a920aef6f9b66df44024/500x500-000000-80-0-0.jpg',
     'mem-fbgcash-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Chicago_South_Side_Boulevard.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/b5b120a41dbdc4ef1aa5745ac06a38db/500x500-000000-80-0-0.jpg',
     'mem-bloodmoney-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Chicago_Loop_at_dusk.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/fdc1f58668c8b455b88912b02719899c/500x500-000000-80-0-0.jpg',
     'mem-otfnunu-chicago':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Millennium_Park_Chicago_skyline.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/cbdf1c89dcb9da9d457f9411527c5910/500x500-000000-80-0-0.jpg',
 
     // Detroit & Midwest Landmarks
     'mem-proof-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/ProofAug05.jpg',
+        'assets/memorials/proof.jpg',
     'mem-jdilla-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Minimoog_Voyager_synthesizer_used_by_J_Dilla_03.jpg',
+        'assets/memorials/jdilla.jpg',
     'mem-bladeicewood-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Detroit_Skyline_from_Belle_Isle.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/50d619d6a5c7397a1b4749158df379ef/500x500-000000-80-0-0.jpg',
     'mem-dexosama-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Saint_Andrews_Hall_Detroit.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/d493e32d2def0cb94fbe3a3ea24536db/500x500-000000-80-0-0.jpg',
     'mem-bugz-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Belle_Isle_Fountain_Detroit.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/3e254bab42861b432b356adf21b9b10d/500x500-000000-80-0-0.jpg',
     'mem-baatin-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Hitsville_USA_Motown_Museum.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/ac56b84fdcd343897a2e72dbbccfa86b/500x500-000000-80-0-0.jpg',
     'mem-doughboyroc-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/State_Theatre_Detroit.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/63aaf4fde1533045db5217d1d50d6ae5/500x500-000000-80-0-0.jpg',
     'mem-paidwill-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Downtown_Detroit_Woodward_Avenue.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/eef5148f14d637306e241ea415b0e236/500x500-000000-80-0-0.jpg',
     'mem-ampfiddler-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Amp_Fiddler_2007.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/c3a5f5dd59be16b1630d5162953658f9/500x500-000000-80-0-0.jpg',
     'mem-mcbreed-detroit':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Fox_Theatre_Detroit_Woodward.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/af34a469d34442b98dfc8d33a7c949f4/500x500-000000-80-0-0.jpg',
     'mem-macdre-kc': 'assets/memorials/macdre.jpg',
     'mem-huey-stlouis':
-        'https://commons.wikimedia.org/wiki/Special:FilePath/Gateway_Arch_St_Louis.jpg',
+        'https://cdn-images.dzcdn.net/images/artist/6bd1a6adcb1a8b0e123490ec9e939959/500x500-000000-80-0-0.jpg',
   };
 
   static const List<HipHopMemorial> _catalog = <HipHopMemorial>[

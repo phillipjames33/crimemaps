@@ -72,6 +72,8 @@ export const EXACT_ALLOWED_MUGSHOT_HOSTS: ReadonlySet<string> = new Set([
   'is3-ssl.mzstatic.com',
   'is4-ssl.mzstatic.com',
   'is5-ssl.mzstatic.com',
+  'cdn-images.dzcdn.net',
+  'e-cdns-images.dzcdn.net',
 ]);
 
 /**

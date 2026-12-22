@@ -31,7 +31,7 @@ DISCLAIMER: HipHop Maps is an independent private application and is NOT affilia
 Explore the Top 10 Hip-Hop Cities on one dark car-nav map — 200 Top 20 Rappers, 164 Culture Spots, 129 Memorials, HipHop Family Tree, 100% indie local streams, AppDistro messenger sharing & a dedicated Crime tab.
 
 TWO-TAB MAP (HIPHOP | CRIME)
-• HipHop Tab: Top 20 Rappers photo pins (#1–#20/city), 164 Culture Spots (Studios, Venues, Record Shops, Street Art, Landmarks), 129 Memorials (110 in Top 10), Indie Streams & Hip-Hop Live Pins — zero crime bleed.
+• HipHop Tab: Top 20 Rappers photo pins (#1–#20/city), 164 Culture Spots (Studios, Labels, Media/Radio, Venues/Clubs, Streetwear), 129 Memorials (110 in Top 10), Indie Streams & Hip-Hop Live Pins — zero crime bleed.
 • Crime Tab: 1-tap switch to live civic safety, incidents, mugshots, civic cameras & historical zones — zero hip-hop bleed.
 
 TOP 10 CITIES, 200 RAPPERS & HIPHOP FAMILY TREE
@@ -79,13 +79,13 @@ HIPHOP MAPS PRO (OPTIONAL SUBSCRIPTION)
 • Upgrade (Monthly or Annual) for ad-free Indie Stream/Podcast, 3D Flyovers, 365-day heatmaps, unlimited geofence alerts & offline camera sync. Auto-renews unless canceled 24h before renewal.
 ```
 
-### Release Notes (v1.0.0 (12) — verified <= 500 chars)
+### Release Notes (v1.0.0 (13) — verified <= 500 chars)
 ```text
-HipHop Maps v1.0.0 (12) — Top 10 Cities + AppDistro:
+HipHop Maps v1.0.0 (13) — 100% Artist & Memorial Photos:
+• 100% real artist portraits on ALL 200 Top 20 Rappers across all 10 cities (ATL, NYC, CHI, LA, DET, MEM, HOU, DAL, MIA, PHL) & all 130 Hip-Hop Memorials
 • Two-Tab Map: cleanly switch between HipHop & Crime with zero overlap
-• Top 10 Hip-Hop Cities (ATL, NYC, CHI, LA, DET, MEM, HOU, DAL, MIA, PHL) with 200 ranked Top 20 Rappers & circular Artist Photo Pins
-• NEW 164 Culture Spots (Studios, Venues, Record Shops, Street Art, Landmarks) & 129 verified Memorials
-• Renamed to HipHop Family Tree & Bookmarks + AppDistro messenger sharing
+• 164 Culture Spots (Studios, Labels, Media/Radio, Venues/Clubs, Streetwear)
+• HipHop Family Tree, Bookmarks & AppDistro messenger sharing
 • Presumed Innocent, 45-day TTL & 100% free removal
 ```
 

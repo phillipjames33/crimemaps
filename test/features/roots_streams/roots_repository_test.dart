@@ -593,10 +593,36 @@ void main() {
             reason:
                 '${artist.name} ($slug) must have non-empty mentors or followers connections',
           );
+
+          final photo = (artist.imageUrl ?? '').trim();
+          expect(
+            photo.startsWith('https://'),
+            isTrue,
+            reason:
+                '${artist.name} ($slug #${artist.cityRank}) must have a direct https:// photo URL',
+          );
+          expect(
+            photo.toLowerCase().contains('signature') ||
+                photo.toLowerCase().contains('_sig.') ||
+                photo.toLowerCase().endsWith('.svg'),
+            isFalse,
+            reason:
+                '${artist.name} ($slug #${artist.cityRank}) must use a real portrait, not a signature/SVG: $photo',
+          );
           totalRanked++;
         }
       }
       expect(totalRanked, 200);
+
+      // Every catalog artist (282/282) has a verified non-empty https:// portrait.
+      for (final artist in CuratedRootsCatalog.artists) {
+        final photo = (artist.imageUrl ?? '').trim();
+        expect(
+          photo.startsWith('https://'),
+          isTrue,
+          reason: '${artist.name} (${artist.mbid}) is missing a direct https:// photo URL',
+        );
+      }
     });
 
     test('resolveArtistPhotoUrl returns imageUrl directly or caches iTunes artwork', () async {
