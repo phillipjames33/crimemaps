@@ -79,14 +79,13 @@ HIPHOP MAPS PRO (OPTIONAL SUBSCRIPTION)
 • Upgrade (Monthly or Annual) for ad-free Indie Stream/Podcast, 3D Flyovers, 365-day heatmaps, unlimited geofence alerts & offline camera sync. Auto-renews unless canceled 24h before renewal.
 ```
 
-### Release Notes (v1.0.0 (14) — verified 426 / 500 chars)
+### Release Notes (v1.0.0 (15) — verified 451 / 500 chars)
 ```text
-HipHop Maps v1.0.0 (14) — Pre-Launch Edition:
-• Top 10 Hip-Hop Cities: 200 Top 20 Rappers & 130 Memorials (100% verified photos)
-• Viral Top 20 Debate Cards: share any city's Top 20 in WhatsApp, Telegram & SMS via AppDistro
-• 164 Culture Spots (Studios, Labels, Radio, Venues, Streetwear) + B2B Claim/Sponsor flow
-• Two-Tab HipHop | Crime Map, HipHop Family Tree & Bookmarks
-• Presumed Innocent, 45-day TTL & 100% free removal
+HipHop Maps v1.0.0 (15) — Top 20 DJs Edition:
+• 200 Top 20 DJs across all 10 Hip-Hop cities (100% verified photos) + Top 20 DJs map filter chip
+• Viral Top 20 DJs & Rappers Debate Cards: share any city's rankings in WhatsApp, Telegram & SMS via AppDistro
+• Claim Your Glowing DJ Pin in Creator Portal (DJ Mix / Club Set, DJ Radio Drop & Chopped & Screwed)
+• 200 Rappers, 164 Culture Spots, 130 Memorials, Two-Tab HipHop | Crime Map & 100% free removal
 ```
 
 ---

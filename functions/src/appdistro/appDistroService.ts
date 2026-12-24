@@ -305,6 +305,13 @@ export const HIPHOP_MAPS_APP_MANIFEST: AppDistroAppManifest = {
       paramsSchema: { citySlug: 'string (atlanta|new_york|chicago|los_angeles|detroit|memphis|houston|dallas|miami|philadelphia)' },
     },
     {
+      id: 'city_top20_djs',
+      label: 'Top 20 City DJs',
+      description: 'Generates a ranked Top 20 Hip-Hop DJs receipt for any of the Top 10 U.S. Hip-Hop Cities.',
+      minAuthTier: 0,
+      paramsSchema: { citySlug: 'string (atlanta|new_york|chicago|los_angeles|detroit|memphis|houston|dallas|miami|philadelphia)' },
+    },
+    {
       id: 'family_tree',
       label: 'HipHop Family Tree',
       description: 'Generates a cited mentorship, peer & descendant HipHop Family Tree lineage receipt.',
@@ -379,6 +386,7 @@ interface TopCityCatalogEntry {
   stateCode: string;
   sceneTagline: string;
   top20Rappers: readonly string[];
+  top20Djs: readonly string[];
   cultureSpots: readonly CultureSpotSeed[];
 }
 
@@ -442,6 +450,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'Waka Flocka Flame',
       'Lil Jon',
     ],
+    top20Djs: [
+      'DJ Drama',
+      'DJ Toomp',
+      'DJ Scream',
+      'DJ Esco',
+      'Greg Street',
+      'Frank Ski',
+      'Swamp Izzo',
+      'DJ Holiday',
+      'DJ Infamous',
+      'DJ Spinz',
+      'DJ Burn One',
+      'DJ Mars',
+      'DJ Jelly',
+      'DJ Nabs',
+      'DJ Sense',
+      'DJ MLK',
+      'DJ Teknikz',
+      'DJ Smallz',
+      'DJ Blak Boy',
+      'DJ Pretty Boy Tank',
+    ],
     cultureSpots: [
       { name: 'Patchwerk Recording Studios', category: 'studio', neighborhood: 'West Midtown', note: 'Iconic Atlanta studio behind OutKast, T.I. & Future classics' },
       { name: 'Stankonia Recording', category: 'studio', neighborhood: 'Westside', note: 'OutKast & Dungeon Family landmark recording facility' },
@@ -481,6 +511,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'Cam’ron',
       'Jadakiss',
       'Cardi B',
+    ],
+    top20Djs: [
+      'DJ Kool Herc',
+      'Grandmaster Flash',
+      'DJ Premier',
+      'Funkmaster Flex',
+      'Kid Capri',
+      'Jam Master Jay',
+      'DJ Red Alert',
+      'Pete Rock',
+      'DJ Clue',
+      'DJ Kay Slay',
+      'DJ Mister Cee',
+      'DJ Envy',
+      'DJ Tony Touch',
+      'DJ Clark Kent',
+      'DJ Camilo',
+      'Statik Selektah',
+      'DJ Whoo Kid',
+      'DJ Cipha Sounds',
+      'DJ Drewski',
+      'DJ Self',
     ],
     cultureSpots: [
       { name: 'Jungle City Studios', category: 'studio', neighborhood: 'Chelsea', note: 'Penthouse recording complex used by Jay-Z, Nas & Alicia Keys' },
@@ -522,6 +574,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'Bump J',
       'Lucki',
     ],
+    top20Djs: [
+      'DJ Timbuck2',
+      'DJ Pharris',
+      'DJ Victoriouz',
+      'DJ Rashad',
+      'DJ L',
+      'DJ Spinn',
+      'DJ Kenn',
+      'DJ Bandz',
+      'DJ Cortez',
+      'DJ Nate',
+      'DJ Slugo',
+      'DJ Twin',
+      'DJ MoonDawg',
+      'DJ Sean Mac',
+      'DJ Oreo',
+      'DJ Nehpets',
+      'DJ Amaris',
+      'DJ Cash Era',
+      'DJ Mike P',
+      'DJ Mile High',
+    ],
     cultureSpots: [
       { name: 'Classick Studios', category: 'studio', neighborhood: 'West Loop', note: 'Creative hub for Chance the Rapper, Saba & Smino sessions' },
       { name: 'Chicago Recording Company', category: 'studio', neighborhood: 'Streeterville', note: 'Multi-room Chicago landmark recording complex' },
@@ -561,6 +635,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'cypress Hill (B-Real)',
       'BlueBucksClan',
       'Drakeo the Ruler',
+    ],
+    top20Djs: [
+      'Dr. Dre',
+      'DJ Quik',
+      'DJ Mustard',
+      'DJ Yella',
+      'The Alchemist',
+      'DJ Muggs',
+      'DJ Battlecat',
+      'DJ Pooh',
+      'DJ Felli Fel',
+      'DJ Hed',
+      'DJ Babu',
+      'Cut Chemist',
+      'DJ Nu-Mark',
+      'DJ Rhettmatic',
+      'DJ Carisma',
+      'Justin Credible',
+      'DJ Sourmilk',
+      'DJ Khalil',
+      'DJ E-Man',
+      'DJ Skee',
     ],
     cultureSpots: [
       { name: 'Record Plant', category: 'studio', neighborhood: 'Hollywood', note: 'Legendary Los Angeles studio behind West Coast classics' },
@@ -602,6 +698,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'Trick Trick',
       'Elzhi',
     ],
+    top20Djs: [
+      'J Dilla',
+      'DJ House Shoes',
+      'DJ Butter',
+      'DJ Dez',
+      'DJ Godfather',
+      'DJ Assault',
+      'DJ Head',
+      'DJ BJ 3525',
+      'DJ Soko',
+      'DJ Los',
+      'DJ Mo Beatz',
+      'DJ Whip',
+      'DJ Stacey Hotwaxx Hale',
+      'DJ Psycho',
+      'DJ Butcher',
+      'DJ Raybone',
+      'DJ Tone',
+      'DJ C-Minus',
+      'DJ Lyve',
+      'DJ Chrome',
+    ],
     cultureSpots: [
       { name: 'Rustbelt Studios', category: 'studio', neighborhood: 'Royal Oak / Metro Detroit', note: 'Premier Metro Detroit tracking room with Eminem & D12 history' },
       { name: 'Assemble Sound', category: 'studio', neighborhood: 'Corktown', note: 'Converted 1870s church turned Detroit music studio collective' },
@@ -641,6 +759,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'Big30',
       'Big Scarr',
       'Finesse2tymes',
+    ],
+    top20Djs: [
+      'DJ Paul',
+      'Juicy J',
+      'DJ Spanish Fly',
+      'DJ Squeeky',
+      'DJ Zirk',
+      'DJ Sound',
+      'DJ Blackout',
+      'DJ Pinky',
+      'DJ Sir Swift',
+      'DJ Fela',
+      'DJ Livewire',
+      'DJ Trick',
+      'DJ Devin Steel',
+      'DJ Mic Tee',
+      'DJ Crumbz',
+      'DJ Big Sue',
+      'DJ Justin',
+      'DJ Q',
+      'DJ Epic',
+      'DJ B-Lord',
     ],
     cultureSpots: [
       { name: 'Royal Studios', category: 'studio', neighborhood: 'South Memphis', note: 'Historic Willie Mitchell & Al Green studio still cutting hits' },
@@ -682,6 +822,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'Kirko Bangz',
       'Sauce Walka',
     ],
+    top20Djs: [
+      'DJ Screw',
+      'OG Ron C',
+      'Michael "5000" Watts',
+      'DJ Mr. Rogers',
+      'DJ Chose',
+      'DJ DMD',
+      'DJ Ready Red',
+      'DJ Rapid Ric',
+      'DJ Candlestick',
+      'DJ Chill',
+      'DJ Baby Roo',
+      'DJ Big Baby',
+      'DJ J-Que',
+      'DJ Supastar',
+      'Go DJ Hi-C',
+      'DJ Eric',
+      'DJ Kiotti',
+      'DJ XO',
+      'DJ Young Samm',
+      'DJ Hollygrove',
+    ],
     cultureSpots: [
       { name: 'SugarHill Recording Studios', category: 'studio', neighborhood: 'Third Ward', note: 'Oldest continuously operating studio in Texas, Geto Boys to Beyoncé' },
       { name: 'Wire Road Studios', category: 'studio', neighborhood: 'Southwest Houston', note: 'Modern H-Town flagship production complex' },
@@ -721,6 +883,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'Erica Banks',
       'Tobi Lou (DFW roots)',
       'Kaash Paige',
+    ],
+    top20Djs: [
+      'DJ Spinderella',
+      'DJ Bay Bay',
+      'DJ Drop',
+      'DJ Kayotik',
+      'DJ Poizon Ivy',
+      'DJ Freeze',
+      'DJ Phil',
+      'DJ Yung Texxus',
+      'DJ Hollywood Bay Bay',
+      'DJ ASAP',
+      'DJ Big J',
+      'DJ Red',
+      'DJ Trill',
+      'DJ K-Sprinter',
+      'DJ Sober',
+      'DJ Duffey',
+      'DJ EZ Eddie D',
+      'DJ Merritt',
+      'DJ B-Do',
+      'DJ Wikked',
     ],
     cultureSpots: [
       { name: 'Luminous Sound', category: 'studio', neighborhood: 'North Dallas', note: 'Erykah Badu & DFW R&B/hip-hop recording stronghold' },
@@ -762,6 +946,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'Ice Billion Berg',
       'SpaceGhostPurrp',
     ],
+    top20Djs: [
+      'DJ Khaled',
+      'Mr. Mixx',
+      'DJ Craze',
+      'DJ Laz',
+      'DJ Irie',
+      'DJ Nasty',
+      'DJ Epps',
+      'DJ Affect',
+      'DJ Griot',
+      'DJ Entice',
+      'DJ Self Born',
+      'DJ Tillery James',
+      'DJ Fergie',
+      'DJ Tight',
+      'DJ EFN',
+      'DJ Sam Sneak',
+      'DJ Bulletproof',
+      'DJ GQ',
+      'DJ Zog',
+      'DJ Stevie J',
+    ],
     cultureSpots: [
       { name: 'Criteria Recording Studios', category: 'studio', neighborhood: 'North Miami', note: 'Historic Hit Factory Criteria room behind multi-platinum hits' },
       { name: 'Circle House Studios', category: 'studio', neighborhood: 'North Miami', note: 'Inner Circle founded compound hosting Rick Ross & South FL stars' },
@@ -801,6 +1007,28 @@ export const TOP_10_HIPHOP_CITIES: Readonly<Record<string, TopCityCatalogEntry>>
       'Chynna Rogers',
       'OT7 Quanny',
       'Skrilla',
+    ],
+    top20Djs: [
+      'DJ Jazzy Jeff',
+      'DJ Cash Money',
+      'Questlove',
+      'DJ Cosmic Kev',
+      'DJ Diamond Kuts',
+      'DJ Touchtone',
+      'DJ Aktive',
+      'DJ Damage',
+      'DJ Ran',
+      'DJ Spinbad',
+      'DJ Sat-One',
+      'DJ R-Tistic',
+      'DJ RL',
+      'DJ Bo Bliz',
+      'DJ Gary O',
+      'DJ Miz',
+      'DJ Revolution',
+      'DJ Lean Wit It',
+      'DJ Young Sav',
+      'DJ Doc B',
     ],
     cultureSpots: [
       { name: 'Sigma Sound Studios Legacy', category: 'studio', neighborhood: 'Center City', note: 'Philly Sound landmark turned hip-hop & neo-soul touchstone' },
@@ -1419,6 +1647,23 @@ function buildCityTop20Action(params: Record<string, unknown>): ActionBuildOutpu
   };
 }
 
+function buildCityTop20DjsAction(params: Record<string, unknown>): ActionBuildOutput {
+  const citySlug = normalizeCitySlug(params['citySlug'] ?? params['city']);
+  const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
+  const highlights = city.top20Djs.map((dj, idx) => `#${idx + 1} ${dj}`);
+
+  return {
+    ok: true,
+    title: `Top 20 ${city.cityName} DJs`,
+    subtitle: `${city.sceneTagline} • Top 20 DJs Ranked in HipHop Maps`,
+    cityLabel: `${city.cityName}, ${city.stateCode}`,
+    highlights,
+    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/map`,
+    isRedacted: false,
+    presumedInnocentNotice: null,
+  };
+}
+
 function buildFamilyTreeAction(params: Record<string, unknown>): ActionBuildOutput {
   const rawArtist =
     typeof params['artistName'] === 'string' && params['artistName'].trim().length > 0
@@ -1734,6 +1979,9 @@ export async function executeAppDistroAction(
       case 'city_top20':
         built = buildCityTop20Action(permission.sanitizedParams);
         break;
+      case 'city_top20_djs':
+        built = buildCityTop20DjsAction(permission.sanitizedParams);
+        break;
       case 'family_tree':
         built = buildFamilyTreeAction(permission.sanitizedParams);
         break;
@@ -1793,12 +2041,50 @@ export async function executeAppDistroAction(
   return { ok: true, receipt, identity, app };
 }
 
+export function parseDjDebateCitySlug(rawReceiptId: string): string | null {
+  const cleaned = rawReceiptId.trim().toLowerCase();
+  if (!cleaned.startsWith('debate-djs-')) return null;
+  const rawCityPart = cleaned.slice('debate-djs-'.length);
+  if (rawCityPart.length === 0) return 'atlanta';
+  return normalizeCitySlug(rawCityPart);
+}
+
 export function parseDebateCitySlug(rawReceiptId: string): string | null {
   const cleaned = rawReceiptId.trim().toLowerCase();
-  if (!cleaned.startsWith('debate-')) return null;
+  if (!cleaned.startsWith('debate-') || cleaned.startsWith('debate-djs-')) return null;
   const rawCityPart = cleaned.slice('debate-'.length);
   if (rawCityPart.length === 0) return 'atlanta';
   return normalizeCitySlug(rawCityPart);
+}
+
+export function buildTop20DjDebateReceipt(rawCitySlug: string): AppDistroReceipt {
+  const citySlug = normalizeCitySlug(rawCitySlug);
+  const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
+  const receiptId = `debate-djs-${city.citySlug}`;
+  const shareUrl = `${APPDISTRO_ORIGIN}/d/hiphop-maps/${encodeURIComponent(receiptId)}`;
+  const ogImageUrl = `${APPDISTRO_ORIGIN}/api/og/appdistro/hiphop-maps/${encodeURIComponent(receiptId)}.png`;
+
+  return {
+    receiptId,
+    appId: HIPHOP_MAPS_APP_MANIFEST.appId,
+    appName: HIPHOP_MAPS_APP_MANIFEST.name,
+    action: 'top20_djs_debate',
+    title: `${city.cityName.toUpperCase()} TOP 20 DJS`,
+    subtitle: 'WHO RUNS THE TURNTABLES? VOTE & DEBATE LIVE',
+    cityLabel: `${city.cityName}, ${city.stateCode}`,
+    highlights: city.top20Djs.map((dj, idx) => `#${idx + 1} ${dj}`),
+    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/map`,
+    shareUrl,
+    ogImageUrl,
+    billingRail: 'stripe_payment_element',
+    stateRev: 1,
+    capUid: 'cap_t0_debate_djs',
+    identityTier: 't0_guest',
+    channel: 'web',
+    isRedacted: false,
+    presumedInnocentNotice: null,
+    createdAt: new Date(0).toISOString(),
+  };
 }
 
 export function buildTop20DebateReceipt(rawCitySlug: string): AppDistroReceipt {
@@ -2214,12 +2500,15 @@ export async function getAppDistroReceipt(
     return null;
   }
 
+  const djDebateCitySlug =
+    appId === HIPHOP_MAPS_APP_MANIFEST.appId ? parseDjDebateCitySlug(receiptId) : null;
   const debateCitySlug =
     appId === HIPHOP_MAPS_APP_MANIFEST.appId ? parseDebateCitySlug(receiptId) : null;
 
   try {
     const snap = await db.collection('appdistro_receipts').doc(receiptId).get();
     if (!snap.exists) {
+      if (djDebateCitySlug !== null) return buildTop20DjDebateReceipt(djDebateCitySlug);
       return debateCitySlug !== null ? buildTop20DebateReceipt(debateCitySlug) : null;
     }
     const data = asRecord(snap.data());
@@ -2296,6 +2585,10 @@ export function buildDefaultAppDistroReceipt(
   const appName = app?.name ?? (appId === 'hiphop-maps' ? 'HipHop Maps' : appId);
 
   if (appId === HIPHOP_MAPS_APP_MANIFEST.appId) {
+    const djDebateCitySlug = parseDjDebateCitySlug(receiptId);
+    if (djDebateCitySlug !== null) {
+      return buildTop20DjDebateReceipt(djDebateCitySlug);
+    }
     const debateCitySlug = parseDebateCitySlug(receiptId);
     if (debateCitySlug !== null) {
       return buildTop20DebateReceipt(debateCitySlug);

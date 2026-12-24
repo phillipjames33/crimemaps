@@ -19,6 +19,7 @@ enum _StackPillStyle {
   livePins,
   cityLegends,
   cultureSpots,
+  topDjs,
 }
 
 /// Signature for injectable HTTP image byte fetching (useful in unit tests).
@@ -64,6 +65,8 @@ class MapMarkerIconService {
   static const double _legendLogicalHeight = 66.0;
   static const double _artistLogicalWidth = 58.0;
   static const double _artistLogicalHeight = 68.0;
+  static const double _djLogicalWidth = 58.0;
+  static const double _djLogicalHeight = 68.0;
   static const double _cultureLogicalWidth = 44.0;
   static const double _cultureLogicalHeight = 52.0;
   static const double _badgeLogicalWidth = 38.0;
@@ -128,6 +131,9 @@ class MapMarkerIconService {
       <String, BitmapDescriptor>{};
   final Map<String, Future<BitmapDescriptor>> _artistInFlight =
       <String, Future<BitmapDescriptor>>{};
+  final Map<String, BitmapDescriptor> _djCache = <String, BitmapDescriptor>{};
+  final Map<String, Future<BitmapDescriptor>> _djInFlight =
+      <String, Future<BitmapDescriptor>>{};
   final Map<String, BitmapDescriptor> _cultureSpotCache =
       <String, BitmapDescriptor>{};
 
@@ -142,6 +148,7 @@ class MapMarkerIconService {
       _livePinCache.length +
       _legendCache.length +
       _artistCache.length +
+      _djCache.length +
       _cultureSpotCache.length;
 
   /// Clears all cached marker descriptors, fetched mugshot bytes, and retry
@@ -159,6 +166,7 @@ class MapMarkerIconService {
     _livePinCache.clear();
     _legendCache.clear();
     _artistCache.clear();
+    _djCache.clear();
     _cultureSpotCache.clear();
   }
 
@@ -425,6 +433,119 @@ class MapMarkerIconService {
       // Cache only real photos (or intentionally photo-less artists).
       if (photo != null || url.isEmpty) {
         _artistCache[cacheKey] = descriptor;
+      }
+      return descriptor;
+    } finally {
+      photo?.dispose();
+    }
+  }
+
+  /// Whether a real decoded Top 20 DJ photo pin is cached for [djId]
+  /// (with optional [photoUrl], [rank], and hero [stackCount] band).
+  ///
+  /// Transient remote photo failures never insert into [_djCache], so this
+  /// returns `false` on error and enables automatic retry after cooldown.
+  bool hasCachedDjPhoto(
+    String djId, {
+    String? photoUrl,
+    int? rank,
+    int? stackCount,
+  }) {
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final key = _djCacheKey(djId, rank, stackLabel);
+    if (!_djCache.containsKey(key)) return false;
+    final normalizedUrl = (photoUrl ?? '').trim();
+    if (_isRemoteUrl(normalizedUrl) &&
+        !_fetchedPhotoBytesCache.containsKey(normalizedUrl)) {
+      return false;
+    }
+    return true;
+  }
+
+  String _djCacheKey(String djId, int? rank, String? stackLabel) {
+    final base = 'dj|$djId|${rank ?? 0}';
+    return stackLabel == null ? base : '$base|s$stackLabel';
+  }
+
+  /// Renders a crisp circular **DJ Photo Pin** for a Top 20 Hip-Hop DJ:
+  /// electric violet/cyan vinyl halo ring (`#8B5CF6` -> `#06B6D4`), `#1..#20`
+  /// rank pill badge (or `'DJ'` + stack count band), turntable vinyl emblem,
+  /// and monogram fallback while loading. Only a successfully decoded photo is
+  /// cached (failures never poison the cache and retry after cooldown).
+  Future<BitmapDescriptor> buildDjPhotoPin({
+    required String djId,
+    String? photoUrl,
+    required String djInitials,
+    int? rank,
+    int? stackCount,
+  }) {
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final cacheKey = _djCacheKey(djId, rank, stackLabel);
+    final cached = _djCache[cacheKey];
+    if (cached != null) {
+      return Future<BitmapDescriptor>.value(cached);
+    }
+    final inFlight = _djInFlight[cacheKey];
+    if (inFlight != null) return inFlight;
+
+    final future = _createDjPhotoPin(
+      cacheKey: cacheKey,
+      photoUrl: photoUrl,
+      djInitials: djInitials,
+      rank: rank,
+      stackLabel: stackLabel,
+    ).whenComplete(() {
+      _djInFlight.remove(cacheKey);
+    });
+    _djInFlight[cacheKey] = future;
+    return future;
+  }
+
+  Future<BitmapDescriptor> _createDjPhotoPin({
+    required String cacheKey,
+    required String? photoUrl,
+    required String djInitials,
+    required int? rank,
+    required String? stackLabel,
+  }) async {
+    final url = (photoUrl ?? '').trim();
+    ui.Image? photo;
+    if (_isRemoteUrl(url)) {
+      photo = await _loadRemotePhotoImage(url);
+    } else if (url.isNotEmpty) {
+      final bytes = await _loadAssetBytes(url);
+      if (bytes != null && bytes.isNotEmpty) {
+        photo = await _decodeUiImage(bytes);
+      }
+    }
+
+    final totalHeight =
+        _djLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
+    final resolvedRankPill =
+        rank != null ? '#$rank' : (stackLabel != null ? 'DJ' : null);
+
+    try {
+      final pngBytes = await _paintPhotoPin(
+        width: _djLogicalWidth,
+        baseHeight: _djLogicalHeight,
+        ringColor: const Color(0xFF8B5CF6),
+        innerRimColor: const Color(0xFF06B6D4),
+        outerGlowColor: const Color(0xFF8B5CF6).withValues(alpha: 0.56),
+        photo: photo,
+        fallbackInitials: _sanitizeInitials(djInitials),
+        isMemorial: false,
+        isDj: true,
+        rankLabel: resolvedRankPill,
+        stackLabel: stackLabel,
+      );
+      final descriptor = BitmapDescriptor.bytes(
+        pngBytes,
+        width: _djLogicalWidth,
+        height: totalHeight,
+      );
+      // Cache only real photos (or intentionally photo-less DJs).
+      if (photo != null || url.isEmpty) {
+        _djCache[cacheKey] = descriptor;
       }
       return descriptor;
     } finally {
@@ -977,6 +1098,7 @@ class MapMarkerIconService {
     required bool isMemorial,
     required String? stackLabel,
     bool isArtist = false,
+    bool isDj = false,
     String? rankLabel,
   }) async {
     final recorder = ui.PictureRecorder();
@@ -1040,13 +1162,47 @@ class MapMarkerIconService {
     );
 
     // Luminous outer halo.
-    canvas.drawCircle(
-      Offset(cx, circleCy),
-      circleRadius + (isMemorial ? 3.2 : 3.5),
-      Paint()
-        ..color = outerGlowColor
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.4),
-    );
+    if (isDj) {
+      // Electric violet + cyan vinyl dual glow halo.
+      canvas.drawCircle(
+        Offset(cx - 1.5, circleCy),
+        circleRadius + 4.4,
+        Paint()
+          ..color = const Color(0xFF8B5CF6).withValues(alpha: 0.44)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0),
+      );
+      canvas.drawCircle(
+        Offset(cx + 1.5, circleCy),
+        circleRadius + 4.4,
+        Paint()
+          ..color = const Color(0xFF06B6D4).withValues(alpha: 0.42)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0),
+      );
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius + 3.4,
+        Paint()
+          ..shader = ui.Gradient.sweep(
+            Offset(cx, circleCy),
+            const <Color>[
+              Color(0xFF8B5CF6),
+              Color(0xFF06B6D4),
+              Color(0xFF8B5CF6),
+            ],
+            const <double>[0.0, 0.5, 1.0],
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
+    } else {
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius + (isMemorial ? 3.2 : 3.5),
+        Paint()
+          ..color = outerGlowColor
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.4),
+      );
+    }
 
     // Outer accent rim + bold primary colored ring.
     if (isMemorial) {
@@ -1059,6 +1215,23 @@ class MapMarkerIconService {
         Offset(cx, circleCy),
         circleRadius + 1.2,
         Paint()..color = ringColor,
+      );
+    } else if (isDj) {
+      // Electric violet -> cyan gradient vinyl ring + crisp cyan inner rim.
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius + 1.8,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(cx - circleRadius, circleCy - circleRadius),
+            Offset(cx + circleRadius, circleCy + circleRadius),
+            const <Color>[Color(0xFF8B5CF6), Color(0xFF06B6D4)],
+          ),
+      );
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius - 1.2,
+        Paint()..color = innerRimColor,
       );
     } else {
       // Bold luminous crimson/amber outer ring + crisp white inner ring.
@@ -1167,6 +1340,31 @@ class MapMarkerIconService {
           badgeCenter.dy - notePainter.height / 2,
         ),
       );
+    } else if (isDj) {
+      // Turntable vinyl disc badge node for Top 20 DJ photo pins.
+      canvas.drawCircle(
+        badgeCenter,
+        7.0,
+        Paint()..color = const Color(0xFF0B0F17),
+      );
+      canvas.drawCircle(
+        badgeCenter,
+        5.8,
+        Paint()
+          ..color = const Color(0xFF8B5CF6)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
+      canvas.drawCircle(
+        badgeCenter,
+        3.2,
+        Paint()..color = const Color(0xFF06B6D4),
+      );
+      canvas.drawCircle(
+        badgeCenter,
+        1.1,
+        Paint()..color = const Color(0xFF0B0F17),
+      );
     } else {
       canvas.drawCircle(
         badgeCenter,
@@ -1189,12 +1387,12 @@ class MapMarkerIconService {
     }
 
     if (rankLabel != null) {
-      // `#1`..`#20` rank pill centered on the bottom of the photo ring.
+      // `#1`..`#20` (or `DJ`) rank pill centered on the bottom of the photo ring.
       final rankPainter = TextPainter(
         text: TextSpan(
           text: rankLabel,
-          style: const TextStyle(
-            color: Color(0xFF0B0F17),
+          style: TextStyle(
+            color: isDj ? Colors.white : const Color(0xFF0B0F17),
             fontSize: 9.2,
             fontWeight: FontWeight.w900,
             letterSpacing: 0.1,
@@ -1216,7 +1414,19 @@ class MapMarkerIconService {
         pillRect.inflate(1.4),
         Paint()..color = const Color(0xFF0B0F17),
       );
-      canvas.drawRRect(pillRect, Paint()..color = innerRimColor);
+      if (isDj) {
+        canvas.drawRRect(
+          pillRect,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              pillRect.outerRect.centerLeft,
+              pillRect.outerRect.centerRight,
+              const <Color>[Color(0xFF8B5CF6), Color(0xFF06B6D4)],
+            ),
+        );
+      } else {
+        canvas.drawRRect(pillRect, Paint()..color = innerRimColor);
+      }
       rankPainter.paint(
         canvas,
         Offset(
@@ -1236,7 +1446,9 @@ class MapMarkerIconService {
             ? _StackPillStyle.hipHopMemorial
             : (isArtist
                 ? _StackPillStyle.cityLegends
-                : _StackPillStyle.liveCrime),
+                : (isDj
+                    ? _StackPillStyle.topDjs
+                    : _StackPillStyle.liveCrime)),
       );
     }
 
@@ -2207,6 +2419,7 @@ class MapMarkerIconService {
       _StackPillStyle.livePins => const Color(0xFFF59E0B),
       _StackPillStyle.cityLegends => const Color(0xFF0B0F17),
       _StackPillStyle.cultureSpots => Colors.white,
+      _StackPillStyle.topDjs => Colors.white,
     };
 
     final textPainter = TextPainter(
@@ -2217,7 +2430,8 @@ class MapMarkerIconService {
           fontSize: 9.5,
           fontWeight: FontWeight.w900,
           letterSpacing: 0.2,
-          shadows: style == _StackPillStyle.indieStream
+          shadows: (style == _StackPillStyle.indieStream ||
+                  style == _StackPillStyle.topDjs)
               ? const <Shadow>[
                   Shadow(
                     color: Color(0x99000000),
@@ -2316,6 +2530,16 @@ class MapMarkerIconService {
               pillRect.centerLeft,
               pillRect.centerRight,
               const <Color>[Color(0xFFA855F7), Color(0xFF38BDF8)],
+            ),
+        );
+      case _StackPillStyle.topDjs:
+        canvas.drawRRect(
+          pillRRect,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              pillRect.centerLeft,
+              pillRect.centerRight,
+              const <Color>[Color(0xFF8B5CF6), Color(0xFF06B6D4)],
             ),
         );
     }

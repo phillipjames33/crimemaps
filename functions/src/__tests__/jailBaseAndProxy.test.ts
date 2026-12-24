@@ -110,6 +110,9 @@ describe('mugshotPhotoProxy SSRF allowlist & CORS response', () => {
     expect(isAllowedMugshotImageUrl('https://ws-public.interpol.int/notices/v1/red/123/images/1')).toBe(true);
     expect(isAllowedMugshotImageUrl('https://imgstore.jailbase.com/small/arrested/ok-ocso/a.jpg')).toBe(true);
     expect(isAllowedMugshotImageUrl('https://www.ccsheriff.net/files/media/Personal-123.JPG')).toBe(true);
+    expect(isAllowedMugshotImageUrl('https://upload.wikimedia.org/wikipedia/commons/a/ab/Portrait.jpg')).toBe(true);
+    expect(isAllowedMugshotImageUrl('https://commons.wikimedia.org/wiki/Special:FilePath/Portrait.jpg')).toBe(true);
+    expect(isAllowedMugshotImageUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Portrait.jpg/400px-Portrait.jpg')).toBe(true);
 
     expect(isAllowedMugshotImageUrl('http://www.fbi.gov/insecure.jpg')).toBe(false);
     expect(isAllowedMugshotImageUrl('https://169.254.169.254/latest/meta-data/')).toBe(false);

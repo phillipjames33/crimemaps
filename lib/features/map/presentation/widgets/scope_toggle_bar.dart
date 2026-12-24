@@ -78,7 +78,7 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
     final bool isHipHopMode =
         viewport.activeCategoryMode == MapCategoryMode.hipHop;
     final bool hasActiveFilter = isHipHopMode
-        ? viewport.activeCultureSpotFilter != null
+        ? (viewport.activeCultureSpotFilter != null || viewport.showTopDjsFocus)
         : (viewport.selectedCategory != null ||
             viewport.highSeverityOnly ||
             viewport.showMugshotsOnly ||
@@ -163,7 +163,7 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                               vertical: 12,
                             ),
                             hintText: isHipHopMode
-                                ? 'Search rappers, studios, memorials, or city...'
+                                ? 'Search rappers, DJs, studios, memorials, or city...'
                                 : 'Search incidents, mugshots, or city...',
                             hintStyle: const TextStyle(
                               color: AppTheme.textSecondary,
@@ -270,12 +270,15 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
               onSelectMode: controller.setCategoryMode,
             ),
 
-            // Culture Spots horizontal filter chips (visible ONLY on HipHop tab).
+            // HipHop horizontal filter strip: All, Top 20 DJs, and Culture Spots
+            // (visible ONLY on HipHop tab — zero Crime bleed).
             if (isHipHopMode) ...<Widget>[
               const SizedBox(height: 6),
               _CultureSpotFilterStrip(
                 activeFilter: viewport.activeCultureSpotFilter,
+                showTopDjsFocus: viewport.showTopDjsFocus,
                 onSelectFilter: controller.setCultureSpotFilter,
+                onToggleTopDjs: controller.toggleTopDjsFocus,
               ),
             ],
 
@@ -330,6 +333,7 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                                       _searchController.clear();
                                       if (isHipHopMode) {
                                         controller.setCultureSpotFilter(null);
+                                        controller.setTopDjsFocus(false);
                                       } else {
                                         controller.clearIncidentFilters();
                                       }
@@ -894,11 +898,15 @@ class _TwoTabSegment extends StatelessWidget {
 class _CultureSpotFilterStrip extends StatelessWidget {
   const _CultureSpotFilterStrip({
     required this.activeFilter,
+    required this.showTopDjsFocus,
     required this.onSelectFilter,
+    required this.onToggleTopDjs,
   });
 
   final CultureSpotCategory? activeFilter;
+  final bool showTopDjsFocus;
   final ValueChanged<CultureSpotCategory?> onSelectFilter;
+  final VoidCallback onToggleTopDjs;
 
   static String _chipLabel(CultureSpotCategory category) => switch (category) {
         CultureSpotCategory.studio => 'Studios',
@@ -929,8 +937,14 @@ class _CultureSpotFilterStrip extends StatelessWidget {
             label: 'All',
             icon: Icons.explore_rounded,
             accent: const Color(0xFFF59E0B),
-            selected: activeFilter == null,
+            selected: activeFilter == null && !showTopDjsFocus,
             onTap: () => onSelectFilter(null),
+          ),
+          const SizedBox(width: 6),
+          _TopDjsFilterPill(
+            key: const ValueKey<String>('map_chip_top_djs'),
+            selected: showTopDjsFocus,
+            onTap: onToggleTopDjs,
           ),
           const SizedBox(width: 6),
           for (final category in CultureSpotCategory.values) ...<Widget>[
@@ -939,7 +953,7 @@ class _CultureSpotFilterStrip extends StatelessWidget {
               label: _chipLabel(category),
               icon: _chipIcon(category),
               accent: Color(category.accentArgb),
-              selected: activeFilter == category,
+              selected: !showTopDjsFocus && activeFilter == category,
               onTap: () => onSelectFilter(
                 activeFilter == category ? null : category,
               ),
@@ -947,6 +961,81 @@ class _CultureSpotFilterStrip extends StatelessWidget {
             const SizedBox(width: 6),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _TopDjsFilterPill extends StatelessWidget {
+  const _TopDjsFilterPill({
+    super.key,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  static const Color _violet = Color(0xFF8B5CF6);
+  static const Color _cyan = Color(0xFF06B6D4);
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(colors: <Color>[_violet, _cyan])
+                : null,
+            color: selected ? null : const Color(0xD90E1624),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? _cyan : _violet.withValues(alpha: 0.65),
+              width: selected ? 1.2 : 1.0,
+            ),
+            boxShadow: selected
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: _violet.withValues(alpha: 0.55),
+                      blurRadius: 10,
+                      spreadRadius: 0.5,
+                    ),
+                    BoxShadow(
+                      color: _cyan.withValues(alpha: 0.35),
+                      blurRadius: 12,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.headphones_rounded,
+                size: 13.5,
+                color: selected ? Colors.white : _cyan,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'Top 20 DJs',
+                style: TextStyle(
+                  color: selected ? Colors.white : AppTheme.textPrimary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

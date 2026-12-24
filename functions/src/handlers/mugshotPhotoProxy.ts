@@ -67,6 +67,7 @@ export const EXACT_ALLOWED_MUGSHOT_HOSTS: ReadonlySet<string> = new Set([
   'ccsheriff.net',
   'upload.wikimedia.org',
   'commons.wikimedia.org',
+  'thumb.wikimedia.org',
   'is1-ssl.mzstatic.com',
   'is2-ssl.mzstatic.com',
   'is3-ssl.mzstatic.com',

@@ -199,18 +199,22 @@ class MapController extends _$MapController {
   }
 
   /// Switches the mutually exclusive map tab (`HipHop` | `Crime`). Any Exact
-  /// Location Focus owned by the other tab is cleared so nothing bleeds over.
+  /// Location Focus owned by the other tab is cleared so nothing bleeds over,
+  /// and switching to `Crime` automatically clears `showTopDjsFocus`.
   void setCategoryMode(MapCategoryMode mode) {
     if (state.activeCategoryMode == mode) return;
     final focus = state.exactLocationFocus;
     final clearFocus = focus != null && !focus.category.isAllowedIn(mode);
     state = state.copyWith(
       activeCategoryMode: mode,
+      showTopDjsFocus:
+          mode == MapCategoryMode.crime ? false : state.showTopDjsFocus,
       exactLocationFocus: clearFocus ? null : focus,
     );
   }
 
   /// Filters Culture Spots on the HipHop tab by [category]; `null` = All Spots.
+  /// Automatically resets `showTopDjsFocus` so filters remain mutually exclusive.
   void setCultureSpotFilter(CultureSpotCategory? category) {
     final focus = state.exactLocationFocus;
     final clearFocus = focus != null &&
@@ -218,9 +222,32 @@ class MapController extends _$MapController {
         category != null;
     state = state.copyWith(
       activeCultureSpotFilter: category,
+      showTopDjsFocus: false,
       exactLocationFocus: clearFocus ? null : focus,
     );
   }
+
+  /// Sets the dedicated "Top 20 DJs" map focus on the HipHop tab.
+  ///
+  /// When enabled, clears [MapViewportState.activeCultureSpotFilter] cleanly
+  /// so HipHop filter chips remain mutually exclusive. Ignored if enabling
+  /// while on the Crime tab.
+  void setTopDjsFocus(bool enabled) {
+    if (enabled && state.activeCategoryMode != MapCategoryMode.hipHop) {
+      return;
+    }
+    final focus = state.exactLocationFocus;
+    final clearFocus =
+        enabled && focus != null && focus.category != HeroPinCategory.topDjs;
+    state = state.copyWith(
+      showTopDjsFocus: enabled,
+      activeCultureSpotFilter: enabled ? null : state.activeCultureSpotFilter,
+      exactLocationFocus: clearFocus ? null : focus,
+    );
+  }
+
+  /// Toggles [MapViewportState.showTopDjsFocus] on the HipHop tab.
+  void toggleTopDjsFocus() => setTopDjsFocus(!state.showTopDjsFocus);
 
   void setScope(MapScope scope) {
     _hasUserSelectedLocation = true;
@@ -523,6 +550,7 @@ class MapController extends _$MapController {
       HeroPinCategory.livePins => !showLivePins,
       HeroPinCategory.cityLegends => !showMemorials && !showCreatorPins,
       HeroPinCategory.cultureSpots => !showMemorials,
+      HeroPinCategory.topDjs => !showMemorials && !showCreatorPins,
       null => false,
     };
     state = state.copyWith(

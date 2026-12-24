@@ -33,7 +33,7 @@ double heroSeparationDegreesForZoom(double zoom) {
   return math.max(0.0025, degrees);
 }
 
-/// Computes deterministic, order-independent map placements for up to 6
+/// Computes deterministic, order-independent map placements for up to 7
 /// [heroes], returned in [HeroPinCategory.displayOrder].
 ///
 /// Any heroes closer than [minSeparationDegrees] (longitude scaled by
@@ -45,6 +45,7 @@ double heroSeparationDegreesForZoom(double zoom) {
 /// - `livePins`: W (180°)
 /// - `cityLegends`: NE (45°)
 /// - `cultureSpots`: SE (315°)
+/// - `topDjs`: SW (225°)
 ///
 /// Non-overlapping heroes keep `display == exact`.
 List<HeroPinPlacement> layoutHeroPins(
@@ -177,5 +178,9 @@ double _scaledDistanceDegrees(
         -radius * math.sqrt1_2,
         (radius * math.sqrt1_2) / cosLat,
       ), // SE (315°)
+    HeroPinCategory.topDjs => (
+        -radius * math.sqrt1_2,
+        (-radius * math.sqrt1_2) / cosLat,
+      ), // SW (225°)
   };
 }

@@ -400,6 +400,12 @@ void main() {
         );
         expect(
           AppEnv.isProxyableMugshotUrl(
+            'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/DJ.jpg/400px-DJ.jpg',
+          ),
+          isTrue,
+        );
+        expect(
+          AppEnv.isProxyableMugshotUrl(
             'https://is1-ssl.mzstatic.com/image/thumb/Music/600x600bb.jpg',
           ),
           isTrue,

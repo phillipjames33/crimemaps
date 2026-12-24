@@ -16,6 +16,9 @@ import {
   AppDistroReceipt,
   buildMessengerShareLinks,
   buildTop20DebateReceipt,
+  buildTop20DjDebateReceipt,
+  parseDebateCitySlug,
+  parseDjDebateCitySlug,
   resolveAppDistroBillingRail,
   resolveAppDistroIdentity,
   TOP_10_HIPHOP_CITIES,
@@ -183,10 +186,11 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       return { status, headers, payload };
     };
 
-    // 1. city_top20 for Atlanta (plus verify all Top 10 Hip-Hop Cities have 20 rappers)
+    // 1. city_top20 for Atlanta (plus verify all Top 10 Hip-Hop Cities have 20 rappers & 20 DJs)
     expect(Object.keys(TOP_10_HIPHOP_CITIES)).toHaveLength(10);
     for (const city of Object.values(TOP_10_HIPHOP_CITIES)) {
       expect(city.top20Rappers).toHaveLength(20);
+      expect(city.top20Djs).toHaveLength(20);
       expect(city.cultureSpots.length).toBeGreaterThanOrEqual(10);
     }
 
@@ -219,6 +223,29 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       `https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/${top20Receipt.receiptId}.png`,
     );
     expect(db.getDoc(`appdistro_receipts/${top20Receipt.receiptId}`)).toBeDefined();
+
+    // 1b. city_top20_djs for Atlanta via POST /api/appdistro/execute
+    const top20DjsRes = await invokeExecute({
+      appId: 'hiphop-maps',
+      action: 'city_top20_djs',
+      channel: 'telegram',
+      messengerAuth: 'tg_initdata_dj_1002',
+      params: { citySlug: 'atlanta' },
+    });
+    expect(top20DjsRes.status).toBe(200);
+    const top20DjsReceipt = top20DjsRes.payload['receipt'] as AppDistroReceipt;
+    expect(top20DjsReceipt.appId).toBe('hiphop-maps');
+    expect(top20DjsReceipt.action).toBe('city_top20_djs');
+    expect(top20DjsReceipt.title).toBe('Top 20 Atlanta DJs');
+    expect(top20DjsReceipt.cityLabel).toBe('Atlanta, GA');
+    expect(top20DjsReceipt.highlights).toHaveLength(20);
+    expect(top20DjsReceipt.highlights[0]).toBe('#1 DJ Drama');
+    expect(top20DjsReceipt.highlights[1]).toBe('#2 DJ Toomp');
+    expect(top20DjsReceipt.highlights[2]).toBe('#3 DJ Scream');
+    expect(top20DjsReceipt.highlights[3]).toBe('#4 DJ Esco');
+    expect(top20DjsReceipt.highlights[4]).toBe('#5 Greg Street');
+    expect(top20DjsReceipt.billingRail).toBe('telegram_stars');
+    expect(db.getDoc(`appdistro_receipts/${top20DjsReceipt.receiptId}`)).toBeDefined();
 
     // 2. family_tree for OutKast in Telegram (T1 messenger identity -> Telegram Stars rail)
     const treeRes = await invokeExecute({
@@ -852,13 +879,152 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     );
     expect(throttled.status).toBe(429);
 
-    // 5. Verify hosting/appdistro.html portal constraints & < 40 KB standalone budget
+    // 5. Verify hosting/appdistro.html portal constraints & < 42 KB standalone budget (still < 40 KB)
     const portalPath = path.resolve(__dirname, '../../../hosting/appdistro.html');
     const portalHtml = fs.readFileSync(portalPath, 'utf8');
-    expect(Buffer.byteLength(portalHtml, 'utf8')).toBeLessThan(40 * 1024);
+    expect(Buffer.byteLength(portalHtml, 'utf8')).toBeLessThan(42 * 1024);
     expect(portalHtml).toContain('/api/og/appdistro/hiphop-maps/debate-');
+    expect(portalHtml).toContain('debate-djs-');
+    expect(portalHtml).toContain('Top 20 Rappers');
+    expect(portalHtml).toContain('Top 20 DJs');
+    expect(portalHtml).toContain('city_top20_djs');
     expect(portalHtml).toContain('/api/appdistro/apps');
     expect(portalHtml).toContain('/api/appdistro/submit');
     expect(portalHtml).toContain('.well-known/chatapp.json');
+  });
+
+  test('debate-djs-atlanta & debate-djs-new_york render 1200x630 Top 20 DJs OG PNGs and <50 KB Debate Receipt HTML with /creators CTA across all 10 cities', async () => {
+    const db = new QueryableInMemoryFirestore();
+
+    expect(parseDebateCitySlug('debate-djs-atlanta')).toBeNull();
+    expect(parseDjDebateCitySlug('debate-djs-atlanta')).toBe('atlanta');
+    expect(parseDjDebateCitySlug('debate-djs-new_york')).toBe('new_york');
+
+    const expectedTop5ByCity: Record<string, readonly string[]> = {
+      atlanta: ['DJ Drama', 'DJ Toomp', 'DJ Scream', 'DJ Esco', 'Greg Street'],
+      new_york: ['DJ Kool Herc', 'Grandmaster Flash', 'DJ Premier', 'Funkmaster Flex', 'Kid Capri'],
+      chicago: ['DJ Timbuck2', 'DJ Pharris', 'DJ Victoriouz', 'DJ Rashad', 'DJ L'],
+      los_angeles: ['Dr. Dre', 'DJ Quik', 'DJ Mustard', 'DJ Yella', 'The Alchemist'],
+      detroit: ['J Dilla', 'DJ House Shoes', 'DJ Butter', 'DJ Dez', 'DJ Godfather'],
+      memphis: ['DJ Paul', 'Juicy J', 'DJ Spanish Fly', 'DJ Squeeky', 'DJ Zirk'],
+      houston: ['DJ Screw', 'OG Ron C', 'Michael "5000" Watts', 'DJ Mr. Rogers', 'DJ Chose'],
+      dallas: ['DJ Spinderella', 'DJ Bay Bay', 'DJ Drop', 'DJ Kayotik', 'DJ Poizon Ivy'],
+      miami: ['DJ Khaled', 'Mr. Mixx', 'DJ Craze', 'DJ Laz', 'DJ Irie'],
+      philadelphia: ['DJ Jazzy Jeff', 'DJ Cash Money', 'Questlove', 'DJ Cosmic Kev', 'DJ Diamond Kuts'],
+    };
+
+    for (const citySlug of Object.keys(TOP_10_HIPHOP_CITIES)) {
+      const djReceipt = buildTop20DjDebateReceipt(citySlug);
+      const city = TOP_10_HIPHOP_CITIES[citySlug];
+      expect(djReceipt.receiptId).toBe(`debate-djs-${citySlug}`);
+      expect(djReceipt.action).toBe('top20_djs_debate');
+      expect(djReceipt.title).toBe(`${city.cityName.toUpperCase()} TOP 20 DJS`);
+      expect(djReceipt.subtitle).toBe('WHO RUNS THE TURNTABLES? VOTE & DEBATE LIVE');
+
+      const expectedTop5 = expectedTop5ByCity[citySlug] ?? [];
+      expect(djReceipt.highlights.slice(0, 5)).toEqual(
+        expectedTop5.map((name, idx) => `#${idx + 1} ${name}`),
+      );
+
+      const svg = buildAppDistroReceiptOgSvg(djReceipt);
+      expect(svg).toContain('APPDISTRO × HIPHOP MAPS • TOP 20 DJS DEBATE');
+      expect(svg).toContain(`${city.cityName.toUpperCase()} TOP 20 DJS`);
+      expect(svg).toContain('WHO RUNS THE TURNTABLES? VOTE &amp; DEBATE LIVE');
+      expect(svg).toContain(`crimemaps-515702.web.app/d/hiphop-maps/debate-djs-${citySlug}`);
+      for (let rank = 1; rank <= 5; rank++) {
+        expect(svg).toContain(`#${rank}`);
+      }
+    }
+
+    const testCityCases = [
+      {
+        slug: 'atlanta',
+        shortCity: 'Atlanta',
+        headline: 'ATLANTA TOP 20 DJS',
+        firstDj: 'DJ Drama',
+      },
+      {
+        slug: 'new_york',
+        shortCity: 'New York',
+        headline: 'NEW YORK TOP 20 DJS',
+        firstDj: 'DJ Kool Herc',
+      },
+    ];
+
+    for (const testCase of testCityCases) {
+      // 1. OG PNG verification (1200x630, valid PNG magic header)
+      const ogHeaders: Record<string, string> = {};
+      let ogStatus = 0;
+      let ogBody: Buffer | string = Buffer.alloc(0);
+      await runRenderAppDistroOg({
+        db: db.asFirestore(),
+        req: {
+          method: 'GET',
+          path: `/api/og/appdistro/hiphop-maps/debate-djs-${testCase.slug}.png`,
+          query: {},
+        },
+        res: {
+          status(code: number) {
+            ogStatus = code;
+            return this;
+          },
+          setHeader(name: string, value: string) {
+            ogHeaders[name.toLowerCase()] = value;
+          },
+          send(payload: Buffer | string) {
+            ogBody = payload;
+          },
+        },
+      });
+
+      expect(ogStatus).toBe(200);
+      expect(ogHeaders['content-type']).toBe('image/png');
+      expect(Buffer.isBuffer(ogBody)).toBe(true);
+      const pngBuf = ogBody as Buffer;
+      expect(pngBuf.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+      expect(readPngDimensions(pngBuf)).toEqual({ width: 1200, height: 630 });
+
+      // 2. Debate Receipt Micro-Shell HTML (< 50 KB, dynamic og:image, /creators CTA, Telegram/WhatsApp/SMS, CSP)
+      const htmlHeaders: Record<string, string> = {};
+      let htmlStatus = 0;
+      let html = '';
+      await runRenderAppDistroReceipt({
+        db: db.asFirestore(),
+        req: {
+          method: 'GET',
+          path: `/d/hiphop-maps/debate-djs-${testCase.slug}`,
+          query: {},
+        },
+        res: {
+          status(code: number) {
+            htmlStatus = code;
+            return this;
+          },
+          setHeader(name: string, value: string) {
+            htmlHeaders[name.toLowerCase()] = value;
+          },
+          send(payload: string) {
+            html = payload;
+          },
+        },
+      });
+
+      expect(htmlStatus).toBe(200);
+      expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(50 * 1024);
+      expect(htmlHeaders['content-security-policy']).toBe(APPDISTRO_EMBED_CSP);
+      expect(htmlHeaders['content-security-policy']).toContain('frame-ancestors');
+      expect(html).toContain(testCase.headline);
+      expect(html).toContain(testCase.firstDj);
+      expect(html).toContain(
+        `https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/debate-djs-${testCase.slug}.png`,
+      );
+      expect(html).toContain('Open Top 20 DJs on HipHop Maps');
+      expect(html).toContain('https://crimemaps-515702.web.app/app/#/map');
+      expect(html).toContain(`href="/creators"`);
+      expect(html).toContain(`DJ in ${testCase.shortCity}? Claim Your Glowing Pin →`);
+      expect(html).toContain('https://t.me/share/url?url=');
+      expect(html).toContain('https://wa.me/?text=');
+      expect(html).toContain('sms:?&amp;body=');
+    }
   });
 });

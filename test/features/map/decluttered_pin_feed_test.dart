@@ -153,6 +153,7 @@ void main() {
         HeroPinCategory.livePins,
         HeroPinCategory.cityLegends,
         HeroPinCategory.cultureSpots,
+        HeroPinCategory.topDjs,
       ]);
 
       expect(HeroPinCategory.liveCrime.heroMarkerId, 'hero_live_crime');
@@ -200,6 +201,13 @@ void main() {
       expect(HeroPinCategory.cultureSpots.heroMarkerId, 'hero_culture_spots');
       expect(HeroPinCategory.cultureSpots.label, 'Culture Spots');
       expect(HeroPinCategory.cultureSpots.markerZIndex, 10);
+
+      expect(HeroPinCategory.topDjs.heroMarkerId, 'hero_top_djs');
+      expect(HeroPinCategory.topDjs.label, 'Top 20 DJs');
+      expect(HeroPinCategory.topDjs.accentArgb, 0xFF8B5CF6);
+      expect(HeroPinCategory.topDjs.accentHex, '#8B5CF6');
+      expect(HeroPinCategory.topDjs.secondaryArgb, 0xFF06B6D4);
+      expect(HeroPinCategory.topDjs.markerZIndex, 15);
     });
 
     test('ExactLocationFocus value equality, hashCode, copyWith, toString', () {
@@ -671,7 +679,7 @@ void main() {
         },
       );
 
-      expect(crimeBundle.stacks.length, 6);
+      expect(crimeBundle.stacks.length, 7);
       expect(crimeBundle.heroPinCount, 2);
       expect(
         crimeBundle.visibleStacks.map((s) => s.category).toList(),

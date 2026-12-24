@@ -28,6 +28,7 @@ import '../../../memorials/domain/memorial_model.dart';
 import '../../../memorials/presentation/widgets/memorial_detail_sheet.dart';
 import '../../../roots_streams/domain/roots_models.dart';
 import '../../../roots_streams/presentation/widgets/roots_theme_tokens.dart';
+import '../../../top_djs/domain/hiphop_dj_model.dart';
 import '../../domain/decluttered_pin_feed.dart';
 
 /// Presentation-only category styling tokens matching the Hero Pin color
@@ -43,6 +44,7 @@ extension HeroPinCategoryStyle on HeroPinCategory {
         HeroPinCategory.livePins => Icons.sensors_rounded,
         HeroPinCategory.cityLegends => Icons.account_tree_rounded,
         HeroPinCategory.cultureSpots => Icons.place_rounded,
+        HeroPinCategory.topDjs => Icons.headphones_rounded,
       };
 
   Gradient get ctaGradient => switch (this) {
@@ -64,6 +66,9 @@ extension HeroPinCategoryStyle on HeroPinCategory {
         HeroPinCategory.cultureSpots => const LinearGradient(
             colors: <Color>[Color(0xFFA855F7), Color(0xFF38BDF8)],
           ),
+        HeroPinCategory.topDjs => const LinearGradient(
+            colors: <Color>[Color(0xFF8B5CF6), Color(0xFF06B6D4)],
+          ),
       };
 
   Color get ctaForeground => switch (this) {
@@ -73,7 +78,8 @@ extension HeroPinCategoryStyle on HeroPinCategory {
         HeroPinCategory.liveCrime ||
         HeroPinCategory.indieStream ||
         HeroPinCategory.livePins ||
-        HeroPinCategory.cultureSpots =>
+        HeroPinCategory.cultureSpots ||
+        HeroPinCategory.topDjs =>
           Colors.white,
       };
 }
@@ -98,6 +104,9 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
     this.onExploreArtistTree,
     this.onClaimLineage,
     this.onShareTop20Debate,
+    this.onClaimCreatorSpot,
+    this.onShareTop20DjDebate,
+    this.onShowAllDjsOnMap,
     this.scopeLabel,
   });
 
@@ -114,6 +123,10 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
   final void Function(RootsArtist artist)? onClaimLineage;
   final FutureOr<void> Function(Top20DebateSharePayload payload)?
       onShareTop20Debate;
+  final void Function(HipHopDj dj)? onClaimCreatorSpot;
+  final FutureOr<void> Function(Top20DjDebateSharePayload payload)?
+      onShareTop20DjDebate;
+  final VoidCallback? onShowAllDjsOnMap;
   final String? scopeLabel;
 
   /// Pushes the full-screen feed onto the root navigator.
@@ -138,6 +151,10 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
     void Function(RootsArtist artist)? onClaimLineage,
     FutureOr<void> Function(Top20DebateSharePayload payload)?
         onShareTop20Debate,
+    void Function(HipHopDj dj)? onClaimCreatorSpot,
+    FutureOr<void> Function(Top20DjDebateSharePayload payload)?
+        onShareTop20DjDebate,
+    VoidCallback? onShowAllDjsOnMap,
     String? scopeLabel,
   }) async {
     if (items.isEmpty) return null;
@@ -178,6 +195,9 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
             onExploreArtistTree: onExploreArtistTree,
             onClaimLineage: onClaimLineage,
             onShareTop20Debate: onShareTop20Debate,
+            onClaimCreatorSpot: onClaimCreatorSpot,
+            onShareTop20DjDebate: onShareTop20DjDebate,
+            onShowAllDjsOnMap: onShowAllDjsOnMap,
             scopeLabel: scopeLabel,
           );
         },
@@ -453,6 +473,13 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
               ? NetworkImage(resolved)
               : CachedNetworkImageProvider(resolved);
         }
+      case DjFeedItem(:final HipHopDj dj):
+        final resolved = ArtistPortraitAvatar.resolveDisplayUrl(dj.imageUrl);
+        if (resolved != null && resolved.isNotEmpty) {
+          provider = kIsWeb
+              ? NetworkImage(resolved)
+              : CachedNetworkImageProvider(resolved);
+        }
     }
 
     if (provider != null) {
@@ -677,7 +704,30 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
         _showLegendShareSheet(artist);
       case CultureSpotFeedItem(:final CultureSpot spot):
         _showCultureSpotShareSheet(spot);
+      case DjFeedItem(:final HipHopDj dj):
+        unawaited(_shareTop20DjDebate(dj));
     }
+  }
+
+  Future<void> _shareTop20DjDebate(HipHopDj dj) async {
+    final payload = buildTop20DjDebateSharePayload(
+      citySlug: dj.citySlug,
+      cityName: dj.cityName,
+      djName: dj.name,
+      cityRank: dj.cityRank,
+      neighborhood: dj.neighborhood,
+    );
+    final callback = widget.onShareTop20DjDebate;
+    if (callback != null) {
+      await callback(payload);
+      return;
+    }
+    if (!mounted) return;
+    await _DjDetailCard.showTop20DjDebateShareSheet(
+      context,
+      dj: dj,
+      payload: payload,
+    );
   }
 
   void _showCultureSpotShareSheet(CultureSpot spot) {
@@ -1192,6 +1242,9 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
   // ---- HUD copy helpers ---------------------------------------------------
 
   String _formatChronoSuffix(HeroFeedItem item, int index, int total) {
+    if (item is DjFeedItem) {
+      return '#${item.dj.cityRank}';
+    }
     if (index == 0) return 'NEWEST';
     if (total > 1 && index == total - 1) return 'OLDEST';
 
@@ -1375,6 +1428,10 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
                                 onExploreArtistTree: widget.onExploreArtistTree,
                                 onClaimLineage: widget.onClaimLineage,
                                 onShareTop20Debate: widget.onShareTop20Debate,
+                                onClaimCreatorSpot: widget.onClaimCreatorSpot,
+                                onShareTop20DjDebate:
+                                    widget.onShareTop20DjDebate,
+                                onShowAllDjsOnMap: widget.onShowAllDjsOnMap,
                               );
                             },
                           ),
@@ -1599,6 +1656,9 @@ class _FeedItemPage extends StatefulWidget {
     this.onExploreArtistTree,
     this.onClaimLineage,
     this.onShareTop20Debate,
+    this.onClaimCreatorSpot,
+    this.onShareTop20DjDebate,
+    this.onShowAllDjsOnMap,
   });
 
   final Key wrapperKey;
@@ -1615,6 +1675,10 @@ class _FeedItemPage extends StatefulWidget {
   final void Function(RootsArtist artist)? onClaimLineage;
   final FutureOr<void> Function(Top20DebateSharePayload payload)?
       onShareTop20Debate;
+  final void Function(HipHopDj dj)? onClaimCreatorSpot;
+  final FutureOr<void> Function(Top20DjDebateSharePayload payload)?
+      onShareTop20DjDebate;
+  final VoidCallback? onShowAllDjsOnMap;
 
   @override
   State<_FeedItemPage> createState() => _FeedItemPageState();
@@ -1678,6 +1742,13 @@ class _FeedItemPageState extends State<_FeedItemPage> {
       CultureSpotFeedItem(:final CultureSpot spot) => _CultureSpotDetailCard(
           spot: spot,
           scrollController: _scrollController,
+        ),
+      DjFeedItem(:final HipHopDj dj) => _DjDetailCard(
+          dj: dj,
+          scrollController: _scrollController,
+          onClaimCreatorSpot: widget.onClaimCreatorSpot,
+          onShareTop20DjDebate: widget.onShareTop20DjDebate,
+          onShowAllDjsOnMap: widget.onShowAllDjsOnMap,
         ),
     };
 
@@ -2837,6 +2908,703 @@ class _CultureSpotDetailCard extends StatelessWidget {
   }
 }
 
+class _DjDetailCard extends StatelessWidget {
+  const _DjDetailCard({
+    required this.dj,
+    required this.scrollController,
+    this.onClaimCreatorSpot,
+    this.onShareTop20DjDebate,
+    this.onShowAllDjsOnMap,
+  });
+
+  final HipHopDj dj;
+  final ScrollController scrollController;
+  final void Function(HipHopDj dj)? onClaimCreatorSpot;
+  final FutureOr<void> Function(Top20DjDebateSharePayload payload)?
+      onShareTop20DjDebate;
+  final VoidCallback? onShowAllDjsOnMap;
+
+  static const Color _djViolet = Color(0xFF8B5CF6);
+  static const Color _djCyan = Color(0xFF06B6D4);
+  static const Color _djGold = Color(0xFFF59E0B);
+
+  Future<void> _handleDebateTop20DjShare(BuildContext context) async {
+    final payload = buildTop20DjDebateSharePayload(
+      citySlug: dj.citySlug,
+      cityName: dj.cityName,
+      djName: dj.name,
+      cityRank: dj.cityRank,
+      neighborhood: dj.neighborhood,
+    );
+
+    final callback = onShareTop20DjDebate;
+    if (callback != null) {
+      await callback(payload);
+      return;
+    }
+
+    await showTop20DjDebateShareSheet(context, dj: dj, payload: payload);
+  }
+
+  static Future<void> _copyDjDebatePayload(
+    BuildContext context,
+    HipHopDj dj,
+    Top20DjDebateSharePayload payload,
+  ) async {
+    await Clipboard.setData(ClipboardData(text: payload.message));
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Copied ${dj.cityName} Top 20 DJs Debate invite to clipboard.',
+          ),
+        ),
+      );
+  }
+
+  static Future<void> _launchDjDebateLink(
+    BuildContext context,
+    HipHopDj dj,
+    Uri uri,
+    Top20DjDebateSharePayload payload,
+  ) async {
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        await _copyDjDebatePayload(context, dj, payload);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        await _copyDjDebatePayload(context, dj, payload);
+      }
+    }
+  }
+
+  static Future<void> showTop20DjDebateShareSheet(
+    BuildContext context, {
+    required HipHopDj dj,
+    required Top20DjDebateSharePayload payload,
+  }) {
+    final links = buildDjDebateMessengerLinks(payload);
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.surfaceDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            key: const ValueKey<String>('debate-top20-dj-share-sheet'),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppTheme.borderSubtle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: <Color>[_djViolet, _djCyan],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.headphones_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Debate ${dj.cityName} Top 20 DJs',
+                            style: const TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const Text(
+                            'Share live DJ ranking card to group chats & social feeds',
+                            style: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceElevated,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _djViolet.withValues(alpha: 0.50),
+                    ),
+                  ),
+                  child: SelectableText(
+                    payload.message,
+                    key: const ValueKey<String>(
+                      'debate-top20-dj-share-message',
+                    ),
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 12.5,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: <Color>[_djViolet, _djCyan],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ElevatedButton.icon(
+                    key: const ValueKey<String>('debate-dj-share-copy-btn'),
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      unawaited(_copyDjDebatePayload(context, dj, payload));
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 46),
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text(
+                      'Copy Debate Card & Link',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    ActionChip(
+                      key: const ValueKey<String>('debate-dj-share-sms-btn'),
+                      avatar: const Icon(Icons.sms_rounded, size: 16),
+                      label: const Text('Text / SMS'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchDjDebateLink(
+                            context,
+                            dj,
+                            links.smsUri,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                    ActionChip(
+                      key: const ValueKey<String>(
+                        'debate-dj-share-whatsapp-btn',
+                      ),
+                      avatar: const Icon(Icons.chat_rounded, size: 16),
+                      label: const Text('WhatsApp'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchDjDebateLink(
+                            context,
+                            dj,
+                            links.whatsappUri,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                    ActionChip(
+                      key: const ValueKey<String>(
+                        'debate-dj-share-telegram-btn',
+                      ),
+                      avatar: const Icon(Icons.send_rounded, size: 16),
+                      label: const Text('Telegram'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchDjDebateLink(
+                            context,
+                            dj,
+                            links.telegramUri,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                    ActionChip(
+                      key: const ValueKey<String>('debate-dj-share-open-btn'),
+                      avatar: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: const Text('Open Live Card'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchDjDebateLink(
+                            context,
+                            dj,
+                            links.cardUri,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _handleClaimDjPin(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    final callback = onClaimCreatorSpot;
+    final nav = Navigator.of(context, rootNavigator: true);
+    if (nav.canPop()) {
+      nav.pop();
+    }
+    if (callback != null) {
+      callback(dj);
+      return;
+    }
+    if (router != null) {
+      final uri = Uri(
+        path: '/creator',
+        queryParameters: <String, String>{
+          if (dj.cityName.trim().isNotEmpty) 'city': dj.cityName.trim(),
+          if (dj.stateCode.trim().isNotEmpty) 'state': dj.stateCode.trim(),
+        },
+      );
+      unawaited(router.push(uri.toString()));
+    }
+  }
+
+  void _handleShowAllDjsOnMap(BuildContext context) {
+    final callback = onShowAllDjsOnMap;
+    if (callback == null) return;
+    final nav = Navigator.of(context, rootNavigator: true);
+    if (nav.canPop()) {
+      nav.pop();
+    }
+    callback();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final specialtyColor = Color(dj.specialty.accentArgb);
+
+    return SingleChildScrollView(
+      controller: scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 92),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          // Electric violet/cyan Top 20 DJs header card
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[Color(0xFF1A1033), Color(0xFF0E182A)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _djViolet.withValues(alpha: 0.65)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: <Widget>[
+                    // Violet/gold `#rank in City` badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: <Color>[_djViolet, _djGold],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '#${dj.cityRank} in ${dj.cityName}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                    // Specialty pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: specialtyColor.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: specialtyColor.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      child: Text(
+                        dj.specialty.label,
+                        style: TextStyle(
+                          color: specialtyColor,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    // Era label pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _djCyan.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: _djCyan.withValues(alpha: 0.55),
+                        ),
+                      ),
+                      child: Text(
+                        dj.eraLabel,
+                        style: const TextStyle(
+                          color: Color(0xFF67E8F9),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: _djViolet.withValues(alpha: 0.48),
+                            blurRadius: 14,
+                          ),
+                          BoxShadow(
+                            color: _djCyan.withValues(alpha: 0.30),
+                            blurRadius: 16,
+                          ),
+                        ],
+                      ),
+                      child: ArtistPortraitAvatar(
+                        name: dj.name,
+                        imageUrl: dj.imageUrl,
+                        radius: 35,
+                        borderColor: _djCyan,
+                        borderWidth: 2.5,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '#${dj.cityRank} ${dj.name}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 21,
+                              height: 1.15,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: <Widget>[
+                              const Icon(
+                                Icons.place_rounded,
+                                size: 14,
+                                color: _djCyan,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  dj.locationSubtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF67E8F9),
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0x990B1020),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _djViolet.withValues(alpha: 0.32),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Text(
+                        'SIGNATURE CREDITS & KNOWN FOR',
+                        style: TextStyle(
+                          color: Color(0xFFC4B5FD),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        dj.knownFor,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Curated DJ biography
+          Text(
+            dj.bioSummary,
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 13.5,
+              height: 1.48,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Primary CTA: Debate Top 20 DJs
+          SizedBox(
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: <Color>[_djViolet, _djCyan],
+                ),
+                borderRadius: BorderRadius.circular(13),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: _djViolet.withValues(alpha: 0.35),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ElevatedButton.icon(
+                key: const ValueKey<String>('debate-top20-dj-share-btn'),
+                onPressed: () => unawaited(_handleDebateTop20DjShare(context)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                icon: const Icon(Icons.local_fire_department_rounded, size: 19),
+                label: const Text(
+                  'Debate Top 20 DJs',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Secondary CTA: DJ Creator Portal Glowing Pin Claim
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>('claim-dj-pin-btn'),
+              onPressed: () => _handleClaimDjPin(context),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFFDE68A),
+                backgroundColor: _djGold.withValues(alpha: 0.10),
+                side: BorderSide(color: _djGold.withValues(alpha: 0.72)),
+                minimumSize: const Size(double.infinity, 46),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+              icon: const Icon(Icons.headphones_rounded, size: 18),
+              label: const Text(
+                'DJ in This City? Claim Your Glowing Pin →',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.8),
+              ),
+            ),
+          ),
+
+          if (onShowAllDjsOnMap != null) ...<Widget>[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey<String>('show-all-20-djs-map-btn'),
+                onPressed: () => _handleShowAllDjsOnMap(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF67E8F9),
+                  backgroundColor: _djCyan.withValues(alpha: 0.08),
+                  side: BorderSide(color: _djCyan.withValues(alpha: 0.55)),
+                  minimumSize: const Size(double.infinity, 44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                icon: const Icon(Icons.map_rounded, size: 17),
+                label: Text(
+                  'Show All 20 ${dj.cityName} DJs on Map',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ),
+          ],
+
+          if (dj.affiliations.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            const Text(
+              'STATIONS, CREWS & RESIDENCIES',
+              style: TextStyle(
+                color: Color(0xFFC4B5FD),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: dj.affiliations.map((String affiliation) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _djViolet.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _djViolet.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Text(
+                    affiliation,
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+          ],
+
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0E1726),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.borderSubtle),
+            ),
+            child: const Text(
+              'Editorial Top 20 city DJ ranking curated for Hip-Hop culture '
+              'discovery. Rankings do not imply endorsement or affiliation.',
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 11,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FeedHudBar extends StatelessWidget {
   const _FeedHudBar({
     required this.category,
@@ -2867,7 +3635,8 @@ class _FeedHudBar extends StatelessWidget {
     final bool useGradientBorder = category == HeroPinCategory.indieStream ||
         category == HeroPinCategory.livePins ||
         category == HeroPinCategory.cityLegends ||
-        category == HeroPinCategory.cultureSpots;
+        category == HeroPinCategory.cultureSpots ||
+        category == HeroPinCategory.topDjs;
     final String trimmedScope = (scopeLabel ?? '').trim();
 
     Widget buildCenterPillContent() {
