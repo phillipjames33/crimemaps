@@ -6,7 +6,7 @@ part of 'map_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$mapControllerHash() => r'cc259b7742bbeb555933ff73ea2a8aee45f3152b';
+String _$mapControllerHash() => r'ecfcaed4e9057cfec4db47719818fe037c23c1ed';
 
 /// Manages car-navigation map viewport state, scope switching (`city`/`area`/`state`),
 /// closest Top 10 Hip-Hop city auto-snapping on launch, 10 city quick-jump presets,

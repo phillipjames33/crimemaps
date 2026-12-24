@@ -23,16 +23,118 @@ import {
   resolveUsMetroAnchorForStates,
 } from './usMetroAnchors';
 
+export const TOP_10_HIPHOP_FBI_FIELD_OFFICES = [
+  'atlanta',
+  'newyork',
+  'chicago',
+  'losangeles',
+  'detroit',
+  'memphis',
+  'houston',
+  'dallas',
+  'miami',
+  'philadelphia',
+] as const;
+
+export type Top10FbiFieldOffice = (typeof TOP_10_HIPHOP_FBI_FIELD_OFFICES)[number];
+
+/** Exact Top 10 Hip-Hop City anchors keyed by FBI Field Office slug. */
+export const TOP_10_FBI_OFFICE_CITY_ANCHORS: Readonly<Record<Top10FbiFieldOffice, MetroAnchor>> = {
+  atlanta: {
+    citySlug: 'atlanta',
+    cityName: 'Atlanta',
+    stateCode: 'GA',
+    latitude: 33.7605,
+    longitude: -84.3885,
+  },
+  newyork: {
+    citySlug: 'new_york',
+    cityName: 'New York',
+    stateCode: 'NY',
+    latitude: 40.7128,
+    longitude: -74.006,
+  },
+  chicago: {
+    citySlug: 'chicago',
+    cityName: 'Chicago',
+    stateCode: 'IL',
+    latitude: 41.8835,
+    longitude: -87.632,
+  },
+  losangeles: {
+    citySlug: 'los_angeles',
+    cityName: 'Los Angeles',
+    stateCode: 'CA',
+    latitude: 34.0522,
+    longitude: -118.2437,
+  },
+  detroit: {
+    citySlug: 'detroit',
+    cityName: 'Detroit',
+    stateCode: 'MI',
+    latitude: 42.3314,
+    longitude: -83.0458,
+  },
+  memphis: {
+    citySlug: 'memphis',
+    cityName: 'Memphis',
+    stateCode: 'TN',
+    latitude: 35.1495,
+    longitude: -90.049,
+  },
+  houston: {
+    citySlug: 'houston',
+    cityName: 'Houston',
+    stateCode: 'TX',
+    latitude: 29.7589,
+    longitude: -95.3677,
+  },
+  dallas: {
+    citySlug: 'dallas',
+    cityName: 'Dallas',
+    stateCode: 'TX',
+    latitude: 32.7767,
+    longitude: -96.797,
+  },
+  miami: {
+    citySlug: 'miami',
+    cityName: 'Miami',
+    stateCode: 'FL',
+    latitude: 25.7617,
+    longitude: -80.1918,
+  },
+  philadelphia: {
+    citySlug: 'philadelphia',
+    cityName: 'Philadelphia',
+    stateCode: 'PA',
+    latitude: 39.9526,
+    longitude: -75.1652,
+  },
+};
+
 export interface FbiWantedConfig {
   id: string;
-  /** Number of general 50-item pages to fetch (default: 18 => 900 nationwide records). */
+  /** Number of general 50-item pages to fetch (0 = field offices only; default: 18). */
   pages?: number;
-  /** Optional priority FBI Field Office slugs to query directly after general pages. */
+  /** Optional priority FBI Field Office slugs to query directly with `pageSize=20`. */
   priorityFieldOffices?: readonly string[];
+  /**
+   * When `priorityFieldOffices` is omitted, automatically queries all 10 Top Hip-Hop
+   * Cities' FBI Field Offices (`pageSize=20`) right after the first general batch
+   * (default: true).
+   */
+  includeTop10FieldOffices?: boolean;
+  /** Records per field-office request (default: 20, max: 50). */
+  officePageSize?: number;
   /** Maximum total records emitted across all pages/offices (default: 750). */
   limit?: number;
   /** Polite delay in ms between small request batches (default: 200; set 0 in unit tests). */
   requestDelayMs?: number;
+  /**
+   * Optional soft wall-clock deadline in ms. When exceeded between batches, the
+   * adapter returns all mugshot records collected so far instead of timing out.
+   */
+  maxDurationMs?: number;
 }
 
 const FBI_HEADERS: Record<string, string> = {
@@ -153,6 +255,17 @@ function extractFbiCharges(item: JsonRecord): string[] {
   return charges.length > 0 ? charges : ['FBI Public Wanted Notice (Alleged)'];
 }
 
+function isTop10FbiOffice(slug: string): slug is Top10FbiFieldOffice {
+  return Object.prototype.hasOwnProperty.call(TOP_10_FBI_OFFICE_CITY_ANCHORS, slug);
+}
+
+function resolveAnchorForEntry(item: JsonRecord, queriedOffice?: string): MetroAnchor | null {
+  if (queriedOffice !== undefined && isTop10FbiOffice(queriedOffice)) {
+    return TOP_10_FBI_OFFICE_CITY_ANCHORS[queriedOffice];
+  }
+  return resolveFbiAnchor(item);
+}
+
 export class FbiWantedAdapter {
   readonly provider: CrimeFeedProvider = 'fbi_wanted';
   private static readonly BASE_URL = 'https://api.fbi.gov/wanted/v1/list';
@@ -188,36 +301,84 @@ export class FbiWantedAdapter {
   }
 
   async fetchRecords(_since: Date): Promise<RawCrimeRecord[]> {
-    const pages = Math.max(1, Math.min(this.config.pages ?? 18, 24));
-    const offices = this.config.priorityFieldOffices ?? [];
+    const pages = Math.max(0, Math.min(this.config.pages ?? 18, 24));
+    const officePageSize = Math.max(1, Math.min(this.config.officePageSize ?? 20, 50));
     const limit = this.config.limit ?? 750;
     const delayMs = this.config.requestDelayMs ?? 200;
+    const maxDurationMs = this.config.maxDurationMs ?? 0;
 
-    const urls: string[] = [];
-    for (let page = 1; page <= pages; page += 1) {
-      urls.push(`${FbiWantedAdapter.BASE_URL}?pageSize=50&page=${page}`);
+    interface FbiRequestTarget {
+      url: string;
+      queriedOffice?: string;
     }
-    for (const office of offices) {
-      const cleanOffice = office.toLowerCase().replace(/[^a-z]/g, '');
-      if (cleanOffice.length > 0) {
-        urls.push(`${FbiWantedAdapter.BASE_URL}?field_offices=${cleanOffice}&pageSize=20`);
+
+    const targets: FbiRequestTarget[] = [];
+    const seenUrls = new Set<string>();
+    const addTarget = (url: string, queriedOffice?: string): void => {
+      if (seenUrls.has(url)) return;
+      seenUrls.add(url);
+      targets.push({ url, queriedOffice });
+    };
+
+    const addOffices = (offices: readonly string[]): void => {
+      for (const office of offices) {
+        const cleanOffice = office.toLowerCase().replace(/[^a-z]/g, '');
+        if (cleanOffice.length > 0) {
+          addTarget(
+            `${FbiWantedAdapter.BASE_URL}?field_offices=${cleanOffice}&pageSize=${officePageSize}`,
+            cleanOffice,
+          );
+        }
+      }
+    };
+
+    if (this.config.priorityFieldOffices !== undefined) {
+      addOffices(this.config.priorityFieldOffices);
+      for (let page = 1; page <= pages; page += 1) {
+        addTarget(`${FbiWantedAdapter.BASE_URL}?pageSize=50&page=${page}`);
+      }
+    } else if (this.config.includeTop10FieldOffices !== false) {
+      const initialPages = Math.min(pages, 2);
+      for (let page = 1; page <= initialPages; page += 1) {
+        addTarget(`${FbiWantedAdapter.BASE_URL}?pageSize=50&page=${page}`);
+      }
+      addOffices(TOP_10_HIPHOP_FBI_FIELD_OFFICES);
+      for (let page = initialPages + 1; page <= pages; page += 1) {
+        addTarget(`${FbiWantedAdapter.BASE_URL}?pageSize=50&page=${page}`);
+      }
+    } else {
+      for (let page = 1; page <= pages; page += 1) {
+        addTarget(`${FbiWantedAdapter.BASE_URL}?pageSize=50&page=${page}`);
       }
     }
 
-    const byUid = new Map<string, JsonRecord>();
+    const byUid = new Map<string, { item: JsonRecord; queriedOffice?: string }>();
     // Small polite batches prevent triggering api.fbi.gov's ~20 req/min HTTP 429 limit.
     const BATCH_SIZE = 2;
-    for (let i = 0; i < urls.length; i += BATCH_SIZE) {
+    const startedAt = Date.now();
+    for (let i = 0; i < targets.length; i += BATCH_SIZE) {
+      if (i > 0 && maxDurationMs > 0 && Date.now() - startedAt >= maxDurationMs) {
+        break;
+      }
       if (i > 0) await sleep(delayMs);
-      const batch = urls.slice(i, i + BATCH_SIZE);
-      const results = await Promise.all(batch.map((u) => this.fetchPageUrl(u)));
+      const batch = targets.slice(i, i + BATCH_SIZE);
+      const results = await Promise.all(
+        batch.map(async (target) => ({
+          target,
+          ...(await this.fetchPageUrl(target.url)),
+        })),
+      );
       let hitRateLimit = false;
-      for (const { items, rateLimited } of results) {
+      for (const { target, items, rateLimited } of results) {
         if (rateLimited) hitRateLimit = true;
         for (const item of items) {
           const uid = readString(item, 'uid');
-          if (uid !== null && !byUid.has(uid)) {
-            byUid.set(uid, item);
+          if (uid === null) continue;
+          const existing = byUid.get(uid);
+          if (existing === undefined) {
+            byUid.set(uid, { item, queriedOffice: target.queriedOffice });
+          } else if (existing.queriedOffice === undefined && target.queriedOffice !== undefined) {
+            existing.queriedOffice = target.queriedOffice;
           }
         }
       }
@@ -229,32 +390,34 @@ export class FbiWantedAdapter {
     const occurredAt = new Date(now.getTime() - 48 * 60 * 60 * 1000);
     const records: RawCrimeRecord[] = [];
 
-    for (const [uid, item] of byUid.entries()) {
+    for (const [uid, entry] of byUid.entries()) {
       if (records.length >= limit) break;
+      const { item, queriedOffice } = entry;
       if (isMissingOrUnidentifiedPoster(item)) continue;
 
       const photoUrl = extractFbiPhotoUrl(item);
       if (photoUrl === null) continue;
 
-      const anchor = resolveFbiAnchor(item);
+      const anchor = resolveAnchorForEntry(item, queriedOffice);
       if (anchor === null) continue;
 
       const titleRaw = readString(item, 'title');
       if (titleRaw === null) continue;
 
       const charges = extractFbiCharges(item);
-      const { dLat, dLng } = deterministicCoordOffset(`fbi_${uid}`);
+      const { dLat, dLng } = deterministicCoordOffset(`fbi_${anchor.citySlug}_${uid}`);
       const caution = cleanHtmlText(readString(item, 'caution'));
       const warning = readString(item, 'warning_message');
       const description =
         caution ?? warning ?? `${charges.join(' • ')} — ${anchor.cityName}, ${anchor.stateCode}`;
+      const sourceAgency = `FBI ${anchor.cityName} Field Office`;
 
       records.push({
         provider: 'fbi_wanted',
         externalId: `fbi_${uid.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
         title: `FBI Wanted: ${charges[0].slice(0, 72)}`,
         description,
-        address: `FBI ${anchor.cityName} Field Office Area • ${anchor.cityName}, ${anchor.stateCode}`,
+        address: `${sourceAgency} Area • ${anchor.cityName}, ${anchor.stateCode}`,
         placeName: `${anchor.cityName} Metro • FBI Wanted Public Notice`,
         placeType: 'public_warrant',
         latitude: anchor.latitude + dLat,
@@ -263,13 +426,13 @@ export class FbiWantedAdapter {
         citySlug: anchor.citySlug,
         stateCode: anchor.stateCode,
         occurredAt,
-        sourceAgency: 'FBI Wanted Public API (api.fbi.gov)',
+        sourceAgency,
         booking: {
           name: titleRaw,
           bookingPhotoUrl: photoUrl,
           charges,
           bookingDate: now,
-          sourceAgency: 'FBI Wanted Public API (api.fbi.gov)',
+          sourceAgency,
         },
       });
     }

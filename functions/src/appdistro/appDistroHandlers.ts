@@ -443,12 +443,139 @@ export async function runAppDistroSubmitApp(deps: RunAppDistroSubmitAppDeps): Pr
 
 // ───────────────────── 3. Living Receipt 1200x630 PNG ─────────────────────
 
-function buildTop20DebateOgSvg(receipt: AppDistroReceipt): string {
+function buildTop20RankedDebateOgSvg(
+  receipt: AppDistroReceipt,
+  variant: 'rappers' | 'djs' | 'producers',
+): string {
   const width = 1200;
   const height = 630;
-  const headlineSize = receipt.title.length > 24 ? 40 : 46;
+  const headlineSize = receipt.title.length > 26 ? 38 : receipt.title.length > 24 ? 40 : 46;
   const top5 = receipt.highlights.slice(0, 5);
   const panelY = 216;
+
+  const palette =
+    variant === 'producers'
+      ? {
+          gradId: 'prBg',
+          glowId: 'prGlowGold',
+          bgStops: ['#070503', '#181105', '#221707'] as const,
+          glow0: '#F59E0B',
+          glow0Op: '0.36',
+          glow1: '#D97706',
+          glow1Op: '0.16',
+          gridStroke: 'rgba(245,158,11,0.09)',
+          frameStroke: 'rgba(245,158,11,0.52)',
+          pillW: 634,
+          pillFill: 'rgba(245,158,11,0.22)',
+          pillStroke: '#F59E0B',
+          dotFill: '#FBBF24',
+          headerText: 'APPDISTRO × HIPHOP MAPS • TOP 20 PRODUCERS DEBATE',
+          headerFontSize: 17,
+          cityX: 702,
+          cityW: 216,
+          citySlice: 18,
+          voteX: 930,
+          voteW: 214,
+          voteFill: 'rgba(251,191,36,0.16)',
+          voteStroke: 'rgba(251,191,36,0.55)',
+          voteTextFill: '#FEF08A',
+          voteLabel: 'TOP 5 • BEATS LIVE',
+          subText: 'WHO MADE THE HARDEST BEATS? VOTE & DEBATE LIVE',
+          subFill: '#FBBF24',
+          panelFill: 'rgba(16,11,4,0.9)',
+          panelStroke: 'rgba(245,158,11,0.52)',
+          panelLabel: 'TOP 5 RANKED PRODUCERS • FULL TOP 20 ON HIPHOP MAPS',
+          panelLabelFill: '#FDE68A',
+          badgeFillOther: 'rgba(245,158,11,0.2)',
+          badgeStrokeOther: 'rgba(251,191,36,0.72)',
+          badgeTextOther: '#FDE68A',
+          shortFill: '#0D0904',
+          shortTextFill: '#FEF3C7',
+          shortFontSize: 17,
+          shortMaxLen: 72,
+          qrLabelFill: '#FDE68A',
+        }
+      : variant === 'djs'
+        ? {
+            gradId: 'djBg',
+            glowId: 'djGlowViolet',
+            bgStops: ['#070514', '#130D2E', '#1A1238'] as const,
+            glow0: '#8B5CF6',
+            glow0Op: '0.34',
+            glow1: '#06B6D4',
+            glow1Op: '0.16',
+            gridStroke: 'rgba(139,92,246,0.09)',
+            frameStroke: 'rgba(139,92,246,0.48)',
+            pillW: 590,
+            pillFill: 'rgba(139,92,246,0.22)',
+            pillStroke: '#8B5CF6',
+            dotFill: '#06B6D4',
+            headerText: 'APPDISTRO × HIPHOP MAPS • TOP 20 DJS DEBATE',
+            headerFontSize: 18,
+            cityX: 660,
+            cityW: 236,
+            citySlice: 20,
+            voteX: 910,
+            voteW: 234,
+            voteFill: 'rgba(6,182,212,0.16)',
+            voteStroke: 'rgba(6,182,212,0.52)',
+            voteTextFill: '#A5F3FC',
+            voteLabel: 'TOP 5 DJS • VOTE LIVE',
+            subText: 'WHO RUNS THE TURNTABLES? VOTE & DEBATE LIVE',
+            subFill: '#22D3EE',
+            panelFill: 'rgba(13,10,30,0.88)',
+            panelStroke: 'rgba(139,92,246,0.5)',
+            panelLabel: 'TOP 5 RANKED DJS • FULL TOP 20 ON HIPHOP MAPS',
+            panelLabelFill: '#C4B5FD',
+            badgeFillOther: 'rgba(6,182,212,0.22)',
+            badgeStrokeOther: 'rgba(139,92,246,0.75)',
+            badgeTextOther: '#67E8F9',
+            shortFill: '#0B0719',
+            shortTextFill: '#FDE68A',
+            shortFontSize: 18,
+            shortMaxLen: 64,
+            qrLabelFill: '#DDD6FE',
+          }
+        : {
+            gradId: 'dbBg',
+            glowId: 'dbGlowGold',
+            bgStops: ['#05080F', '#0D1524', '#141C2B'] as const,
+            glow0: '#F59E0B',
+            glow0Op: '0.28',
+            glow1: '#10B981',
+            glow1Op: '0.12',
+            gridStroke: 'rgba(245,158,11,0.06)',
+            frameStroke: 'rgba(245,158,11,0.34)',
+            pillW: 560,
+            pillFill: 'rgba(16,185,129,0.16)',
+            pillStroke: '#10B981',
+            dotFill: '#F59E0B',
+            headerText: 'APPDISTRO × HIPHOP MAPS • TOP 20 DEBATE',
+            headerFontSize: 18,
+            cityX: 632,
+            cityW: 248,
+            citySlice: 22,
+            voteX: 894,
+            voteW: 250,
+            voteFill: 'rgba(56,189,248,0.14)',
+            voteStroke: 'rgba(56,189,248,0.45)',
+            voteTextFill: '#BAE6FD',
+            voteLabel: 'TOP 5 • VOTE LIVE',
+            subText: 'WHO DID WE MISS? VOTE & DEBATE LIVE',
+            subFill: '#FBBF24',
+            panelFill: 'rgba(15,23,42,0.88)',
+            panelStroke: 'rgba(16,185,129,0.42)',
+            panelLabel: 'TOP 5 RANKED RAPPERS • FULL TOP 20 ON HIPHOP MAPS',
+            panelLabelFill: '#6EE7B7',
+            badgeFillOther: 'rgba(16,185,129,0.22)',
+            badgeStrokeOther: 'rgba(16,185,129,0.65)',
+            badgeTextOther: '#6EE7B7',
+            shortFill: '#0A101C',
+            shortTextFill: '#FDE68A',
+            shortFontSize: 19,
+            shortMaxLen: 62,
+            qrLabelFill: '#CBD5E1',
+          };
 
   const rowsSvg = top5
     .map((item, idx) => {
@@ -456,9 +583,9 @@ function buildTop20DebateOgSvg(receipt: AppDistroReceipt): string {
       const clipped = cleanedName.length > 44 ? `${cleanedName.slice(0, 41)}...` : cleanedName;
       const rowY = panelY + 44 + idx * 48;
       const isTopOne = idx === 0;
-      const badgeFill = isTopOne ? '#F59E0B' : 'rgba(16,185,129,0.22)';
-      const badgeStroke = isTopOne ? '#FDE68A' : 'rgba(16,185,129,0.65)';
-      const badgeText = isTopOne ? '#0B0F17' : '#6EE7B7';
+      const badgeFill = isTopOne ? '#F59E0B' : palette.badgeFillOther;
+      const badgeStroke = isTopOne ? '#FDE68A' : palette.badgeStrokeOther;
+      const badgeText = isTopOne ? '#0B0F17' : palette.badgeTextOther;
       return (
         `<rect x="76" y="${rowY}" width="46" height="36" rx="10" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="1.4"/>` +
         `<text x="99" y="${rowY + 24}" text-anchor="middle" fill="${badgeText}" font-family="Roboto" font-size="18" font-weight="700">#${idx + 1}</text>` +
@@ -475,22 +602,22 @@ function buildTop20DebateOgSvg(receipt: AppDistroReceipt): string {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
-    <linearGradient id="dbBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#05080F"/>
-      <stop offset="55%" stop-color="#0D1524"/>
-      <stop offset="100%" stop-color="#141C2B"/>
+    <linearGradient id="${palette.gradId}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${palette.bgStops[0]}"/>
+      <stop offset="55%" stop-color="${palette.bgStops[1]}"/>
+      <stop offset="100%" stop-color="${palette.bgStops[2]}"/>
     </linearGradient>
-    <radialGradient id="dbGlowGold" cx="85%" cy="16%" r="58%">
-      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.28"/>
-      <stop offset="55%" stop-color="#10B981" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#05080F" stop-opacity="0"/>
+    <radialGradient id="${palette.glowId}" cx="85%" cy="16%" r="58%">
+      <stop offset="0%" stop-color="${palette.glow0}" stop-opacity="${palette.glow0Op}"/>
+      <stop offset="55%" stop-color="${palette.glow1}" stop-opacity="${palette.glow1Op}"/>
+      <stop offset="100%" stop-color="${palette.bgStops[0]}" stop-opacity="0"/>
     </radialGradient>
   </defs>
 
-  <rect width="${width}" height="${height}" fill="url(#dbBg)"/>
-  <rect width="${width}" height="${height}" fill="url(#dbGlowGold)"/>
+  <rect width="${width}" height="${height}" fill="url(#${palette.gradId})"/>
+  <rect width="${width}" height="${height}" fill="url(#${palette.glowId})"/>
 
-  <g stroke="rgba(245,158,11,0.06)" stroke-width="1">
+  <g stroke="${palette.gridStroke}" stroke-width="1">
     <line x1="0" y1="158" x2="${width}" y2="158"/>
     <line x1="0" y1="315" x2="${width}" y2="315"/>
     <line x1="0" y1="472" x2="${width}" y2="472"/>
@@ -499,142 +626,53 @@ function buildTop20DebateOgSvg(receipt: AppDistroReceipt): string {
     <line x1="900" y1="0" x2="900" y2="${height}"/>
   </g>
 
-  <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="28" fill="none" stroke="rgba(245,158,11,0.34)" stroke-width="1.6"/>
+  <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="28" fill="none" stroke="${palette.frameStroke}" stroke-width="1.6"/>
 
   <!-- Top Brand Pill -->
-  <rect x="56" y="44" width="560" height="44" rx="22" fill="rgba(16,185,129,0.16)" stroke="#10B981" stroke-width="1.5"/>
-  <circle cx="84" cy="66" r="8" fill="#F59E0B"/>
-  <text x="104" y="73" fill="#F8FAFC" font-family="Roboto" font-size="18" font-weight="700">APPDISTRO × HIPHOP MAPS • TOP 20 DEBATE</text>
+  <rect x="56" y="44" width="${palette.pillW}" height="44" rx="22" fill="${palette.pillFill}" stroke="${palette.pillStroke}" stroke-width="1.5"/>
+  <circle cx="84" cy="66" r="8" fill="${palette.dotFill}"/>
+  <text x="104" y="73" fill="#F8FAFC" font-family="Roboto" font-size="${palette.headerFontSize}" font-weight="700">${escapeXml(palette.headerText)}</text>
 
   <!-- City & Vote Pills -->
-  <rect x="632" y="46" width="248" height="40" rx="20" fill="rgba(245,158,11,0.16)" stroke="rgba(245,158,11,0.52)" stroke-width="1.2"/>
-  <text x="756" y="72" text-anchor="middle" fill="#FDE68A" font-family="Roboto" font-size="16" font-weight="700">${escapeXml(receipt.cityLabel.toUpperCase().slice(0, 22))}</text>
+  <rect x="${palette.cityX}" y="46" width="${palette.cityW}" height="40" rx="20" fill="rgba(245,158,11,0.16)" stroke="rgba(245,158,11,0.55)" stroke-width="1.2"/>
+  <text x="${palette.cityX + palette.cityW / 2}" y="72" text-anchor="middle" fill="#FDE68A" font-family="Roboto" font-size="16" font-weight="700">${escapeXml(receipt.cityLabel.toUpperCase().slice(0, palette.citySlice))}</text>
 
-  <rect x="894" y="46" width="250" height="40" rx="20" fill="rgba(56,189,248,0.14)" stroke="rgba(56,189,248,0.45)" stroke-width="1.2"/>
-  <text x="1019" y="72" text-anchor="middle" fill="#BAE6FD" font-family="Roboto" font-size="15" font-weight="700">TOP 5 • VOTE LIVE</text>
+  <rect x="${palette.voteX}" y="46" width="${palette.voteW}" height="40" rx="20" fill="${palette.voteFill}" stroke="${palette.voteStroke}" stroke-width="1.2"/>
+  <text x="${palette.voteX + palette.voteW / 2}" y="72" text-anchor="middle" fill="${palette.voteTextFill}" font-family="Roboto" font-size="15" font-weight="700">${escapeXml(palette.voteLabel)}</text>
 
   <!-- Headline & Subheadline -->
   <text x="56" y="148" fill="#F8FAFC" font-family="Roboto" font-size="${headlineSize}" font-weight="700">${escapeXml(receipt.title)}</text>
-  <text x="56" y="188" fill="#FBBF24" font-family="Roboto" font-size="22" font-weight="700">WHO DID WE MISS? VOTE &amp; DEBATE LIVE</text>
+  <text x="56" y="188" fill="${palette.subFill}" font-family="Roboto" font-size="22" font-weight="700">${escapeXml(palette.subText)}</text>
 
-  <!-- Top 5 Ranked Rappers Panel -->
-  <rect x="56" y="${panelY}" width="846" height="294" rx="18" fill="rgba(15,23,42,0.88)" stroke="rgba(16,185,129,0.42)" stroke-width="1.4"/>
-  <text x="76" y="${panelY + 26}" fill="#6EE7B7" font-family="Roboto" font-size="14" font-weight="700">TOP 5 RANKED RAPPERS • FULL TOP 20 ON HIPHOP MAPS</text>
+  <!-- Top 5 Ranked Panel -->
+  <rect x="56" y="${panelY}" width="846" height="294" rx="18" fill="${palette.panelFill}" stroke="${palette.panelStroke}" stroke-width="1.4"/>
+  <text x="76" y="${panelY + 26}" fill="${palette.panelLabelFill}" font-family="Roboto" font-size="14" font-weight="700">${escapeXml(palette.panelLabel)}</text>
   ${rowsSvg}
 
   <!-- High-Contrast Shortlink Pill -->
-  <rect x="56" y="528" width="846" height="48" rx="14" fill="#0A101C" stroke="#F59E0B" stroke-width="1.8"/>
-  <text x="78" y="559" fill="#FDE68A" font-family="Roboto" font-size="19" font-weight="700">${escapeXml(shortDisplay.slice(0, 62))}</text>
+  <rect x="56" y="528" width="846" height="48" rx="14" fill="${palette.shortFill}" stroke="#F59E0B" stroke-width="1.8"/>
+  <text x="78" y="559" fill="${palette.shortTextFill}" font-family="Roboto" font-size="${palette.shortFontSize}" font-weight="700">${escapeXml(shortDisplay.slice(0, palette.shortMaxLen))}</text>
 
   <!-- Scannable QR Capsule -->
-  <text x="${qrX + qrSize / 2}" y="286" text-anchor="middle" fill="#CBD5E1" font-family="Roboto" font-size="14" font-weight="700">SCAN TO VOTE &amp; DEBATE</text>
-  ${qrBlock}
-  <text x="${qrX + qrSize / 2}" y="544" text-anchor="middle" fill="#94A3B8" font-family="Roboto" font-size="14" font-weight="700">Telegram • WhatsApp • SMS</text>
-</svg>`;
-}
-
-function buildTop20DjDebateOgSvg(receipt: AppDistroReceipt): string {
-  const width = 1200;
-  const height = 630;
-  const headlineSize = receipt.title.length > 24 ? 40 : 46;
-  const top5 = receipt.highlights.slice(0, 5);
-  const panelY = 216;
-
-  const rowsSvg = top5
-    .map((item, idx) => {
-      const cleanedName = item.replace(/^#\d+\s+/, '');
-      const clipped = cleanedName.length > 44 ? `${cleanedName.slice(0, 41)}...` : cleanedName;
-      const rowY = panelY + 44 + idx * 48;
-      const isTopOne = idx === 0;
-      const badgeFill = isTopOne ? '#F59E0B' : 'rgba(6,182,212,0.22)';
-      const badgeStroke = isTopOne ? '#FDE68A' : 'rgba(139,92,246,0.75)';
-      const badgeText = isTopOne ? '#0B0F17' : '#67E8F9';
-      return (
-        `<rect x="76" y="${rowY}" width="46" height="36" rx="10" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="1.4"/>` +
-        `<text x="99" y="${rowY + 24}" text-anchor="middle" fill="${badgeText}" font-family="Roboto" font-size="18" font-weight="700">#${idx + 1}</text>` +
-        `<text x="138" y="${rowY + 25}" fill="#F8FAFC" font-family="Roboto" font-size="22" font-weight="700">${escapeXml(clipped)}</text>`
-      );
-    })
-    .join('\n');
-
-  const qrSize = 204;
-  const qrX = width - qrSize - 56;
-  const qrY = 304;
-  const qrBlock = buildQrSvgPath(receipt.shareUrl, qrX, qrY, qrSize);
-  const shortDisplay = `crimemaps-515702.web.app/d/hiphop-maps/${receipt.receiptId}`;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <defs>
-    <linearGradient id="djBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#070514"/>
-      <stop offset="55%" stop-color="#130D2E"/>
-      <stop offset="100%" stop-color="#1A1238"/>
-    </linearGradient>
-    <radialGradient id="djGlowViolet" cx="84%" cy="18%" r="60%">
-      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.34"/>
-      <stop offset="52%" stop-color="#06B6D4" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#070514" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-
-  <rect width="${width}" height="${height}" fill="url(#djBg)"/>
-  <rect width="${width}" height="${height}" fill="url(#djGlowViolet)"/>
-
-  <g stroke="rgba(139,92,246,0.09)" stroke-width="1">
-    <line x1="0" y1="158" x2="${width}" y2="158"/>
-    <line x1="0" y1="315" x2="${width}" y2="315"/>
-    <line x1="0" y1="472" x2="${width}" y2="472"/>
-    <line x1="300" y1="0" x2="300" y2="${height}"/>
-    <line x1="600" y1="0" x2="600" y2="${height}"/>
-    <line x1="900" y1="0" x2="900" y2="${height}"/>
-  </g>
-
-  <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="28" fill="none" stroke="rgba(139,92,246,0.48)" stroke-width="1.6"/>
-
-  <!-- Top Brand Pill -->
-  <rect x="56" y="44" width="590" height="44" rx="22" fill="rgba(139,92,246,0.22)" stroke="#8B5CF6" stroke-width="1.5"/>
-  <circle cx="84" cy="66" r="8" fill="#06B6D4"/>
-  <text x="104" y="73" fill="#F8FAFC" font-family="Roboto" font-size="18" font-weight="700">APPDISTRO × HIPHOP MAPS • TOP 20 DJS DEBATE</text>
-
-  <!-- City & Vote Pills -->
-  <rect x="660" y="46" width="236" height="40" rx="20" fill="rgba(245,158,11,0.16)" stroke="rgba(245,158,11,0.55)" stroke-width="1.2"/>
-  <text x="778" y="72" text-anchor="middle" fill="#FDE68A" font-family="Roboto" font-size="16" font-weight="700">${escapeXml(receipt.cityLabel.toUpperCase().slice(0, 20))}</text>
-
-  <rect x="910" y="46" width="234" height="40" rx="20" fill="rgba(6,182,212,0.16)" stroke="rgba(6,182,212,0.52)" stroke-width="1.2"/>
-  <text x="1027" y="72" text-anchor="middle" fill="#A5F3FC" font-family="Roboto" font-size="15" font-weight="700">TOP 5 DJS • VOTE LIVE</text>
-
-  <!-- Headline & Subheadline -->
-  <text x="56" y="148" fill="#F8FAFC" font-family="Roboto" font-size="${headlineSize}" font-weight="700">${escapeXml(receipt.title)}</text>
-  <text x="56" y="188" fill="#22D3EE" font-family="Roboto" font-size="22" font-weight="700">WHO RUNS THE TURNTABLES? VOTE &amp; DEBATE LIVE</text>
-
-  <!-- Top 5 Ranked DJs Panel -->
-  <rect x="56" y="${panelY}" width="846" height="294" rx="18" fill="rgba(13,10,30,0.88)" stroke="rgba(139,92,246,0.5)" stroke-width="1.4"/>
-  <text x="76" y="${panelY + 26}" fill="#C4B5FD" font-family="Roboto" font-size="14" font-weight="700">TOP 5 RANKED DJS • FULL TOP 20 ON HIPHOP MAPS</text>
-  ${rowsSvg}
-
-  <!-- High-Contrast Shortlink Pill -->
-  <rect x="56" y="528" width="846" height="48" rx="14" fill="#0B0719" stroke="#F59E0B" stroke-width="1.8"/>
-  <text x="78" y="559" fill="#FDE68A" font-family="Roboto" font-size="18" font-weight="700">${escapeXml(shortDisplay.slice(0, 64))}</text>
-
-  <!-- Scannable QR Capsule -->
-  <text x="${qrX + qrSize / 2}" y="286" text-anchor="middle" fill="#DDD6FE" font-family="Roboto" font-size="14" font-weight="700">SCAN TO VOTE &amp; DEBATE</text>
+  <text x="${qrX + qrSize / 2}" y="286" text-anchor="middle" fill="${palette.qrLabelFill}" font-family="Roboto" font-size="14" font-weight="700">SCAN TO VOTE &amp; DEBATE</text>
   ${qrBlock}
   <text x="${qrX + qrSize / 2}" y="544" text-anchor="middle" fill="#94A3B8" font-family="Roboto" font-size="14" font-weight="700">Telegram • WhatsApp • SMS</text>
 </svg>`;
 }
 
 export function buildAppDistroReceiptOgSvg(receipt: AppDistroReceipt): string {
-  const isDjDebate =
-    receipt.receiptId.toLowerCase().startsWith('debate-djs-') ||
-    receipt.action === 'top20_djs_debate';
-  if (isDjDebate) {
-    return buildTop20DjDebateOgSvg(receipt);
+  const lowerId = receipt.receiptId.toLowerCase();
+  const isProducerDebate =
+    lowerId.startsWith('debate-producers-') || receipt.action === 'top20_producers_debate';
+  if (isProducerDebate) {
+    return buildTop20RankedDebateOgSvg(receipt, 'producers');
   }
-  if (
-    receipt.receiptId.toLowerCase().startsWith('debate-') ||
-    receipt.action === 'top20_debate'
-  ) {
-    return buildTop20DebateOgSvg(receipt);
+  const isDjDebate = lowerId.startsWith('debate-djs-') || receipt.action === 'top20_djs_debate';
+  if (isDjDebate) {
+    return buildTop20RankedDebateOgSvg(receipt, 'djs');
+  }
+  if (lowerId.startsWith('debate-') || receipt.action === 'top20_debate') {
+    return buildTop20RankedDebateOgSvg(receipt, 'rappers');
   }
 
   const width = 1200;
@@ -813,32 +851,42 @@ export async function runRenderAppDistroOg(deps: RunRenderAppDistroOgDeps): Prom
 // ───────────────────── 4. < 50 KB Receipt Micro-Shell ─────────────────────
 
 export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
+  const lowerId = receipt.receiptId.toLowerCase();
+  const isProducerDebate =
+    lowerId.startsWith('debate-producers-') || receipt.action === 'top20_producers_debate';
   const isDjDebate =
-    receipt.receiptId.toLowerCase().startsWith('debate-djs-') ||
-    receipt.action === 'top20_djs_debate';
+    !isProducerDebate &&
+    (lowerId.startsWith('debate-djs-') || receipt.action === 'top20_djs_debate');
   const isDebate =
+    isProducerDebate ||
     isDjDebate ||
-    receipt.receiptId.toLowerCase().startsWith('debate-') ||
+    lowerId.startsWith('debate-') ||
     receipt.action === 'top20_debate';
   const shortCityName = (receipt.cityLabel.split(',')[0] ?? receipt.cityLabel).trim() || 'Your City';
-  const ogTitle = isDjDebate
-    ? `${receipt.title} — Top 20 DJs Debate | AppDistro × ${receipt.appName}`
-    : isDebate
-      ? `${receipt.title} — Top 20 Debate | AppDistro × ${receipt.appName}`
-      : `${receipt.title} | AppDistro × ${receipt.appName}`;
-  const ogDescription = isDjDebate
-    ? `${receipt.cityLabel} • WHO RUNS THE TURNTABLES? VOTE & DEBATE LIVE`
-    : isDebate
-      ? `${receipt.cityLabel} • WHO DID WE MISS? VOTE & DEBATE LIVE`
-      : `${receipt.cityLabel} • ${receipt.subtitle}`;
+  const ogTitle = isProducerDebate
+    ? `${receipt.title} — Top 20 Producers Debate | AppDistro × ${receipt.appName}`
+    : isDjDebate
+      ? `${receipt.title} — Top 20 DJs Debate | AppDistro × ${receipt.appName}`
+      : isDebate
+        ? `${receipt.title} — Top 20 Debate | AppDistro × ${receipt.appName}`
+        : `${receipt.title} | AppDistro × ${receipt.appName}`;
+  const ogDescription = isProducerDebate
+    ? `${receipt.cityLabel} • WHO MADE THE HARDEST BEATS? VOTE & DEBATE LIVE`
+    : isDjDebate
+      ? `${receipt.cityLabel} • WHO RUNS THE TURNTABLES? VOTE & DEBATE LIVE`
+      : isDebate
+        ? `${receipt.cityLabel} • WHO DID WE MISS? VOTE & DEBATE LIVE`
+        : `${receipt.cityLabel} • ${receipt.subtitle}`;
   const ogImageVersioned = isDebate
     ? receipt.ogImageUrl
     : `${receipt.ogImageUrl}?v=${receipt.stateRev}`;
-  const shareMessage = isDjDebate
-    ? `${receipt.cityLabel} Top 20 DJs on HipHop Maps — Who runs the turntables? Vote & debate live:`
-    : isDebate
-      ? `${receipt.cityLabel} Top 20 Rappers on HipHop Maps — Who did we miss? Vote & debate live:`
-      : `${receipt.title} (${receipt.cityLabel}) via AppDistro × ${receipt.appName}:`;
+  const shareMessage = isProducerDebate
+    ? `${receipt.cityLabel} Top 20 Producers on HipHop Maps — Who made the hardest beats? Vote & debate live:`
+    : isDjDebate
+      ? `${receipt.cityLabel} Top 20 DJs on HipHop Maps — Who runs the turntables? Vote & debate live:`
+      : isDebate
+        ? `${receipt.cityLabel} Top 20 Rappers on HipHop Maps — Who did we miss? Vote & debate live:`
+        : `${receipt.title} (${receipt.cityLabel}) via AppDistro × ${receipt.appName}:`;
   const shareLinks = buildMessengerShareLinks({
     url: receipt.shareUrl,
     text: shareMessage,
@@ -855,19 +903,25 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
     )
     .join('');
 
-  const debateMoreBanner = isDjDebate
-    ? `<div class="debate-note dj">Showing #1–#5 DJs preview for ${escapeHtml(receipt.cityLabel)}. Explore #6–#20 DJs, glowing DJ pins &amp; Culture Spots on the live map.</div>`
-    : isDebate
-      ? `<div class="debate-note">Showing #1–#5 preview for ${escapeHtml(receipt.cityLabel)}. Explore #6–#20, artist portraits, 30s previews &amp; Culture Spots on the live map.</div>`
+  const debateMoreBanner = isProducerDebate
+    ? `<div class="debate-note producer">Showing #1–#5 producers preview for ${escapeHtml(receipt.cityLabel)}. Explore #6–#20 producers, glowing producer pins &amp; Culture Spots on the live map.</div>`
+    : isDjDebate
+      ? `<div class="debate-note dj">Showing #1–#5 DJs preview for ${escapeHtml(receipt.cityLabel)}. Explore #6–#20 DJs, glowing DJ pins &amp; Culture Spots on the live map.</div>`
+      : isDebate
+        ? `<div class="debate-note">Showing #1–#5 preview for ${escapeHtml(receipt.cityLabel)}. Explore #6–#20, artist portraits, 30s previews &amp; Culture Spots on the live map.</div>`
+        : '';
+  const primaryCtaLabel = isProducerDebate
+    ? 'Open Top 20 Producers on HipHop Maps →'
+    : isDjDebate
+      ? 'Open Top 20 DJs on HipHop Maps →'
+      : isDebate
+        ? 'Open Full Top 20 on HipHop Maps &rarr;'
+        : `Open in ${escapeHtml(receipt.appName)} &rarr;`;
+  const creatorClaimCta = isProducerDebate
+    ? `<a class="btn producer-claim" href="/creators">Producer in ${escapeHtml(shortCityName)}? Claim Your Glowing Pin →</a>`
+    : isDjDebate
+      ? `<a class="btn dj-claim" href="/creators">DJ in ${escapeHtml(shortCityName)}? Claim Your Glowing Pin →</a>`
       : '';
-  const primaryCtaLabel = isDjDebate
-    ? 'Open Top 20 DJs on HipHop Maps →'
-    : isDebate
-      ? 'Open Full Top 20 on HipHop Maps &rarr;'
-      : `Open in ${escapeHtml(receipt.appName)} &rarr;`;
-  const djClaimCta = isDjDebate
-    ? `<a class="btn dj-claim" href="/creators">DJ in ${escapeHtml(shortCityName)}? Claim Your Glowing Pin →</a>`
-    : '';
 
   const complianceBanner = receipt.presumedInnocentNotice
     ? `<div class="callout">${escapeHtml(receipt.presumedInnocentNotice)} <a href="/removal.html">Request 100% Free Removal &rarr;</a></div>`
@@ -911,10 +965,12 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
     .idx{min-width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:800;background:rgba(245,158,11,.18);border:1px solid rgba(245,158,11,.5);color:#fde68a}
     .debate-note{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.35);font-size:.84rem;color:#a7f3d0}
     .debate-note.dj{background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.45);color:#ddd6fe}
+    .debate-note.producer{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.5);color:#fde68a}
     .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
     .btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:10px;font-weight:700;font-size:.86rem;text-decoration:none;border:1px solid #2b3d5a;background:rgba(255,255,255,.05);color:#f8fafc;cursor:pointer}
     .btn.primary{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#120c02;border-color:transparent}
     .btn.dj-claim{background:linear-gradient(135deg,rgba(139,92,246,.28),rgba(6,182,212,.2));border-color:rgba(139,92,246,.68);color:#ede9fe}
+    .btn.producer-claim{background:linear-gradient(135deg,rgba(245,158,11,.28),rgba(217,119,6,.24));border-color:rgba(245,158,11,.72);color:#fef3c7}
     .btn.wa{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.45);color:#86efac}
     .btn.tg{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.45);color:#bae6fd}
     .callout{margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(245,158,11,.1);border-left:4px solid #f59e0b;font-size:.86rem;color:#fde68a}
@@ -944,7 +1000,7 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
       ${debateMoreBanner}
       <div class="btn-row">
         <a class="btn primary" href="${escapeHtml(receipt.ctaUrl)}">${primaryCtaLabel}</a>
-        ${djClaimCta}
+        ${creatorClaimCta}
         <button id="copyReceiptBtn" type="button" class="btn">Copy Link</button>
         <a class="btn tg" href="${escapeHtml(tgHref)}" target="_blank" rel="noopener">Telegram</a>
         <a class="btn wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener">WhatsApp</a>

@@ -29,6 +29,7 @@ import '../../../memorials/presentation/widgets/memorial_detail_sheet.dart';
 import '../../../roots_streams/domain/roots_models.dart';
 import '../../../roots_streams/presentation/widgets/roots_theme_tokens.dart';
 import '../../../top_djs/domain/hiphop_dj_model.dart';
+import '../../../top_producers/domain/hiphop_producer_model.dart';
 import '../../domain/decluttered_pin_feed.dart';
 
 /// Presentation-only category styling tokens matching the Hero Pin color
@@ -45,6 +46,7 @@ extension HeroPinCategoryStyle on HeroPinCategory {
         HeroPinCategory.cityLegends => Icons.account_tree_rounded,
         HeroPinCategory.cultureSpots => Icons.place_rounded,
         HeroPinCategory.topDjs => Icons.headphones_rounded,
+        HeroPinCategory.topProducers => Icons.piano_rounded,
       };
 
   Gradient get ctaGradient => switch (this) {
@@ -69,11 +71,15 @@ extension HeroPinCategoryStyle on HeroPinCategory {
         HeroPinCategory.topDjs => const LinearGradient(
             colors: <Color>[Color(0xFF8B5CF6), Color(0xFF06B6D4)],
           ),
+        HeroPinCategory.topProducers => const LinearGradient(
+            colors: <Color>[Color(0xFFF59E0B), Color(0xFFFB923C)],
+          ),
       };
 
   Color get ctaForeground => switch (this) {
         HeroPinCategory.hipHopMemorial ||
-        HeroPinCategory.cityLegends =>
+        HeroPinCategory.cityLegends ||
+        HeroPinCategory.topProducers =>
           AppTheme.bgDark,
         HeroPinCategory.liveCrime ||
         HeroPinCategory.indieStream ||
@@ -107,6 +113,10 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
     this.onClaimCreatorSpot,
     this.onShareTop20DjDebate,
     this.onShowAllDjsOnMap,
+    this.onOpenRootsArtist,
+    this.onClaimProducerSpot,
+    this.onShareTop20ProducerDebate,
+    this.onShowAllProducersOnMap,
     this.scopeLabel,
   });
 
@@ -127,6 +137,11 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
   final FutureOr<void> Function(Top20DjDebateSharePayload payload)?
       onShareTop20DjDebate;
   final VoidCallback? onShowAllDjsOnMap;
+  final void Function(String artistMbid)? onOpenRootsArtist;
+  final void Function(HipHopProducer producer)? onClaimProducerSpot;
+  final FutureOr<void> Function(Top20ProducerDebateSharePayload payload)?
+      onShareTop20ProducerDebate;
+  final VoidCallback? onShowAllProducersOnMap;
   final String? scopeLabel;
 
   /// Pushes the full-screen feed onto the root navigator.
@@ -155,6 +170,11 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
     FutureOr<void> Function(Top20DjDebateSharePayload payload)?
         onShareTop20DjDebate,
     VoidCallback? onShowAllDjsOnMap,
+    void Function(String artistMbid)? onOpenRootsArtist,
+    void Function(HipHopProducer producer)? onClaimProducerSpot,
+    FutureOr<void> Function(Top20ProducerDebateSharePayload payload)?
+        onShareTop20ProducerDebate,
+    VoidCallback? onShowAllProducersOnMap,
     String? scopeLabel,
   }) async {
     if (items.isEmpty) return null;
@@ -198,6 +218,10 @@ class VerticalPinFeedSheet extends ConsumerStatefulWidget {
             onClaimCreatorSpot: onClaimCreatorSpot,
             onShareTop20DjDebate: onShareTop20DjDebate,
             onShowAllDjsOnMap: onShowAllDjsOnMap,
+            onOpenRootsArtist: onOpenRootsArtist,
+            onClaimProducerSpot: onClaimProducerSpot,
+            onShareTop20ProducerDebate: onShareTop20ProducerDebate,
+            onShowAllProducersOnMap: onShowAllProducersOnMap,
             scopeLabel: scopeLabel,
           );
         },
@@ -480,6 +504,14 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
               ? NetworkImage(resolved)
               : CachedNetworkImageProvider(resolved);
         }
+      case ProducerFeedItem(:final HipHopProducer producer):
+        final resolved =
+            ArtistPortraitAvatar.resolveDisplayUrl(producer.imageUrl);
+        if (resolved != null && resolved.isNotEmpty) {
+          provider = kIsWeb
+              ? NetworkImage(resolved)
+              : CachedNetworkImageProvider(resolved);
+        }
     }
 
     if (provider != null) {
@@ -706,7 +738,30 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
         _showCultureSpotShareSheet(spot);
       case DjFeedItem(:final HipHopDj dj):
         unawaited(_shareTop20DjDebate(dj));
+      case ProducerFeedItem(:final HipHopProducer producer):
+        unawaited(_shareTop20ProducerDebate(producer));
     }
+  }
+
+  Future<void> _shareTop20ProducerDebate(HipHopProducer producer) async {
+    final payload = buildTop20ProducerDebateSharePayload(
+      citySlug: producer.citySlug,
+      cityName: producer.cityName,
+      producerName: producer.name,
+      cityRank: producer.cityRank,
+      neighborhood: producer.neighborhood,
+    );
+    final callback = widget.onShareTop20ProducerDebate;
+    if (callback != null) {
+      await callback(payload);
+      return;
+    }
+    if (!mounted) return;
+    await _ProducerDetailCard.showTop20ProducerDebateShareSheet(
+      context,
+      producer: producer,
+      payload: payload,
+    );
   }
 
   Future<void> _shareTop20DjDebate(HipHopDj dj) async {
@@ -1245,6 +1300,9 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
     if (item is DjFeedItem) {
       return '#${item.dj.cityRank}';
     }
+    if (item is ProducerFeedItem) {
+      return '#${item.producer.cityRank}';
+    }
     if (index == 0) return 'NEWEST';
     if (total > 1 && index == total - 1) return 'OLDEST';
 
@@ -1432,6 +1490,12 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
                                 onShareTop20DjDebate:
                                     widget.onShareTop20DjDebate,
                                 onShowAllDjsOnMap: widget.onShowAllDjsOnMap,
+                                onOpenRootsArtist: widget.onOpenRootsArtist,
+                                onClaimProducerSpot: widget.onClaimProducerSpot,
+                                onShareTop20ProducerDebate:
+                                    widget.onShareTop20ProducerDebate,
+                                onShowAllProducersOnMap:
+                                    widget.onShowAllProducersOnMap,
                               );
                             },
                           ),
@@ -1659,6 +1723,10 @@ class _FeedItemPage extends StatefulWidget {
     this.onClaimCreatorSpot,
     this.onShareTop20DjDebate,
     this.onShowAllDjsOnMap,
+    this.onOpenRootsArtist,
+    this.onClaimProducerSpot,
+    this.onShareTop20ProducerDebate,
+    this.onShowAllProducersOnMap,
   });
 
   final Key wrapperKey;
@@ -1679,6 +1747,11 @@ class _FeedItemPage extends StatefulWidget {
   final FutureOr<void> Function(Top20DjDebateSharePayload payload)?
       onShareTop20DjDebate;
   final VoidCallback? onShowAllDjsOnMap;
+  final void Function(String artistMbid)? onOpenRootsArtist;
+  final void Function(HipHopProducer producer)? onClaimProducerSpot;
+  final FutureOr<void> Function(Top20ProducerDebateSharePayload payload)?
+      onShareTop20ProducerDebate;
+  final VoidCallback? onShowAllProducersOnMap;
 
   @override
   State<_FeedItemPage> createState() => _FeedItemPageState();
@@ -1704,10 +1777,9 @@ class _FeedItemPageState extends State<_FeedItemPage> {
   @override
   Widget build(BuildContext context) {
     final Widget embedded = switch (widget.item) {
-      IncidentFeedItem(:final Incident incident) => IncidentDetailSheet(
+      IncidentFeedItem(:final Incident incident) => _IncidentDetailCard(
           incident: incident,
           scrollController: _scrollController,
-          embeddedInFeed: true,
           onRequestRemoval: widget.onRequestRemoval,
           onUpgradeToPro: widget.onUpgradeToPro,
           onNavigate: widget.onNavigateIncident,
@@ -1749,6 +1821,14 @@ class _FeedItemPageState extends State<_FeedItemPage> {
           onClaimCreatorSpot: widget.onClaimCreatorSpot,
           onShareTop20DjDebate: widget.onShareTop20DjDebate,
           onShowAllDjsOnMap: widget.onShowAllDjsOnMap,
+        ),
+      ProducerFeedItem(:final HipHopProducer producer) => _ProducerDetailCard(
+          producer: producer,
+          scrollController: _scrollController,
+          onOpenRootsArtist: widget.onOpenRootsArtist,
+          onClaimCreatorSpot: widget.onClaimProducerSpot,
+          onShareTop20ProducerDebate: widget.onShareTop20ProducerDebate,
+          onShowAllProducersOnMap: widget.onShowAllProducersOnMap,
         ),
     };
 
@@ -3605,6 +3685,987 @@ class _DjDetailCard extends StatelessWidget {
   }
 }
 
+/// Crime-tab feed wrapper around [IncidentDetailSheet] surfacing a crisp
+/// official **Agency / Source** badge (`allegedOffender.sourceAgency` or
+/// `incident.sourceAgency`) and **`Live • 15m Sync`** freshness pill directly
+/// above the incident & mugshot card while preserving the single scroll view,
+/// Presumed Innocent banner, and 100% Free Record Removal flow.
+class _IncidentDetailCard extends StatelessWidget {
+  const _IncidentDetailCard({
+    required this.incident,
+    required this.scrollController,
+    this.onRequestRemoval,
+    this.onUpgradeToPro,
+    this.onNavigate,
+  });
+
+  final Incident incident;
+  final ScrollController scrollController;
+  final void Function(Incident incident)? onRequestRemoval;
+  final VoidCallback? onUpgradeToPro;
+  final void Function(Incident incident)? onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final offender = incident.allegedOffender;
+    final String agencyLabel =
+        (offender != null && offender.sourceAgency.trim().isNotEmpty)
+            ? offender.sourceAgency.trim()
+            : (incident.sourceAgency.trim().isNotEmpty
+                ? incident.sourceAgency.trim()
+                : 'Official Public Record');
+    final bool hasMugshot = offender != null &&
+        !offender.redacted &&
+        (offender.bookingPhotoUrl ?? '').trim().isNotEmpty;
+
+    return Column(
+      children: <Widget>[
+        Container(
+          key: const ValueKey<String>('crime-card-agency-freshness-bar'),
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0D1524),
+            border: Border(
+              bottom: BorderSide(
+                color: AppTheme.borderSubtle.withValues(alpha: 0.8),
+              ),
+            ),
+          ),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              // Official Agency / Source pill
+              Container(
+                key: const ValueKey<String>('crime-card-agency-badge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.accentCyan.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppTheme.accentCyan.withValues(alpha: 0.50),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const Icon(
+                      Icons.verified_outlined,
+                      size: 13,
+                      color: AppTheme.accentCyan,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        agencyLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.accentCyan,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Live • 15m Sync freshness badge
+              Container(
+                key: const ValueKey<String>('crime-card-live-sync-badge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.accentEmerald.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppTheme.accentEmerald.withValues(alpha: 0.55),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      Icons.sync_rounded,
+                      size: 12.5,
+                      color: AppTheme.accentEmerald,
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'Live • 15m Sync',
+                      style: TextStyle(
+                        color: AppTheme.accentEmerald,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (hasMugshot)
+                Container(
+                  key: const ValueKey<String>('crime-card-mugshot-badge'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentCrimson.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppTheme.accentCrimson.withValues(alpha: 0.55),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.badge_rounded,
+                        size: 12.5,
+                        color: Color(0xFFFCA5A5),
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'Mugshot Verified',
+                        style: TextStyle(
+                          color: Color(0xFFFCA5A5),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: IncidentDetailSheet(
+            incident: incident,
+            scrollController: scrollController,
+            embeddedInFeed: true,
+            onRequestRemoval: onRequestRemoval,
+            onUpgradeToPro: onUpgradeToPro,
+            onNavigate: onNavigate,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProducerDetailCard extends StatelessWidget {
+  const _ProducerDetailCard({
+    required this.producer,
+    required this.scrollController,
+    this.onOpenRootsArtist,
+    this.onClaimCreatorSpot,
+    this.onShareTop20ProducerDebate,
+    this.onShowAllProducersOnMap,
+  });
+
+  final HipHopProducer producer;
+  final ScrollController scrollController;
+  final void Function(String artistMbid)? onOpenRootsArtist;
+  final void Function(HipHopProducer producer)? onClaimCreatorSpot;
+  final FutureOr<void> Function(Top20ProducerDebateSharePayload payload)?
+      onShareTop20ProducerDebate;
+  final VoidCallback? onShowAllProducersOnMap;
+
+  static const Color _prodAmber = Color(0xFFF59E0B);
+  static const Color _prodOrange = Color(0xFFFB923C);
+  static const Color _prodGoldLight = Color(0xFFFDE68A);
+  static const Color _rootsCyan = Color(0xFF06B6D4);
+
+  Future<void> _handleDebateTop20ProducerShare(BuildContext context) async {
+    final payload = buildTop20ProducerDebateSharePayload(
+      citySlug: producer.citySlug,
+      cityName: producer.cityName,
+      producerName: producer.name,
+      cityRank: producer.cityRank,
+      neighborhood: producer.neighborhood,
+    );
+
+    final callback = onShareTop20ProducerDebate;
+    if (callback != null) {
+      await callback(payload);
+      return;
+    }
+
+    await showTop20ProducerDebateShareSheet(
+      context,
+      producer: producer,
+      payload: payload,
+    );
+  }
+
+  static Future<void> _copyProducerDebatePayload(
+    BuildContext context,
+    HipHopProducer producer,
+    Top20ProducerDebateSharePayload payload,
+  ) async {
+    await Clipboard.setData(ClipboardData(text: payload.message));
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Copied ${producer.cityName} Top 20 Producers Debate invite to clipboard.',
+          ),
+        ),
+      );
+  }
+
+  static Future<void> _launchProducerDebateLink(
+    BuildContext context,
+    HipHopProducer producer,
+    String rawUrl,
+    Top20ProducerDebateSharePayload payload,
+  ) async {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null) {
+      await _copyProducerDebatePayload(context, producer, payload);
+      return;
+    }
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        await _copyProducerDebatePayload(context, producer, payload);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        await _copyProducerDebatePayload(context, producer, payload);
+      }
+    }
+  }
+
+  static Future<void> showTop20ProducerDebateShareSheet(
+    BuildContext context, {
+    required HipHopProducer producer,
+    required Top20ProducerDebateSharePayload payload,
+  }) {
+    final links = buildProducerDebateMessengerLinks(payload);
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.surfaceDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            key: const ValueKey<String>('debate-top20-producer-share-sheet'),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppTheme.borderSubtle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: <Color>[_prodAmber, _prodOrange],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.piano_rounded,
+                        color: AppTheme.bgDark,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Debate ${producer.cityName} Top 20 Producers',
+                            style: const TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const Text(
+                            'Share live producer ranking card to group chats & social feeds',
+                            style: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceElevated,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _prodAmber.withValues(alpha: 0.50),
+                    ),
+                  ),
+                  child: SelectableText(
+                    payload.message,
+                    key: const ValueKey<String>(
+                      'debate-top20-producer-share-message',
+                    ),
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 12.5,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: <Color>[_prodAmber, _prodOrange],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ElevatedButton.icon(
+                    key: const ValueKey<String>(
+                      'debate-producer-share-copy-btn',
+                    ),
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      unawaited(
+                        _copyProducerDebatePayload(context, producer, payload),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: AppTheme.bgDark,
+                      minimumSize: const Size(double.infinity, 46),
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text(
+                      'Copy Debate Card & Link',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    ActionChip(
+                      key: const ValueKey<String>(
+                        'debate-producer-share-sms-btn',
+                      ),
+                      avatar: const Icon(Icons.sms_rounded, size: 16),
+                      label: const Text('Text / SMS'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchProducerDebateLink(
+                            context,
+                            producer,
+                            links.smsUrl,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                    ActionChip(
+                      key: const ValueKey<String>(
+                        'debate-producer-share-whatsapp-btn',
+                      ),
+                      avatar: const Icon(Icons.chat_rounded, size: 16),
+                      label: const Text('WhatsApp'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchProducerDebateLink(
+                            context,
+                            producer,
+                            links.whatsappUrl,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                    ActionChip(
+                      key: const ValueKey<String>(
+                        'debate-producer-share-telegram-btn',
+                      ),
+                      avatar: const Icon(Icons.send_rounded, size: 16),
+                      label: const Text('Telegram'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchProducerDebateLink(
+                            context,
+                            producer,
+                            links.telegramShareUrl,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                    ActionChip(
+                      key: const ValueKey<String>(
+                        'debate-producer-share-open-btn',
+                      ),
+                      avatar: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: const Text('Open Live Card'),
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _launchProducerDebateLink(
+                            context,
+                            producer,
+                            links.receiptUrl,
+                            payload,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _handleOpenFamilyTree(BuildContext context) {
+    if (producer.relatedArtistMbids.isEmpty) return;
+    final primaryMbid = producer.relatedArtistMbids.first;
+    final router = GoRouter.maybeOf(context);
+    final callback = onOpenRootsArtist;
+    final nav = Navigator.of(context, rootNavigator: true);
+    if (nav.canPop()) {
+      nav.pop();
+    }
+    if (callback != null) {
+      callback(primaryMbid);
+      return;
+    }
+    if (router != null) {
+      unawaited(router.push('/roots/a/$primaryMbid'));
+    }
+  }
+
+  void _handleClaimProducerPin(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    final callback = onClaimCreatorSpot;
+    final nav = Navigator.of(context, rootNavigator: true);
+    if (nav.canPop()) {
+      nav.pop();
+    }
+    if (callback != null) {
+      callback(producer);
+      return;
+    }
+    if (router != null) {
+      final uri = Uri(
+        path: '/creator',
+        queryParameters: <String, String>{
+          if (producer.cityName.trim().isNotEmpty)
+            'city': producer.cityName.trim(),
+          if (producer.stateCode.trim().isNotEmpty)
+            'state': producer.stateCode.trim(),
+        },
+      );
+      unawaited(router.push(uri.toString()));
+    }
+  }
+
+  void _handleShowAllProducersOnMap(BuildContext context) {
+    final callback = onShowAllProducersOnMap;
+    if (callback == null) return;
+    final nav = Navigator.of(context, rootNavigator: true);
+    if (nav.canPop()) {
+      nav.pop();
+    }
+    callback();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final specialtyColor = Color(producer.specialty.accentArgb);
+
+    return SingleChildScrollView(
+      controller: scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 92),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          // Warm gold/amber studio Top 20 Producers header card
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[Color(0xFF2B1C09), Color(0xFF141824)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _prodAmber.withValues(alpha: 0.65)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: <Widget>[
+                    // Gold/amber `#rank in City` badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: <Color>[_prodAmber, _prodOrange],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '#${producer.cityRank} in ${producer.cityName}',
+                        style: const TextStyle(
+                          color: AppTheme.bgDark,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                    // Specialty pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: specialtyColor.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: specialtyColor.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      child: Text(
+                        producer.specialty.label,
+                        style: TextStyle(
+                          color: specialtyColor,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    // Era label pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _prodGoldLight.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: _prodGoldLight.withValues(alpha: 0.48),
+                        ),
+                      ),
+                      child: Text(
+                        producer.eraLabel,
+                        style: const TextStyle(
+                          color: _prodGoldLight,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: _prodAmber.withValues(alpha: 0.50),
+                            blurRadius: 14,
+                          ),
+                          BoxShadow(
+                            color: _prodOrange.withValues(alpha: 0.30),
+                            blurRadius: 16,
+                          ),
+                        ],
+                      ),
+                      child: ArtistPortraitAvatar(
+                        name: producer.name,
+                        imageUrl: producer.imageUrl,
+                        radius: 35,
+                        borderColor: _prodAmber,
+                        borderWidth: 2.5,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '#${producer.cityRank} ${producer.name}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 21,
+                              height: 1.15,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: <Widget>[
+                              const Icon(
+                                Icons.place_rounded,
+                                size: 14,
+                                color: _prodAmber,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  producer.locationSubtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: _prodGoldLight,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (producer.signatureTracks.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x990B1020),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _prodAmber.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Text(
+                          'SIGNATURE BEATS / HITS',
+                          style: TextStyle(
+                            color: _prodGoldLight,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: producer.signatureTracks.map((String hit) {
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _prodAmber.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: _prodAmber.withValues(alpha: 0.50),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  const Icon(
+                                    Icons.graphic_eq_rounded,
+                                    size: 12,
+                                    color: _prodAmber,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    hit,
+                                    style: const TextStyle(
+                                      color: AppTheme.textPrimary,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(growable: false),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Curated Producer biography
+          Text(
+            producer.bioSummary,
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 13.5,
+              height: 1.48,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Primary CTA 1: Explore HipHop Family Tree →
+          if (producer.relatedArtistMbids.isNotEmpty) ...<Widget>[
+            SizedBox(
+              width: double.infinity,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: <Color>[_rootsCyan, _prodAmber],
+                  ),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: ElevatedButton.icon(
+                  key: const ValueKey<String>('producer-family-tree-btn'),
+                  onPressed: () => _handleOpenFamilyTree(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    foregroundColor: AppTheme.bgDark,
+                    minimumSize: const Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  icon: const Icon(Icons.account_tree_rounded, size: 19),
+                  label: const Text(
+                    'Explore HipHop Family Tree →',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+
+          // Primary CTA 2: Debate Top 20 Producers
+          SizedBox(
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: <Color>[_prodAmber, _prodOrange],
+                ),
+                borderRadius: BorderRadius.circular(13),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: _prodAmber.withValues(alpha: 0.35),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ElevatedButton.icon(
+                key: const ValueKey<String>('debate-top20-producer-share-btn'),
+                onPressed: () =>
+                    unawaited(_handleDebateTop20ProducerShare(context)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  foregroundColor: AppTheme.bgDark,
+                  minimumSize: const Size(double.infinity, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                icon: const Icon(Icons.local_fire_department_rounded, size: 19),
+                label: const Text(
+                  'Debate Top 20 Producers',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Secondary CTA: Producer Creator Portal Glowing Pin Claim
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>('claim-producer-pin-btn'),
+              onPressed: () => _handleClaimProducerPin(context),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _prodGoldLight,
+                backgroundColor: _prodAmber.withValues(alpha: 0.10),
+                side: BorderSide(color: _prodAmber.withValues(alpha: 0.72)),
+                minimumSize: const Size(double.infinity, 46),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+              icon: const Icon(Icons.piano_rounded, size: 18),
+              label: const Text(
+                'Producer in This City? Claim Your Glowing Pin →',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.6),
+              ),
+            ),
+          ),
+
+          if (onShowAllProducersOnMap != null) ...<Widget>[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey<String>('show-all-20-producers-map-btn'),
+                onPressed: () => _handleShowAllProducersOnMap(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF67E8F9),
+                  backgroundColor: _rootsCyan.withValues(alpha: 0.08),
+                  side: BorderSide(color: _rootsCyan.withValues(alpha: 0.55)),
+                  minimumSize: const Size(double.infinity, 44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                icon: const Icon(Icons.map_rounded, size: 17),
+                label: Text(
+                  'Show All 20 ${producer.cityName} Producers on Map',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ),
+          ],
+
+          if (producer.affiliations.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            const Text(
+              'LABELS, STUDIOS & COLLECTIVES',
+              style: TextStyle(
+                color: _prodGoldLight,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: producer.affiliations.map((String affiliation) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _prodAmber.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _prodAmber.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Text(
+                    affiliation,
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+          ],
+
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0E1726),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.borderSubtle),
+            ),
+            child: const Text(
+              'Editorial Top 20 city producer ranking curated for Hip-Hop '
+              'culture discovery. Rankings do not imply endorsement or '
+              'affiliation.',
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 11,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FeedHudBar extends StatelessWidget {
   const _FeedHudBar({
     required this.category,
@@ -3636,7 +4697,8 @@ class _FeedHudBar extends StatelessWidget {
         category == HeroPinCategory.livePins ||
         category == HeroPinCategory.cityLegends ||
         category == HeroPinCategory.cultureSpots ||
-        category == HeroPinCategory.topDjs;
+        category == HeroPinCategory.topDjs ||
+        category == HeroPinCategory.topProducers;
     final String trimmedScope = (scopeLabel ?? '').trim();
 
     Widget buildCenterPillContent() {

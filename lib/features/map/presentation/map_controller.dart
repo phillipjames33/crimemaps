@@ -200,7 +200,8 @@ class MapController extends _$MapController {
 
   /// Switches the mutually exclusive map tab (`HipHop` | `Crime`). Any Exact
   /// Location Focus owned by the other tab is cleared so nothing bleeds over,
-  /// and switching to `Crime` automatically clears `showTopDjsFocus`.
+  /// and switching to `Crime` automatically clears `showTopDjsFocus` and
+  /// `showTopProducersFocus`.
   void setCategoryMode(MapCategoryMode mode) {
     if (state.activeCategoryMode == mode) return;
     final focus = state.exactLocationFocus;
@@ -209,12 +210,15 @@ class MapController extends _$MapController {
       activeCategoryMode: mode,
       showTopDjsFocus:
           mode == MapCategoryMode.crime ? false : state.showTopDjsFocus,
+      showTopProducersFocus:
+          mode == MapCategoryMode.crime ? false : state.showTopProducersFocus,
       exactLocationFocus: clearFocus ? null : focus,
     );
   }
 
   /// Filters Culture Spots on the HipHop tab by [category]; `null` = All Spots.
-  /// Automatically resets `showTopDjsFocus` so filters remain mutually exclusive.
+  /// Automatically resets `showTopDjsFocus` and `showTopProducersFocus` so
+  /// filters remain mutually exclusive.
   void setCultureSpotFilter(CultureSpotCategory? category) {
     final focus = state.exactLocationFocus;
     final clearFocus = focus != null &&
@@ -223,15 +227,16 @@ class MapController extends _$MapController {
     state = state.copyWith(
       activeCultureSpotFilter: category,
       showTopDjsFocus: false,
+      showTopProducersFocus: false,
       exactLocationFocus: clearFocus ? null : focus,
     );
   }
 
   /// Sets the dedicated "Top 20 DJs" map focus on the HipHop tab.
   ///
-  /// When enabled, clears [MapViewportState.activeCultureSpotFilter] cleanly
-  /// so HipHop filter chips remain mutually exclusive. Ignored if enabling
-  /// while on the Crime tab.
+  /// When enabled, clears [MapViewportState.showTopProducersFocus] and
+  /// [MapViewportState.activeCultureSpotFilter] cleanly so HipHop filter chips
+  /// remain mutually exclusive. Ignored if enabling while on the Crime tab.
   void setTopDjsFocus(bool enabled) {
     if (enabled && state.activeCategoryMode != MapCategoryMode.hipHop) {
       return;
@@ -241,6 +246,7 @@ class MapController extends _$MapController {
         enabled && focus != null && focus.category != HeroPinCategory.topDjs;
     state = state.copyWith(
       showTopDjsFocus: enabled,
+      showTopProducersFocus: enabled ? false : state.showTopProducersFocus,
       activeCultureSpotFilter: enabled ? null : state.activeCultureSpotFilter,
       exactLocationFocus: clearFocus ? null : focus,
     );
@@ -248,6 +254,31 @@ class MapController extends _$MapController {
 
   /// Toggles [MapViewportState.showTopDjsFocus] on the HipHop tab.
   void toggleTopDjsFocus() => setTopDjsFocus(!state.showTopDjsFocus);
+
+  /// Sets the dedicated "Top 20 Producers" map focus on the HipHop tab.
+  ///
+  /// When enabled, clears [MapViewportState.showTopDjsFocus] and
+  /// [MapViewportState.activeCultureSpotFilter] cleanly so HipHop filter chips
+  /// remain mutually exclusive. Ignored if enabling while on the Crime tab.
+  void setTopProducersFocus(bool enabled) {
+    if (enabled && state.activeCategoryMode != MapCategoryMode.hipHop) {
+      return;
+    }
+    final focus = state.exactLocationFocus;
+    final clearFocus = enabled &&
+        focus != null &&
+        focus.category != HeroPinCategory.topProducers;
+    state = state.copyWith(
+      showTopProducersFocus: enabled,
+      showTopDjsFocus: enabled ? false : state.showTopDjsFocus,
+      activeCultureSpotFilter: enabled ? null : state.activeCultureSpotFilter,
+      exactLocationFocus: clearFocus ? null : focus,
+    );
+  }
+
+  /// Toggles [MapViewportState.showTopProducersFocus] on the HipHop tab.
+  void toggleTopProducersFocus() =>
+      setTopProducersFocus(!state.showTopProducersFocus);
 
   void setScope(MapScope scope) {
     _hasUserSelectedLocation = true;
@@ -443,9 +474,14 @@ class MapController extends _$MapController {
     );
   }
 
-  void toggleMugshotsOnly() {
-    state = state.copyWith(showMugshotsOnly: !state.showMugshotsOnly);
+  /// Sets whether the Crime tab restricts incidents to records with verified
+  /// booking mugshot photos.
+  void setOnlyWithMugshots(bool enabled) {
+    if (state.showMugshotsOnly == enabled) return;
+    state = state.copyWith(showMugshotsOnly: enabled);
   }
+
+  void toggleMugshotsOnly() => setOnlyWithMugshots(!state.showMugshotsOnly);
 
   void toggleSavedOnly() {
     state = state.copyWith(showSavedOnly: !state.showSavedOnly);
@@ -551,6 +587,7 @@ class MapController extends _$MapController {
       HeroPinCategory.cityLegends => !showMemorials && !showCreatorPins,
       HeroPinCategory.cultureSpots => !showMemorials,
       HeroPinCategory.topDjs => !showMemorials && !showCreatorPins,
+      HeroPinCategory.topProducers => !showMemorials && !showCreatorPins,
       null => false,
     };
     state = state.copyWith(

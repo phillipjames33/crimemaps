@@ -416,6 +416,18 @@ void main() {
           ),
           isTrue,
         );
+        expect(
+          AppEnv.isProxyableMugshotUrl(
+            'https://www.memphismostwanted.org/wp-content/uploads/2026/05/warrant-photo.jpg',
+          ),
+          isTrue,
+        );
+        expect(
+          AppEnv.isProxyableMugshotUrl(
+            'https://memphismostwanted.org/wp-content/uploads/2026/05/warrant-photo.jpg',
+          ),
+          isTrue,
+        );
 
         // Non-HTTPS or untrusted hosts remain blocked.
         expect(

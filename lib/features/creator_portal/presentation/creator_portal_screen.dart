@@ -72,6 +72,8 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   final TextEditingController _signatureController = TextEditingController();
   final TextEditingController _mentorSearchController = TextEditingController();
   final TextEditingController _djResidencyController = TextEditingController();
+  final TextEditingController _producerCreditsController =
+      TextEditingController();
   final List<({String mbid, String name, String origin})> _selectedMentors =
       <({String mbid, String name, String origin})>[];
 
@@ -80,6 +82,11 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     'DJ Mix / Club Set',
     'DJ Radio Drop',
     'Chopped & Screwed Set',
+  ];
+  static const List<String> _producerGenres = <String>[
+    'Beat / Instrumental',
+    'Producer Tag / Loop Pack',
+    'Studio Session',
   ];
   static const List<String> _musicGenres = <String>[
     'Southern Hip-Hop',
@@ -101,6 +108,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   static const List<String> _genres = <String>[
     ..._musicGenres,
     ..._djGenres,
+    ..._producerGenres,
     ..._podcastGenres,
   ];
 
@@ -227,24 +235,31 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     _signatureController.dispose();
     _mentorSearchController.dispose();
     _djResidencyController.dispose();
+    _producerCreditsController.dispose();
     super.dispose();
   }
 
   bool get _isDjGenre => _djGenres.contains(_selectedGenre);
 
+  bool get _isProducerGenre => _producerGenres.contains(_selectedGenre);
+
   bool get _isPodcastSelected => isPodcastGenre(_selectedGenre);
 
-  static String _composeUploadTitle(String rawTitle, String rawDjResidency) {
+  static String _composeUploadTitle(String rawTitle, String rawCredits) {
     final String baseTitle = rawTitle.trim();
-    final String residency = rawDjResidency.trim();
-    if (residency.isEmpty) return baseTitle;
+    final String credits = rawCredits.trim();
+    if (credits.isEmpty) {
+      return baseTitle.length <= 200 ? baseTitle : baseTitle.substring(0, 200);
+    }
     const String separator = ' • ';
-    if (baseTitle.length + separator.length + residency.length <= 200) {
-      return '$baseTitle$separator$residency';
+    if (baseTitle.length + separator.length + credits.length <= 200) {
+      return '$baseTitle$separator$credits';
     }
     final int remaining = 200 - baseTitle.length - separator.length;
-    if (remaining <= 3) return baseTitle;
-    return '$baseTitle$separator${residency.substring(0, remaining - 3)}...';
+    if (remaining <= 3) {
+      return baseTitle.length <= 200 ? baseTitle : baseTitle.substring(0, 200);
+    }
+    return '$baseTitle$separator${credits.substring(0, remaining - 3)}...';
   }
 
   bool get _isWarrantyValid =>
@@ -554,9 +569,14 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
     final String resolvedArtistId = authedUser?.uid ??
         'artist-${_artistController.text.trim().toLowerCase().replaceAll(' ', '-')}';
 
+    final String extraCredits = _isDjGenre
+        ? _djResidencyController.text
+        : _isProducerGenre
+            ? _producerCreditsController.text
+            : '';
     final String effectiveTitle = _composeUploadTitle(
       _titleController.text,
-      _isDjGenre ? _djResidencyController.text : '',
+      extraCredits,
     );
 
     final TrackUploadRequest request = TrackUploadRequest(
@@ -618,6 +638,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
         _titleController.clear();
         _mentorSearchController.clear();
         _djResidencyController.clear();
+        _producerCreditsController.clear();
         setState(() {
           _selectedAudioFileName = null;
           _selectedAudioMimeType = null;
@@ -1045,6 +1066,8 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
             ),
             const SizedBox(height: 12),
             _buildDjClaimCalloutBanner(),
+            const SizedBox(height: 10),
+            _buildProducerClaimCalloutBanner(),
             const SizedBox(height: 12),
 
             // Cover Art Picker & Photo Safety / No-Nudity Settings
@@ -1332,7 +1355,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
 
             // Metadata Fields
             const Text(
-              '2. Stream / Podcast / DJ Pin Details',
+              '2. Stream / Podcast / DJ / Producer Pin Details',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -1348,10 +1371,14 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
               decoration: InputDecoration(
                 labelText: _isDjGenre
                     ? 'DJ Mix / Drop Title'
-                    : 'Track / Episode Title',
+                    : _isProducerGenre
+                        ? 'Beat / Instrumental Title'
+                        : 'Track / Episode Title',
                 hintText: _isDjGenre
                     ? 'e.g., Magic City Friday Live Set or Zone 6 Drop'
-                    : 'e.g., Midnight Run or ATL True Crime Ep. 1',
+                    : _isProducerGenre
+                        ? 'e.g., Midnight 808 Type Beat or Westside Loop Pack'
+                        : 'e.g., Midnight Run or ATL True Crime Ep. 1',
               ),
             ),
             const SizedBox(height: 10),
@@ -1361,10 +1388,14 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
               decoration: InputDecoration(
                 labelText: _isDjGenre
                     ? 'DJ / Crew Name'
-                    : 'Artist / Podcast Host Name',
+                    : _isProducerGenre
+                        ? 'Producer / Beatmaker Name'
+                        : 'Artist / Podcast Host Name',
                 hintText: _isDjGenre
                     ? 'e.g., DJ Smooth ATL or Crew Collective'
-                    : 'e.g., Zone 6 Collective',
+                    : _isProducerGenre
+                        ? 'e.g., Metro Keys or Zone 6 Productions'
+                        : 'e.g., Zone 6 Collective',
               ),
             ),
             const SizedBox(height: 10),
@@ -1399,6 +1430,25 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                     Icons.headphones_rounded,
                     size: 18,
                     color: Color(0xFFA78BFA),
+                  ),
+                  counterText: '',
+                ),
+              ),
+            ],
+            if (_isProducerGenre) ...<Widget>[
+              const SizedBox(height: 10),
+              TextFormField(
+                key: const ValueKey<String>('creator-producer-credits-field'),
+                controller: _producerCreditsController,
+                maxLength: 120,
+                decoration: const InputDecoration(
+                  labelText: 'Producer Tag / Studio / Beat Store (Optional)',
+                  hintText:
+                      'e.g., Produced by @tag • Patchwerk Studio • BeatStars',
+                  prefixIcon: Icon(
+                    Icons.piano_rounded,
+                    size: 18,
+                    color: AppTheme.accentAmber,
                   ),
                   counterText: '',
                 ),
@@ -1832,26 +1882,86 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   }
 
   Widget _buildDjClaimCalloutBanner() {
-    const Color violetAccent = Color(0xFF8B5CF6);
-    const Color violetLight = Color(0xFFC4B5FD);
+    return _buildPinClaimCalloutBanner(
+      bannerKey: const Key('creator_dj_callout_banner'),
+      toggleKey: const Key('creator_dj_banner_toggle'),
+      isActive: _isDjGenre,
+      icon: Icons.album_rounded,
+      heading: 'CLAIM YOUR GLOWING DJ PIN',
+      activeLabel: 'DJ MODE ON',
+      inactiveLabel: 'SELECT DJ MODE',
+      body: 'DJ in Atlanta, NYC, LA, Chicago, Detroit, Memphis, Houston, '
+          'Dallas, Miami or Philly? Upload a clean 100%-owned mix or '
+          'drop + your DJ photo to claim a live Glowing DJ Pin on the '
+          'HipHop Map!',
+      accentColor: const Color(0xFF8B5CF6),
+      lightColor: const Color(0xFFC4B5FD),
+      gradientColors: const <Color>[
+        Color(0xFF1F123B),
+        Color(0xFF130D26),
+      ],
+      onSelectMode: () {
+        if (!_isDjGenre) {
+          setState(() => _selectedGenre = _djGenres.first);
+        }
+      },
+    );
+  }
+
+  Widget _buildProducerClaimCalloutBanner() {
+    return _buildPinClaimCalloutBanner(
+      bannerKey: const ValueKey<String>('creator_producer_callout_banner'),
+      toggleKey: const Key('creator_producer_banner_toggle'),
+      isActive: _isProducerGenre,
+      icon: Icons.piano_rounded,
+      heading: 'CLAIM YOUR GLOWING PRODUCER PIN',
+      activeLabel: 'PRODUCER MODE ON',
+      inactiveLabel: 'SELECT PRODUCER MODE',
+      body: 'Producer in Atlanta, NYC, LA, Chicago, Detroit, Memphis, '
+          'Houston, Dallas, Miami or Philly? Upload a 100%-owned beat or '
+          'instrumental + your producer photo to claim a live Glowing '
+          'Producer Pin on the HipHop Map!',
+      accentColor: AppTheme.accentAmber,
+      lightColor: const Color(0xFFFDE68A),
+      gradientColors: const <Color>[
+        Color(0xFF2B1D06),
+        Color(0xFF1A1104),
+      ],
+      onSelectMode: () {
+        if (!_isProducerGenre) {
+          setState(() => _selectedGenre = _producerGenres.first);
+        }
+      },
+    );
+  }
+
+  Widget _buildPinClaimCalloutBanner({
+    required Key bannerKey,
+    required Key toggleKey,
+    required bool isActive,
+    required IconData icon,
+    required String heading,
+    required String activeLabel,
+    required String inactiveLabel,
+    required String body,
+    required Color accentColor,
+    required Color lightColor,
+    required List<Color> gradientColors,
+    required VoidCallback onSelectMode,
+  }) {
     return Container(
-      key: const Key('creator_dj_callout_banner'),
+      key: bannerKey,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[
-            Color(0xFF1F123B),
-            Color(0xFF130D26),
-          ],
+          colors: gradientColors,
         ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: _isDjGenre
-              ? violetAccent
-              : violetAccent.withValues(alpha: 0.65),
-          width: _isDjGenre ? 1.5 : 1.0,
+          color: isActive ? accentColor : accentColor.withValues(alpha: 0.65),
+          width: isActive ? 1.5 : 1.0,
         ),
       ),
       child: Row(
@@ -1860,13 +1970,13 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: violetAccent.withValues(alpha: 0.22),
+              color: accentColor.withValues(alpha: 0.22),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: violetAccent.withValues(alpha: 0.6)),
+              border: Border.all(color: accentColor.withValues(alpha: 0.6)),
             ),
-            child: const Icon(
-              Icons.album_rounded,
-              color: violetLight,
+            child: Icon(
+              icon,
+              color: lightColor,
               size: 20,
             ),
           ),
@@ -1877,49 +1987,43 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'CLAIM YOUR GLOWING DJ PIN',
+                        heading,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.6,
-                          color: violetLight,
+                          color: lightColor,
                         ),
                       ),
                     ),
                     InkWell(
-                      key: const Key('creator_dj_banner_toggle'),
+                      key: toggleKey,
                       borderRadius: BorderRadius.circular(999),
-                      onTap: () {
-                        if (!_isDjGenre) {
-                          setState(() => _selectedGenre = _djGenres.first);
-                        }
-                      },
+                      onTap: onSelectMode,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: _isDjGenre
+                          color: isActive
                               ? AppTheme.accentCyan.withValues(alpha: 0.2)
-                              : violetAccent.withValues(alpha: 0.28),
+                              : accentColor.withValues(alpha: 0.28),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
-                            color: _isDjGenre
+                            color: isActive
                                 ? AppTheme.accentCyan
-                                : violetLight.withValues(alpha: 0.7),
+                                : lightColor.withValues(alpha: 0.7),
                           ),
                         ),
                         child: Text(
-                          _isDjGenre ? 'DJ MODE ON' : 'SELECT DJ MODE',
+                          isActive ? activeLabel : inactiveLabel,
                           style: TextStyle(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w800,
-                            color: _isDjGenre
-                                ? AppTheme.accentCyan
-                                : Colors.white,
+                            color: isActive ? AppTheme.accentCyan : Colors.white,
                           ),
                         ),
                       ),
@@ -1927,12 +2031,9 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                   ],
                 ),
                 const SizedBox(height: 5),
-                const Text(
-                  'DJ in Atlanta, NYC, LA, Chicago, Detroit, Memphis, Houston, '
-                  'Dallas, Miami or Philly? Upload a clean 100%-owned mix or '
-                  'drop + your DJ photo to claim a live Glowing DJ Pin on the '
-                  'HipHop Map!',
-                  style: TextStyle(
+                Text(
+                  body,
+                  style: const TextStyle(
                     fontSize: 11.5,
                     color: AppTheme.textPrimary,
                     height: 1.35,
@@ -1949,7 +2050,9 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
   Widget _buildCreatorModeSelector() {
     const Color violetAccent = Color(0xFF8B5CF6);
     const Color violetLight = Color(0xFFDDD6FE);
-    final bool isMusicMode = !_isDjGenre && !_isPodcastSelected;
+    const Color producerGold = Color(0xFFFDE68A);
+    final bool isMusicMode =
+        !_isDjGenre && !_isProducerGenre && !_isPodcastSelected;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2037,37 +2140,90 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                 }
               },
             ),
+            ChoiceChip(
+              key: const Key('creator_mode_producer'),
+              avatar: Icon(
+                Icons.piano_rounded,
+                size: 16,
+                color:
+                    _isProducerGenre ? const Color(0xFF1A1100) : producerGold,
+              ),
+              label: const Text('Producer / Beats'),
+              selected: _isProducerGenre,
+              selectedColor: AppTheme.accentAmber,
+              backgroundColor: const Color(0xFF241905),
+              side: BorderSide(
+                color: _isProducerGenre
+                    ? producerGold
+                    : AppTheme.accentAmber.withValues(alpha: 0.55),
+              ),
+              labelStyle: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color:
+                    _isProducerGenre ? const Color(0xFF1A1100) : producerGold,
+              ),
+              onSelected: (_) {
+                if (!_isProducerGenre) {
+                  setState(() => _selectedGenre = _producerGenres.first);
+                }
+              },
+            ),
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: _djGenres.map((String djCategory) {
-            final bool selected = _selectedGenre == djCategory;
-            return ChoiceChip(
-              key: Key('creator_dj_category_$djCategory'),
-              label: Text(djCategory),
-              selected: selected,
-              selectedColor: violetAccent.withValues(alpha: 0.34),
-              backgroundColor: AppTheme.surfaceElevated,
-              side: BorderSide(
-                color: selected
-                    ? violetLight
-                    : violetAccent.withValues(alpha: 0.42),
-              ),
-              labelStyle: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : violetLight,
-              ),
-              onSelected: (_) {
-                setState(() => _selectedGenre = djCategory);
-              },
-            );
-          }).toList(growable: false),
+        _buildQuickCategoryChips(
+          categories: _djGenres,
+          keyPrefix: 'creator_dj_category_',
+          accentColor: violetAccent,
+          lightColor: violetLight,
+          selectedTextColor: Colors.white,
+        ),
+        const SizedBox(height: 6),
+        _buildQuickCategoryChips(
+          categories: _producerGenres,
+          keyPrefix: 'creator_producer_category_',
+          accentColor: AppTheme.accentAmber,
+          lightColor: producerGold,
+          selectedTextColor: const Color(0xFFFFFBEB),
         ),
       ],
+    );
+  }
+
+  Widget _buildQuickCategoryChips({
+    required List<String> categories,
+    required String keyPrefix,
+    required Color accentColor,
+    required Color lightColor,
+    required Color selectedTextColor,
+  }) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: categories.map((String category) {
+        final bool selected = _selectedGenre == category;
+        return ChoiceChip(
+          key: Key('$keyPrefix$category'),
+          label: Text(category),
+          selected: selected,
+          selectedColor: accentColor.withValues(alpha: 0.34),
+          backgroundColor: AppTheme.surfaceElevated,
+          side: BorderSide(
+            color: selected
+                ? lightColor
+                : accentColor.withValues(alpha: 0.42),
+          ),
+          labelStyle: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: selected ? selectedTextColor : lightColor,
+          ),
+          onSelected: (_) {
+            setState(() => _selectedGenre = category);
+          },
+        );
+      }).toList(growable: false),
     );
   }
 
@@ -2140,6 +2296,19 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
             track.boostedUntil!.isAfter(DateTime.now());
         final bool isPodcast = isPodcastGenre(track.genre);
         final bool isDjTrack = _djGenres.contains(track.genre);
+        final bool isProducerTrack = _producerGenres.contains(track.genre);
+        final IconData trackIcon = isPodcast
+            ? Icons.podcasts
+            : isDjTrack
+                ? Icons.album_rounded
+                : isProducerTrack
+                    ? Icons.piano_rounded
+                    : Icons.music_note;
+        final Color trackIconColor = isDjTrack
+            ? const Color(0xFFA78BFA)
+            : isProducerTrack
+                ? AppTheme.accentAmber
+                : AppTheme.accentCyan;
 
         return Card(
           color: AppTheme.surfaceDark,
@@ -2169,16 +2338,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                             width: 44,
                             height: 44,
                             color: AppTheme.surfaceElevated,
-                            child: Icon(
-                              isPodcast
-                                  ? Icons.podcasts
-                                  : isDjTrack
-                                      ? Icons.album_rounded
-                                      : Icons.music_note,
-                              color: isDjTrack
-                                  ? const Color(0xFFA78BFA)
-                                  : AppTheme.accentCyan,
-                            ),
+                            child: Icon(trackIcon, color: trackIconColor),
                           ),
                         ),
                       )
@@ -2190,16 +2350,7 @@ class _CreatorPortalScreenState extends ConsumerState<CreatorPortalScreen> {
                           color: AppTheme.surfaceElevated,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Icon(
-                          isPodcast
-                              ? Icons.podcasts
-                              : isDjTrack
-                                  ? Icons.album_rounded
-                                  : Icons.music_note,
-                          color: isDjTrack
-                              ? const Color(0xFFA78BFA)
-                              : AppTheme.accentCyan,
-                        ),
+                        child: Icon(trackIcon, color: trackIconColor),
                       ),
                     const SizedBox(width: 12),
                     Expanded(

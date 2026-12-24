@@ -59,7 +59,9 @@
     .mode-btn{padding:7px 14px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:.82rem;font-weight:800;cursor:pointer}
     .mode-btn.active{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#120c02}
     .mode-btn.dj.active{background:linear-gradient(135deg,#8b5cf6,#06b6d4);color:#fff}
+    .mode-btn.producer.active{background:linear-gradient(135deg,#d97706,#fbbf24);color:#120c02;box-shadow:0 0 12px rgba(245,158,11,.35)}
     .btn.violet{background:rgba(139,92,246,.2);border-color:rgba(139,92,246,.6);color:#ddd6fe}
+    .btn.amber{background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.62);color:#fde68a}
     .field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
     label{display:block;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
     input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #283a56;background:#070c16;color:#f8fafc;font-size:.9rem;font-weight:600}
@@ -128,6 +130,7 @@
       <div class="mode-switch" role="group" aria-label="Top 20 Debate Mode">
         <button id="modeRappersBtn" class="mode-btn active" type="button" data-mode="rappers" aria-pressed="true">Top 20 Rappers</button>
         <button id="modeDjsBtn" class="mode-btn dj" type="button" data-mode="djs" aria-pressed="false">Top 20 DJs</button>
+        <button id="modeProducersBtn" class="mode-btn producer" type="button" data-mode="producers" aria-pressed="false">Top 20 Producers</button>
       </div>
 
       <div class="chips" id="cityChips" role="group" aria-label="Top 10 Hip-Hop Cities"></div>
@@ -156,6 +159,7 @@
             <a id="launchSmsBtn" class="btn" href="#">iMessage / SMS</a>
             <a id="launchReceiptBtn" class="btn gold" href="/d/hiphop-maps/debate-atlanta" target="_blank" rel="noopener">Live Receipt &rarr;</a>
             <a id="claimDjPinBtn" class="btn violet hidden" href="/creators">Claim DJ Pin &rarr;</a>
+            <a id="claimProducerPinBtn" class="btn amber hidden" href="/creators">Claim Producer Pin &rarr;</a>
             <button id="copyDebateBtn" class="btn" type="button">Copy Link</button>
           </div>
           <div id="debateStatus" class="status" role="status" aria-live="polite"></div>
@@ -178,6 +182,7 @@
             <select id="execAction">
               <option value="city_top20">city_top20 — Full Top 20 Rappers Receipt</option>
               <option value="city_top20_djs">city_top20_djs — Full Top 20 DJs Receipt</option>
+              <option value="city_top20_producers">city_top20_producers — Full Top 20 Producers Receipt</option>
               <option value="family_tree">family_tree — HipHop Family Tree</option>
               <option value="culture_spots">culture_spots — City Culture Spots</option>
               <option value="sonic_dna">sonic_dna — Sonic DNA Passport</option>
@@ -360,16 +365,16 @@
     (function () {
       'use strict';
       var CITIES = {
-        atlanta: { name: 'Atlanta, GA', top5: ['OutKast (André 3000 & Big Boi)', 'T.I.', 'Future', 'Gucci Mane', 'Young Thug'], djs: ['DJ Drama', 'DJ Toomp', 'DJ Scream', 'DJ Esco', 'Greg Street'] },
-        new_york: { name: 'New York, NY', top5: ['The Notorious B.I.G.', 'Nas', 'Jay-Z', 'Rakim', 'Wu-Tang Clan'], djs: ['DJ Kool Herc', 'Grandmaster Flash', 'DJ Premier', 'Funkmaster Flex', 'Kid Capri'] },
-        chicago: { name: 'Chicago, IL', top5: ['Kanye West', 'Common', 'Chief Keef', 'Juice WRLD', 'Lupe Fiasco'], djs: ['DJ Timbuck2', 'DJ Pharris', 'DJ Victoriouz', 'DJ Rashad', 'DJ L'] },
-        los_angeles: { name: 'Los Angeles, CA', top5: ['Kendrick Lamar', 'Tupac Shakur', 'Snoop Dogg', 'Dr. Dre', 'Ice Cube'], djs: ['Dr. Dre', 'DJ Quik', 'DJ Mustard', 'DJ Yella', 'The Alchemist'] },
-        detroit: { name: 'Detroit, MI', top5: ['Eminem', 'J Dilla', 'Big Sean', 'Danny Brown', 'Proof'], djs: ['J Dilla', 'DJ House Shoes', 'DJ Butter', 'DJ Dez', 'DJ Godfather'] },
-        memphis: { name: 'Memphis, TN', top5: ['Three 6 Mafia', 'Young Dolph', '8Ball & MJG', 'Yo Gotti', 'Project Pat'], djs: ['DJ Paul', 'Juicy J', 'DJ Spanish Fly', 'DJ Squeeky', 'DJ Zirk'] },
-        houston: { name: 'Houston, TX', top5: ['Scarface / Geto Boys', 'UGK', 'DJ Screw', 'Travis Scott', 'Megan Thee Stallion'], djs: ['DJ Screw', 'OG Ron C', 'Michael "5000" Watts', 'DJ Mr. Rogers', 'DJ Chose'] },
-        dallas: { name: 'Dallas, TX', top5: ['Erykah Badu', 'The D.O.C.', 'MO3', 'Yella Beezy', 'Post Malone'], djs: ['DJ Spinderella', 'DJ Bay Bay', 'DJ Drop', 'DJ Kayotik', 'DJ Poizon Ivy'] },
-        miami: { name: 'Miami, FL', top5: ['Rick Ross', 'Trick Daddy', 'Trina', '2 Live Crew', 'Denzel Curry'], djs: ['DJ Khaled', 'Mr. Mixx', 'DJ Craze', 'DJ Laz', 'DJ Irie'] },
-        philadelphia: { name: 'Philadelphia, PA', top5: ['Black Thought (The Roots)', 'Meek Mill', 'Beanie Sigel', 'Lil Uzi Vert', 'Eve'], djs: ['DJ Jazzy Jeff', 'DJ Cash Money', 'Questlove', 'DJ Cosmic Kev', 'DJ Diamond Kuts'] }
+        atlanta: { name: 'Atlanta, GA', top5: ['OutKast (André 3000 & Big Boi)', 'T.I.', 'Future', 'Gucci Mane', 'Young Thug'], djs: ['DJ Drama', 'DJ Toomp', 'DJ Scream', 'DJ Esco', 'Greg Street'], producers: ['Metro Boomin', 'Organized Noize', 'Zaytoven', 'Mike WiLL Made-It', 'Jermaine Dupri'] },
+        new_york: { name: 'New York, NY', top5: ['The Notorious B.I.G.', 'Nas', 'Jay-Z', 'Rakim', 'Wu-Tang Clan'], djs: ['DJ Kool Herc', 'Grandmaster Flash', 'DJ Premier', 'Funkmaster Flex', 'Kid Capri'], producers: ['RZA', 'DJ Premier', 'Pete Rock', 'Havoc', 'Just Blaze'] },
+        chicago: { name: 'Chicago, IL', top5: ['Kanye West', 'Common', 'Chief Keef', 'Juice WRLD', 'Lupe Fiasco'], djs: ['DJ Timbuck2', 'DJ Pharris', 'DJ Victoriouz', 'DJ Rashad', 'DJ L'], producers: ['Kanye West', 'No I.D.', 'Young Chop', 'Traxster', 'DJ L'] },
+        los_angeles: { name: 'Los Angeles, CA', top5: ['Kendrick Lamar', 'Tupac Shakur', 'Snoop Dogg', 'Dr. Dre', 'Ice Cube'], djs: ['Dr. Dre', 'DJ Quik', 'DJ Mustard', 'DJ Yella', 'The Alchemist'], producers: ['Dr. Dre', 'DJ Quik', 'Mustard', 'Hit-Boy', 'Madlib'] },
+        detroit: { name: 'Detroit, MI', top5: ['Eminem', 'J Dilla', 'Big Sean', 'Danny Brown', 'Proof'], djs: ['J Dilla', 'DJ House Shoes', 'DJ Butter', 'DJ Dez', 'DJ Godfather'], producers: ['J Dilla', 'Eminem', 'Mr. Porter', 'Helluva', 'Black Milk'] },
+        memphis: { name: 'Memphis, TN', top5: ['Three 6 Mafia', 'Young Dolph', '8Ball & MJG', 'Yo Gotti', 'Project Pat'], djs: ['DJ Paul', 'Juicy J', 'DJ Spanish Fly', 'DJ Squeeky', 'DJ Zirk'], producers: ['DJ Paul', 'Juicy J', 'Tay Keith', 'Drumma Boy', 'Hitkidd'] },
+        houston: { name: 'Houston, TX', top5: ['Scarface / Geto Boys', 'UGK', 'DJ Screw', 'Travis Scott', 'Megan Thee Stallion'], djs: ['DJ Screw', 'OG Ron C', 'Michael "5000" Watts', 'DJ Mr. Rogers', 'DJ Chose'], producers: ['Mike Dean', 'Pimp C', 'DJ Screw', 'Mr. Lee', 'N.O. Joe'] },
+        dallas: { name: 'Dallas, TX', top5: ['Erykah Badu', 'The D.O.C.', 'MO3', 'Yella Beezy', 'Post Malone'], djs: ['DJ Spinderella', 'DJ Bay Bay', 'DJ Drop', 'DJ Kayotik', 'DJ Poizon Ivy'], producers: ['S1 (Symbolyc One)', 'Cardo', 'Play-N-Skillz', 'The D.O.C.', 'Jah Born'] },
+        miami: { name: 'Miami, FL', top5: ['Rick Ross', 'Trick Daddy', 'Trina', '2 Live Crew', 'Denzel Curry'], djs: ['DJ Khaled', 'Mr. Mixx', 'DJ Craze', 'DJ Laz', 'DJ Irie'], producers: ['Scott Storch', 'Cool & Dre', 'The Runners', 'Jim Jonsin', 'Ronny J'] },
+        philadelphia: { name: 'Philadelphia, PA', top5: ['Black Thought (The Roots)', 'Meek Mill', 'Beanie Sigel', 'Lil Uzi Vert', 'Eve'], djs: ['DJ Jazzy Jeff', 'DJ Cash Money', 'Questlove', 'DJ Cosmic Kev', 'DJ Diamond Kuts'], producers: ['Questlove', 'DJ Jazzy Jeff', 'Don Cannon', 'F1LTHY', 'Jahlil Beats'] }
       };
 
       var origin = 'https://crimemaps-515702.web.app';
@@ -377,6 +382,7 @@
       var citySelect = document.getElementById('debateCitySelect');
       var modeRappersBtn = document.getElementById('modeRappersBtn');
       var modeDjsBtn = document.getElementById('modeDjsBtn');
+      var modeProducersBtn = document.getElementById('modeProducersBtn');
       var chipsEl = document.getElementById('cityChips');
       var top5El = document.getElementById('debateTop5List');
       var ogImgEl = document.getElementById('debateOgPreview');
@@ -387,24 +393,30 @@
       var smsBtn = document.getElementById('launchSmsBtn');
       var rcptBtn = document.getElementById('launchReceiptBtn');
       var claimDjPinBtn = document.getElementById('claimDjPinBtn');
+      var claimProducerPinBtn = document.getElementById('claimProducerPinBtn');
       var copyDebateBtn = document.getElementById('copyDebateBtn');
       var debateStatus = document.getElementById('debateStatus');
 
       function updateDebateCity(slug, nextMode) {
-        if (nextMode === 'rappers' || nextMode === 'djs') debateMode = nextMode;
+        if (nextMode === 'rappers' || nextMode === 'djs' || nextMode === 'producers') debateMode = nextMode;
         var isDjs = debateMode === 'djs';
+        var isProducers = debateMode === 'producers';
+        var isRappers = !isDjs && !isProducers;
         var c = CITIES[slug] || CITIES.atlanta;
         if (citySelect.value !== slug) citySelect.value = slug;
-        modeRappersBtn.classList.toggle('active', !isDjs);
-        modeRappersBtn.setAttribute('aria-pressed', !isDjs ? 'true' : 'false');
+        modeRappersBtn.classList.toggle('active', isRappers);
+        modeRappersBtn.setAttribute('aria-pressed', isRappers ? 'true' : 'false');
         modeDjsBtn.classList.toggle('active', isDjs);
         modeDjsBtn.setAttribute('aria-pressed', isDjs ? 'true' : 'false');
+        modeProducersBtn.classList.toggle('active', isProducers);
+        modeProducersBtn.setAttribute('aria-pressed', isProducers ? 'true' : 'false');
         claimDjPinBtn.classList.toggle('hidden', !isDjs);
+        claimProducerPinBtn.classList.toggle('hidden', !isProducers);
         Array.prototype.forEach.call(chipsEl.children, function (btn) {
           btn.classList.toggle('active', btn.getAttribute('data-city') === slug);
         });
         while (top5El.firstChild) top5El.removeChild(top5El.firstChild);
-        var entries = isDjs ? c.djs : c.top5;
+        var entries = isProducers ? c.producers : isDjs ? c.djs : c.top5;
         entries.forEach(function (artist, idx) {
           var li = document.createElement('li');
           var badge = document.createElement('span');
@@ -416,15 +428,17 @@
           li.appendChild(txt);
           top5El.appendChild(li);
         });
-        var receiptId = (isDjs ? 'debate-djs-' : 'debate-') + slug;
+        var receiptId = (isProducers ? 'debate-producers-' : isDjs ? 'debate-djs-' : 'debate-') + slug;
         var ogRel = '/api/og/appdistro/hiphop-maps/' + receiptId + '.png';
         var receiptRel = '/d/hiphop-maps/' + receiptId;
         var shareUrl = origin + receiptRel;
-        var msg = isDjs
-          ? c.name + ' Top 20 DJs on HipHop Maps — Who runs the turntables? Vote & debate live:'
-          : c.name + ' Top 20 Rappers on HipHop Maps — Who did we miss? Vote & debate live:';
+        var msg = isProducers
+          ? c.name + ' Top 20 Producers on HipHop Maps — Who made the hardest beats? Vote & debate live:'
+          : isDjs
+            ? c.name + ' Top 20 DJs on HipHop Maps — Who runs the turntables? Vote & debate live:'
+            : c.name + ' Top 20 Rappers on HipHop Maps — Who did we miss? Vote & debate live:';
         ogImgEl.src = ogRel;
-        ogImgEl.alt = c.name + (isDjs ? ' Top 20 DJs Debate Card' : ' Top 20 Debate Card');
+        ogImgEl.alt = c.name + (isProducers ? ' Top 20 Producers Debate Card' : isDjs ? ' Top 20 DJs Debate Card' : ' Top 20 Debate Card');
         ogLinkEl.href = ogRel;
         ogPathEl.textContent = ogRel;
         rcptBtn.href = receiptRel;
@@ -436,6 +450,7 @@
 
       modeRappersBtn.addEventListener('click', function () { updateDebateCity(citySelect.value, 'rappers'); });
       modeDjsBtn.addEventListener('click', function () { updateDebateCity(citySelect.value, 'djs'); });
+      modeProducersBtn.addEventListener('click', function () { updateDebateCity(citySelect.value, 'producers'); });
 
       Object.keys(CITIES).forEach(function (slug) {
         var btn = document.createElement('button');

@@ -40,6 +40,7 @@ abstract class MapViewportState with _$MapViewportState {
     @Default(MapCategoryMode.hipHop) MapCategoryMode activeCategoryMode,
     CultureSpotCategory? activeCultureSpotFilter,
     @Default(false) bool showTopDjsFocus,
+    @Default(false) bool showTopProducersFocus,
     @JsonKey(includeFromJson: false, includeToJson: false)
     ExactLocationFocus? exactLocationFocus,
   }) = _MapViewportState;

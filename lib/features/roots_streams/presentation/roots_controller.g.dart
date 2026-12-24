@@ -63,7 +63,7 @@ final rootsPreviewPlaybackProvider =
     );
 
 typedef _$RootsPreviewPlayback = Notifier<PreviewPlaybackState>;
-String _$rootsControllerHash() => r'aab536a8f88b326b37775305eab2b50fbb09a0bb';
+String _$rootsControllerHash() => r'f4c03c8d8c444e4581f150a49f2ca4646df03b8b';
 
 /// See also [RootsController].
 @ProviderFor(RootsController)

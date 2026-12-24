@@ -29,6 +29,30 @@ class ComplianceConstants {
       url: 'https://data.cityofchicago.org/',
     ),
     OfficialDataSource(
+      name: 'NYPD Arrests Open Data',
+      url: 'https://data.cityofnewyork.us/',
+    ),
+    OfficialDataSource(
+      name: 'LAPD Open Data',
+      url: 'https://data.lacity.org/',
+    ),
+    OfficialDataSource(
+      name: 'Philadelphia PD Open Data',
+      url: 'https://www.opendataphilly.org/',
+    ),
+    OfficialDataSource(
+      name: 'Atlanta PD Open Data',
+      url: 'https://opendata.atlantapd.org/',
+    ),
+    OfficialDataSource(
+      name: 'Houston PD NIBRS Open Data',
+      url: 'https://www.houstontx.gov/police/cs/index-2.htm',
+    ),
+    OfficialDataSource(
+      name: 'CrimeStoppers Memphis & Shelby County Warrants',
+      url: 'https://www.memphismostwanted.org/',
+    ),
+    OfficialDataSource(
       name: 'San Francisco PD Open Data',
       url: 'https://data.sfgov.org/',
     ),

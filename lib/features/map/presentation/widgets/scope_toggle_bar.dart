@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../culture_spots/domain/culture_spot_model.dart';
 import '../../../incidents/domain/incident_model.dart';
 import '../../../incidents/domain/incident_repository.dart';
+import '../../../incidents/presentation/incident_providers.dart';
 import '../../domain/decluttered_pin_feed.dart';
 import '../map_controller.dart';
 
@@ -28,6 +30,7 @@ class ScopeToggleBar extends ConsumerStatefulWidget {
     super.key,
     this.onOpenMenu,
     this.onNavigateToQuery,
+    this.liveMugshotCount,
   });
 
   /// Triggered when tapping the upper-left `☰` button. Defaults to opening the
@@ -37,6 +40,11 @@ class ScopeToggleBar extends ConsumerStatefulWidget {
   /// Triggered when tapping the compact Navigate icon in the search pill for a
   /// typed address, place, ZIP, or city query.
   final void Function(String query)? onNavigateToQuery;
+
+  /// Optional live mugshot count override for the Crime tab `Live • 15m Sync`
+  /// status pill. When omitted, automatically derived from
+  /// [scopedIncidentsProvider].
+  final int? liveMugshotCount;
 
   @override
   ConsumerState<ScopeToggleBar> createState() => _ScopeToggleBarState();
@@ -78,11 +86,26 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
     final bool isHipHopMode =
         viewport.activeCategoryMode == MapCategoryMode.hipHop;
     final bool hasActiveFilter = isHipHopMode
-        ? (viewport.activeCultureSpotFilter != null || viewport.showTopDjsFocus)
+        ? (viewport.activeCultureSpotFilter != null ||
+            viewport.showTopDjsFocus ||
+            viewport.showTopProducersFocus)
         : (viewport.selectedCategory != null ||
             viewport.highSeverityOnly ||
             viewport.showMugshotsOnly ||
             viewport.showSavedOnly);
+
+    final int crimeMugshotCount = !isHipHopMode
+        ? (widget.liveMugshotCount ??
+            ref.watch(scopedIncidentsProvider).maybeWhen(
+              data: (List<Incident> list) => list.where((Incident i) {
+                final offender = i.allegedOffender;
+                return offender != null &&
+                    !offender.redacted &&
+                    (offender.bookingPhotoUrl ?? '').trim().isNotEmpty;
+              }).length,
+              orElse: () => 0,
+            ))
+        : 0;
 
     final bool isTilted3d = viewport.tilt > 0.0;
     final trimmedCityFilter = _cityFilter.trim().toLowerCase();
@@ -163,7 +186,7 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                               vertical: 12,
                             ),
                             hintText: isHipHopMode
-                                ? 'Search rappers, DJs, studios, memorials, or city...'
+                                ? 'Search rappers, DJs, producers, studios, or city...'
                                 : 'Search incidents, mugshots, or city...',
                             hintStyle: const TextStyle(
                               color: AppTheme.textSecondary,
@@ -270,15 +293,27 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
               onSelectMode: controller.setCategoryMode,
             ),
 
-            // HipHop horizontal filter strip: All, Top 20 DJs, and Culture Spots
-            // (visible ONLY on HipHop tab — zero Crime bleed).
+            // HipHop horizontal filter strip: All, Top 20 DJs, Top 20 Producers,
+            // and Culture Spots (visible ONLY on HipHop tab — zero Crime bleed).
             if (isHipHopMode) ...<Widget>[
               const SizedBox(height: 6),
               _CultureSpotFilterStrip(
                 activeFilter: viewport.activeCultureSpotFilter,
                 showTopDjsFocus: viewport.showTopDjsFocus,
+                showTopProducersFocus: viewport.showTopProducersFocus,
                 onSelectFilter: controller.setCultureSpotFilter,
                 onToggleTopDjs: controller.toggleTopDjsFocus,
+                onToggleTopProducers: controller.toggleTopProducersFocus,
+              ),
+            ] else ...<Widget>[
+              // Crime 1-tap quick-filter strip: All Arrests & Crime | Mugshots
+              // Only | Live • 15m Sync (STRICTLY hidden on HipHop tab).
+              const SizedBox(height: 6),
+              _CrimeQuickFilterStrip(
+                showMugshotsOnly: viewport.showMugshotsOnly,
+                liveMugshotCount: crimeMugshotCount,
+                onSelectAll: () => controller.setOnlyWithMugshots(false),
+                onToggleMugshotsOnly: controller.toggleMugshotsOnly,
               ),
             ],
 
@@ -334,6 +369,7 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                                       if (isHipHopMode) {
                                         controller.setCultureSpotFilter(null);
                                         controller.setTopDjsFocus(false);
+                                        controller.setTopProducersFocus(false);
                                       } else {
                                         controller.clearIncidentFilters();
                                       }
@@ -594,7 +630,7 @@ class _ScopeToggleBarState extends ConsumerState<ScopeToggleBar> {
                                   ),
                                   _PanelChip(
                                     key: const Key('filter_mugshots_only'),
-                                    label: 'Mugshots Only',
+                                    label: 'Booking Photos Only',
                                     icon: Icons.badge_outlined,
                                     selected: viewport.showMugshotsOnly,
                                     activeColor: AppTheme.accentCrimson,
@@ -899,14 +935,18 @@ class _CultureSpotFilterStrip extends StatelessWidget {
   const _CultureSpotFilterStrip({
     required this.activeFilter,
     required this.showTopDjsFocus,
+    required this.showTopProducersFocus,
     required this.onSelectFilter,
     required this.onToggleTopDjs,
+    required this.onToggleTopProducers,
   });
 
   final CultureSpotCategory? activeFilter;
   final bool showTopDjsFocus;
+  final bool showTopProducersFocus;
   final ValueChanged<CultureSpotCategory?> onSelectFilter;
   final VoidCallback onToggleTopDjs;
+  final VoidCallback onToggleTopProducers;
 
   static String _chipLabel(CultureSpotCategory category) => switch (category) {
         CultureSpotCategory.studio => 'Studios',
@@ -937,7 +977,9 @@ class _CultureSpotFilterStrip extends StatelessWidget {
             label: 'All',
             icon: Icons.explore_rounded,
             accent: const Color(0xFFF59E0B),
-            selected: activeFilter == null && !showTopDjsFocus,
+            selected: activeFilter == null &&
+                !showTopDjsFocus &&
+                !showTopProducersFocus,
             onTap: () => onSelectFilter(null),
           ),
           const SizedBox(width: 6),
@@ -947,13 +989,21 @@ class _CultureSpotFilterStrip extends StatelessWidget {
             onTap: onToggleTopDjs,
           ),
           const SizedBox(width: 6),
+          _TopProducersFilterPill(
+            key: const ValueKey<String>('map_chip_top_producers'),
+            selected: showTopProducersFocus,
+            onTap: onToggleTopProducers,
+          ),
+          const SizedBox(width: 6),
           for (final category in CultureSpotCategory.values) ...<Widget>[
             _CultureFilterPill(
               key: Key('culture_filter_${category.wireValue}'),
               label: _chipLabel(category),
               icon: _chipIcon(category),
               accent: Color(category.accentArgb),
-              selected: !showTopDjsFocus && activeFilter == category,
+              selected: !showTopDjsFocus &&
+                  !showTopProducersFocus &&
+                  activeFilter == category,
               onTap: () => onSelectFilter(
                 activeFilter == category ? null : category,
               ),
@@ -961,6 +1011,383 @@ class _CultureSpotFilterStrip extends StatelessWidget {
             const SizedBox(width: 6),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _TopProducersFilterPill extends StatelessWidget {
+  const _TopProducersFilterPill({
+    super.key,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  static const Color _amber = Color(0xFFF59E0B);
+  static const Color _orange = Color(0xFFFB923C);
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(colors: <Color>[_amber, _orange])
+                : null,
+            color: selected ? null : const Color(0xD90E1624),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? const Color(0xFFFDE68A) : _amber.withValues(alpha: 0.68),
+              width: selected ? 1.2 : 1.0,
+            ),
+            boxShadow: selected
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: _amber.withValues(alpha: 0.55),
+                      blurRadius: 10,
+                      spreadRadius: 0.5,
+                    ),
+                    BoxShadow(
+                      color: _orange.withValues(alpha: 0.35),
+                      blurRadius: 12,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.piano_rounded,
+                size: 13.5,
+                color: selected ? const Color(0xFF06131F) : _amber,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'Top 20 Producers',
+                style: TextStyle(
+                  color: selected
+                      ? const Color(0xFF06131F)
+                      : AppTheme.textPrimary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CrimeQuickFilterStrip extends StatelessWidget {
+  const _CrimeQuickFilterStrip({
+    required this.showMugshotsOnly,
+    required this.liveMugshotCount,
+    required this.onSelectAll,
+    required this.onToggleMugshotsOnly,
+  });
+
+  final bool showMugshotsOnly;
+  final int liveMugshotCount;
+  final VoidCallback onSelectAll;
+  final VoidCallback onToggleMugshotsOnly;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      key: const ValueKey<String>('crime_quick_filter_strip'),
+      height: 32,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: <Widget>[
+          _CrimeAllFilterPill(
+            key: const ValueKey<String>('crime_chip_all'),
+            selected: !showMugshotsOnly,
+            onTap: onSelectAll,
+          ),
+          const SizedBox(width: 6),
+          _CrimeMugshotsOnlyPill(
+            key: const ValueKey<String>('crime_chip_mugshots_only'),
+            selected: showMugshotsOnly,
+            onTap: onToggleMugshotsOnly,
+          ),
+          const SizedBox(width: 6),
+          _CrimeLiveSyncPill(
+            key: const ValueKey<String>('crime_live_sync_pill'),
+            liveMugshotCount: liveMugshotCount,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CrimeAllFilterPill extends StatelessWidget {
+  const _CrimeAllFilterPill({
+    super.key,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? AppTheme.accentCrimson.withValues(alpha: 0.92)
+          : const Color(0xD90E1624),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? const Color(0xFFFCA5A5)
+                  : AppTheme.accentCrimson.withValues(alpha: 0.45),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.local_police_rounded,
+                size: 13,
+                color: selected ? Colors.white : AppTheme.accentCrimson,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'All Arrests & Crime',
+                style: TextStyle(
+                  color: selected ? Colors.white : AppTheme.textPrimary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CrimeMugshotsOnlyPill extends StatelessWidget {
+  const _CrimeMugshotsOnlyPill({
+    super.key,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  static const Color _crimson = Color(0xFFEF4444);
+  static const Color _amber = Color(0xFFF59E0B);
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(colors: <Color>[_crimson, _amber])
+                : null,
+            color: selected ? null : const Color(0xD90E1624),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? _amber : _crimson.withValues(alpha: 0.65),
+              width: selected ? 1.2 : 1.0,
+            ),
+            boxShadow: selected
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: _crimson.withValues(alpha: 0.55),
+                      blurRadius: 10,
+                      spreadRadius: 0.5,
+                    ),
+                    BoxShadow(
+                      color: _amber.withValues(alpha: 0.35),
+                      blurRadius: 12,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.badge_rounded,
+                size: 13.5,
+                color: selected ? Colors.white : _amber,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'Mugshots Only',
+                style: TextStyle(
+                  color: selected ? Colors.white : AppTheme.textPrimary,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CrimeLiveSyncPill extends StatefulWidget {
+  const _CrimeLiveSyncPill({
+    super.key,
+    required this.liveMugshotCount,
+  });
+
+  final int liveMugshotCount;
+
+  @override
+  State<_CrimeLiveSyncPill> createState() => _CrimeLiveSyncPillState();
+}
+
+class _CrimeLiveSyncPillState extends State<_CrimeLiveSyncPill>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncPulse();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulse();
+  }
+
+  void _syncPulse() {
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final allowInfinite =
+        !disableAnimations && WidgetsBinding.instance is WidgetsFlutterBinding;
+    if (!allowInfinite) {
+      if (_pulseController.isAnimating) _pulseController.stop();
+      _pulseController.value = 1.0;
+      return;
+    }
+    if (!_pulseController.isAnimating) {
+      unawaited(_pulseController.repeat(reverse: true));
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const emerald = AppTheme.accentEmerald;
+    return Tooltip(
+      message:
+          'Official public arrest & booking feeds refresh every 15 minutes '
+          '(${widget.liveMugshotCount} verified mugshots in view)',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: const Color(0xD90B1A19),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: emerald.withValues(alpha: 0.65)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            FadeTransition(
+              opacity: Tween<double>(begin: 0.35, end: 1.0)
+                  .animate(_pulseController),
+              child: Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: emerald,
+                  shape: BoxShape.circle,
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: emerald.withValues(alpha: 0.8),
+                      blurRadius: 6,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 5),
+            const Text(
+              'Live • 15m Sync',
+              style: TextStyle(
+                color: emerald,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.2,
+              ),
+            ),
+            if (widget.liveMugshotCount > 0) ...<Widget>[
+              const SizedBox(width: 5),
+              Container(
+                key: const ValueKey<String>('crime_live_mugshot_count_badge'),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: emerald.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${widget.liveMugshotCount}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

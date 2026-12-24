@@ -321,6 +321,10 @@ class AppEnv {
         host == 'sheriffleefl.org' ||
         host == 'www.ccsheriff.net' ||
         host == 'ccsheriff.net' ||
+        // CrimeStoppers Memphis & Shelby County active warrants mugshots
+        // (mirrors functions/src/handlers/mugshotPhotoProxy.ts).
+        host == 'www.memphismostwanted.org' ||
+        host == 'memphismostwanted.org' ||
         // Hip-Hop Maps artist / memorial portrait hosts (mirrors the
         // functions/src/handlers/mugshotPhotoProxy.ts SSRF allowlist).
         host == 'upload.wikimedia.org' ||

@@ -20,6 +20,7 @@ enum _StackPillStyle {
   cityLegends,
   cultureSpots,
   topDjs,
+  topProducers,
 }
 
 /// Signature for injectable HTTP image byte fetching (useful in unit tests).
@@ -67,6 +68,8 @@ class MapMarkerIconService {
   static const double _artistLogicalHeight = 68.0;
   static const double _djLogicalWidth = 58.0;
   static const double _djLogicalHeight = 68.0;
+  static const double _producerLogicalWidth = 58.0;
+  static const double _producerLogicalHeight = 68.0;
   static const double _cultureLogicalWidth = 44.0;
   static const double _cultureLogicalHeight = 52.0;
   static const double _badgeLogicalWidth = 38.0;
@@ -134,6 +137,10 @@ class MapMarkerIconService {
   final Map<String, BitmapDescriptor> _djCache = <String, BitmapDescriptor>{};
   final Map<String, Future<BitmapDescriptor>> _djInFlight =
       <String, Future<BitmapDescriptor>>{};
+  final Map<String, BitmapDescriptor> _producerCache =
+      <String, BitmapDescriptor>{};
+  final Map<String, Future<BitmapDescriptor>> _producerInFlight =
+      <String, Future<BitmapDescriptor>>{};
   final Map<String, BitmapDescriptor> _cultureSpotCache =
       <String, BitmapDescriptor>{};
 
@@ -149,6 +156,7 @@ class MapMarkerIconService {
       _legendCache.length +
       _artistCache.length +
       _djCache.length +
+      _producerCache.length +
       _cultureSpotCache.length;
 
   /// Clears all cached marker descriptors, fetched mugshot bytes, and retry
@@ -167,6 +175,7 @@ class MapMarkerIconService {
     _legendCache.clear();
     _artistCache.clear();
     _djCache.clear();
+    _producerCache.clear();
     _cultureSpotCache.clear();
   }
 
@@ -546,6 +555,120 @@ class MapMarkerIconService {
       // Cache only real photos (or intentionally photo-less DJs).
       if (photo != null || url.isEmpty) {
         _djCache[cacheKey] = descriptor;
+      }
+      return descriptor;
+    } finally {
+      photo?.dispose();
+    }
+  }
+
+  /// Whether a real decoded Top 20 Producer photo pin is cached for [producerId]
+  /// (with optional [photoUrl], [rank], and hero [stackCount] band).
+  ///
+  /// Transient remote photo failures never insert into [_producerCache], so
+  /// this returns `false` on error and enables automatic retry after cooldown.
+  bool hasCachedProducerPhoto(
+    String producerId, {
+    String? photoUrl,
+    int? rank,
+    int? stackCount,
+  }) {
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final key = _producerCacheKey(producerId, rank, stackLabel);
+    if (!_producerCache.containsKey(key)) return false;
+    final normalizedUrl = (photoUrl ?? '').trim();
+    if (_isRemoteUrl(normalizedUrl) &&
+        !_fetchedPhotoBytesCache.containsKey(normalizedUrl)) {
+      return false;
+    }
+    return true;
+  }
+
+  String _producerCacheKey(String producerId, int? rank, String? stackLabel) {
+    final base = 'producer|$producerId|${rank ?? 0}';
+    return stackLabel == null ? base : '$base|s$stackLabel';
+  }
+
+  /// Renders a crisp circular **Producer Photo Pin** for a Top 20 Hip-Hop
+  /// Producer: warm gold/amber studio-pad halo ring (`#F59E0B` -> `#FB923C`),
+  /// subtle MPC 2x2 studio-pad perimeter badge, `#1..#20` rank pill (or
+  /// `'PROD'` + stack count band), and monogram fallback while loading. Only a
+  /// successfully decoded photo is cached (failures never poison the cache and
+  /// retry after cooldown).
+  Future<BitmapDescriptor> buildProducerPhotoPin({
+    required String producerId,
+    String? photoUrl,
+    required String producerInitials,
+    int? rank,
+    int? stackCount,
+  }) {
+    final stackLabel = _resolveStackBadgeLabel(stackCount);
+    final cacheKey = _producerCacheKey(producerId, rank, stackLabel);
+    final cached = _producerCache[cacheKey];
+    if (cached != null) {
+      return Future<BitmapDescriptor>.value(cached);
+    }
+    final inFlight = _producerInFlight[cacheKey];
+    if (inFlight != null) return inFlight;
+
+    final future = _createProducerPhotoPin(
+      cacheKey: cacheKey,
+      photoUrl: photoUrl,
+      producerInitials: producerInitials,
+      rank: rank,
+      stackLabel: stackLabel,
+    ).whenComplete(() {
+      _producerInFlight.remove(cacheKey);
+    });
+    _producerInFlight[cacheKey] = future;
+    return future;
+  }
+
+  Future<BitmapDescriptor> _createProducerPhotoPin({
+    required String cacheKey,
+    required String? photoUrl,
+    required String producerInitials,
+    required int? rank,
+    required String? stackLabel,
+  }) async {
+    final url = (photoUrl ?? '').trim();
+    ui.Image? photo;
+    if (_isRemoteUrl(url)) {
+      photo = await _loadRemotePhotoImage(url);
+    } else if (url.isNotEmpty) {
+      final bytes = await _loadAssetBytes(url);
+      if (bytes != null && bytes.isNotEmpty) {
+        photo = await _decodeUiImage(bytes);
+      }
+    }
+
+    final totalHeight =
+        _producerLogicalHeight + (stackLabel != null ? stackBandHeight : 0.0);
+    final resolvedRankPill =
+        rank != null ? '#$rank' : (stackLabel != null ? 'PROD' : null);
+
+    try {
+      final pngBytes = await _paintPhotoPin(
+        width: _producerLogicalWidth,
+        baseHeight: _producerLogicalHeight,
+        ringColor: const Color(0xFFF59E0B),
+        innerRimColor: const Color(0xFFFDE68A),
+        outerGlowColor: const Color(0xFFF59E0B).withValues(alpha: 0.56),
+        photo: photo,
+        fallbackInitials: _sanitizeInitials(producerInitials),
+        isMemorial: false,
+        isProducer: true,
+        rankLabel: resolvedRankPill,
+        stackLabel: stackLabel,
+      );
+      final descriptor = BitmapDescriptor.bytes(
+        pngBytes,
+        width: _producerLogicalWidth,
+        height: totalHeight,
+      );
+      // Cache only real photos (or intentionally photo-less producers).
+      if (photo != null || url.isEmpty) {
+        _producerCache[cacheKey] = descriptor;
       }
       return descriptor;
     } finally {
@@ -1099,6 +1222,7 @@ class MapMarkerIconService {
     required String? stackLabel,
     bool isArtist = false,
     bool isDj = false,
+    bool isProducer = false,
     String? rankLabel,
   }) async {
     final recorder = ui.PictureRecorder();
@@ -1194,6 +1318,38 @@ class MapMarkerIconService {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4,
       );
+    } else if (isProducer) {
+      // Warm gold + amber MPC/studio-pad dual glow halo.
+      canvas.drawCircle(
+        Offset(cx - 1.5, circleCy),
+        circleRadius + 4.4,
+        Paint()
+          ..color = const Color(0xFFF59E0B).withValues(alpha: 0.46)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0),
+      );
+      canvas.drawCircle(
+        Offset(cx + 1.5, circleCy),
+        circleRadius + 4.4,
+        Paint()
+          ..color = const Color(0xFFFB923C).withValues(alpha: 0.42)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0),
+      );
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius + 3.4,
+        Paint()
+          ..shader = ui.Gradient.sweep(
+            Offset(cx, circleCy),
+            const <Color>[
+              Color(0xFFF59E0B),
+              Color(0xFFFB923C),
+              Color(0xFFF59E0B),
+            ],
+            const <double>[0.0, 0.5, 1.0],
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
     } else {
       canvas.drawCircle(
         Offset(cx, circleCy),
@@ -1226,6 +1382,23 @@ class MapMarkerIconService {
             Offset(cx - circleRadius, circleCy - circleRadius),
             Offset(cx + circleRadius, circleCy + circleRadius),
             const <Color>[Color(0xFF8B5CF6), Color(0xFF06B6D4)],
+          ),
+      );
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius - 1.2,
+        Paint()..color = innerRimColor,
+      );
+    } else if (isProducer) {
+      // Warm gold -> amber gradient studio ring + crisp champagne inner rim.
+      canvas.drawCircle(
+        Offset(cx, circleCy),
+        circleRadius + 1.8,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(cx - circleRadius, circleCy - circleRadius),
+            Offset(cx + circleRadius, circleCy + circleRadius),
+            const <Color>[Color(0xFFF59E0B), Color(0xFFFB923C)],
           ),
       );
       canvas.drawCircle(
@@ -1365,6 +1538,44 @@ class MapMarkerIconService {
         1.1,
         Paint()..color = const Color(0xFF0B0F17),
       );
+    } else if (isProducer) {
+      // MPC / 2x2 studio drum-pad badge node for Top 20 Producer photo pins.
+      canvas.drawCircle(
+        badgeCenter,
+        7.0,
+        Paint()..color = const Color(0xFF0B0F17),
+      );
+      canvas.drawCircle(
+        badgeCenter,
+        5.9,
+        Paint()
+          ..color = const Color(0xFFF59E0B)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.3,
+      );
+      const padSize = 2.4;
+      const padGap = 0.8;
+      final padColors = <Color>[
+        const Color(0xFFFDE68A),
+        const Color(0xFFF59E0B),
+        const Color(0xFFFB923C),
+        const Color(0xFFFDE68A),
+      ];
+      for (var idx = 0; idx < 4; idx++) {
+        final col = idx % 2;
+        final row = idx ~/ 2;
+        final left =
+            badgeCenter.dx - padSize - padGap / 2 + col * (padSize + padGap);
+        final top =
+            badgeCenter.dy - padSize - padGap / 2 + row * (padSize + padGap);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(left, top, padSize, padSize),
+            const Radius.circular(0.6),
+          ),
+          Paint()..color = padColors[idx],
+        );
+      }
     } else {
       canvas.drawCircle(
         badgeCenter,
@@ -1424,6 +1635,16 @@ class MapMarkerIconService {
               const <Color>[Color(0xFF8B5CF6), Color(0xFF06B6D4)],
             ),
         );
+      } else if (isProducer) {
+        canvas.drawRRect(
+          pillRect,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              pillRect.outerRect.centerLeft,
+              pillRect.outerRect.centerRight,
+              const <Color>[Color(0xFFF59E0B), Color(0xFFFB923C)],
+            ),
+        );
       } else {
         canvas.drawRRect(pillRect, Paint()..color = innerRimColor);
       }
@@ -1448,7 +1669,9 @@ class MapMarkerIconService {
                 ? _StackPillStyle.cityLegends
                 : (isDj
                     ? _StackPillStyle.topDjs
-                    : _StackPillStyle.liveCrime)),
+                    : (isProducer
+                        ? _StackPillStyle.topProducers
+                        : _StackPillStyle.liveCrime))),
       );
     }
 
@@ -2420,6 +2643,7 @@ class MapMarkerIconService {
       _StackPillStyle.cityLegends => const Color(0xFF0B0F17),
       _StackPillStyle.cultureSpots => Colors.white,
       _StackPillStyle.topDjs => Colors.white,
+      _StackPillStyle.topProducers => const Color(0xFF0B0F17),
     };
 
     final textPainter = TextPainter(
@@ -2540,6 +2764,16 @@ class MapMarkerIconService {
               pillRect.centerLeft,
               pillRect.centerRight,
               const <Color>[Color(0xFF8B5CF6), Color(0xFF06B6D4)],
+            ),
+        );
+      case _StackPillStyle.topProducers:
+        canvas.drawRRect(
+          pillRRect,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              pillRect.centerLeft,
+              pillRect.centerRight,
+              const <Color>[Color(0xFFF59E0B), Color(0xFFFB923C)],
             ),
         );
     }

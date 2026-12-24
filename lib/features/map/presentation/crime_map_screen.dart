@@ -40,6 +40,8 @@ import '../../territories/presentation/territory_providers.dart';
 import '../../territories/presentation/widgets/territory_context_sheet.dart';
 import '../../top_djs/data/curated_top_djs_repository.dart';
 import '../../top_djs/domain/hiphop_dj_model.dart';
+import '../../top_producers/data/curated_top_producers_repository.dart';
+import '../../top_producers/domain/hiphop_producer_model.dart';
 import '../data/map_style_loader.dart';
 import '../domain/decluttered_pin_feed.dart';
 import '../domain/hero_pin_layout.dart';
@@ -843,6 +845,34 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
                 ref.read(mapControllerProvider.notifier).setTopDjsFocus(true);
               }
             : null,
+        onOpenRootsArtist: (String mbid) {
+          final router = GoRouter.maybeOf(context);
+          if (router != null && mbid.trim().isNotEmpty) {
+            unawaited(router.push('/roots/a/${mbid.trim()}'));
+          }
+        },
+        onClaimProducerSpot: (HipHopProducer producer) {
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            final uri = Uri(
+              path: '/creator',
+              queryParameters: <String, String>{
+                if (producer.cityName.trim().isNotEmpty)
+                  'city': producer.cityName.trim(),
+                if (producer.stateCode.trim().isNotEmpty)
+                  'state': producer.stateCode.trim(),
+              },
+            );
+            unawaited(router.push(uri.toString()));
+          }
+        },
+        onShowAllProducersOnMap: category == HeroPinCategory.topProducers
+            ? () {
+                ref
+                    .read(mapControllerProvider.notifier)
+                    .setTopProducersFocus(true);
+              }
+            : null,
         onGoToExactLocation: (ExactLocationFocus focus) {
           _enterExactLocationFocus(focus, sourceItems: snapshot);
         },
@@ -1207,6 +1237,43 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     );
   }
 
+  BitmapDescriptor _resolveProducerMarkerIcon(
+    HipHopProducer producer, {
+    int? stackCount,
+    bool showRankBadge = true,
+  }) {
+    final initials = _artistInitials(producer.name);
+    final rank = showRankBadge ? producer.cityRank : null;
+    final stackKey = (stackCount != null && stackCount >= 2)
+        ? '_s${formatStackCount(stackCount)}'
+        : '';
+    final resolvedPhotoUrl =
+        ArtistPortraitAvatar.resolveDisplayUrl(producer.imageUrl);
+    return _resolveIcon(
+      cacheKey:
+          'producer_photo_${producer.id}_${rank ?? 0}_${resolvedPhotoUrl ?? ''}$stackKey',
+      loader: () => _iconService.buildProducerPhotoPin(
+        producerId: producer.id,
+        photoUrl: resolvedPhotoUrl,
+        producerInitials: initials,
+        rank: rank,
+        stackCount: stackCount,
+      ),
+      fallback: BitmapDescriptor.defaultMarkerWithHue(
+        BitmapDescriptor.hueOrange,
+      ),
+      isPermanent: () =>
+          resolvedPhotoUrl == null ||
+          _iconService.hasCachedProducerPhoto(
+            producer.id,
+            photoUrl: resolvedPhotoUrl,
+            rank: rank,
+            stackCount: stackCount,
+          ),
+      retryPhotoUrl: resolvedPhotoUrl,
+    );
+  }
+
   BitmapDescriptor _resolveFocusMarkerIcon({
     required ExactLocationFocus focus,
     required HeroFeedItem? matchedItem,
@@ -1222,6 +1289,8 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         LegendFeedItem(:final artist) => _resolveCityLegendMarkerIcon(artist),
         CultureSpotFeedItem(:final spot) => _resolveCultureSpotMarkerIcon(spot),
         DjFeedItem(:final dj) => _resolveDjMarkerIcon(dj),
+        ProducerFeedItem(:final producer) =>
+          _resolveProducerMarkerIcon(producer),
       };
     }
 
@@ -1294,6 +1363,17 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           ),
           fallback: BitmapDescriptor.defaultMarkerWithHue(
             BitmapDescriptor.hueViolet,
+          ),
+        ),
+      HeroPinCategory.topProducers => _resolveIcon(
+          cacheKey: 'focus_fallback_producer_${focus.itemId}',
+          loader: () => _iconService.buildProducerPhotoPin(
+            producerId: focus.itemId,
+            photoUrl: null,
+            producerInitials: _artistInitials(focus.title),
+          ),
+          fallback: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueOrange,
           ),
         ),
     };
@@ -1416,6 +1496,73 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       return markers;
     }
 
+    if (renderRichHipHopCityLayer && viewport.showTopProducersFocus) {
+      final producersStack = heroBundle.stackFor(HeroPinCategory.topProducers);
+      for (var i = 0; i < producersStack.items.length; i++) {
+        final item = producersStack.items[i];
+        if (item is! ProducerFeedItem) continue;
+        final producer = item.producer;
+        final index = i;
+        markers.add(
+          Marker(
+            markerId: MarkerId('producer_${producer.id}'),
+            position: LatLng(producer.latitude, producer.longitude),
+            anchor: const Offset(0.5, 1.0),
+            zIndexInt: 17,
+            icon: _resolveProducerMarkerIcon(producer),
+            infoWindow: InfoWindow.noText,
+            onTap: () {
+              unawaited(HapticFeedback.selectionClick());
+              _openCategoryFeed(
+                category: HeroPinCategory.topProducers,
+                items: producersStack.items,
+                initialIndex: index,
+                scopeLabel: scopeLabel,
+              );
+            },
+          ),
+        );
+      }
+      return markers;
+    }
+
+    // On the Crime tab when "Mugshots Only" is active, render up to 60 crisp
+    // circular Mugshot Photo Pins directly on top while preserving strict
+    // zero-HipHop-bleed.
+    final bool renderExpandedMugshotPins =
+        !isHipHopMode && viewport.showMugshotsOnly && viewport.showIncidentsLayer;
+    if (renderExpandedMugshotPins) {
+      final crimeStack = heroBundle.stackFor(HeroPinCategory.liveCrime);
+      var renderedMugshots = 0;
+      for (var i = 0; i < crimeStack.items.length && renderedMugshots < 60; i++) {
+        final item = crimeStack.items[i];
+        if (item is! IncidentFeedItem) continue;
+        final incident = item.incident;
+        if (!_hasMugshotPhoto(incident)) continue;
+        final index = i;
+        renderedMugshots++;
+        markers.add(
+          Marker(
+            markerId: MarkerId('mugshot_${incident.id}'),
+            position: LatLng(incident.geo.latitude, incident.geo.longitude),
+            anchor: const Offset(0.5, 1.0),
+            zIndexInt: 16,
+            icon: _resolveIncidentMarkerIcon(incident),
+            infoWindow: InfoWindow.noText,
+            onTap: () {
+              unawaited(HapticFeedback.selectionClick());
+              _openCategoryFeed(
+                category: HeroPinCategory.liveCrime,
+                items: crimeStack.items,
+                initialIndex: index,
+                scopeLabel: scopeLabel,
+              );
+            },
+          ),
+        );
+      }
+    }
+
     if (renderRichHipHopCityLayer) {
       // 1. Top 20 Rappers with circular Artist Photo + #rank badge.
       final legendsStack = heroBundle.stackFor(HeroPinCategory.cityLegends);
@@ -1510,6 +1657,10 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
               placement.category == HeroPinCategory.cultureSpots)) {
         continue;
       }
+      if (renderExpandedMugshotPins &&
+          placement.category == HeroPinCategory.liveCrime) {
+        continue;
+      }
       final stack = heroBundle.stackFor(placement.category);
       final heroItem = stack.hero;
       if (heroItem == null) continue;
@@ -1544,6 +1695,12 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
         case DjFeedItem(:final dj):
           icon = _resolveDjMarkerIcon(
             dj,
+            stackCount: stackCount,
+            showRankBadge: false,
+          );
+        case ProducerFeedItem(:final producer):
+          icon = _resolveProducerMarkerIcon(
+            producer,
             stackCount: stackCount,
             showRankBadge: false,
           );
@@ -1800,6 +1957,26 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
           dj.knownFor.toLowerCase().contains(trimmed) ||
           dj.eraLabel.toLowerCase().contains(trimmed) ||
           dj.affiliations.any((String a) => a.toLowerCase().contains(trimmed));
+    }).toList(growable: false);
+  }
+
+  List<HipHopProducer> _filterTopProducers(
+    List<HipHopProducer> producers,
+    String searchQuery,
+  ) {
+    final trimmed = searchQuery.trim().toLowerCase();
+    if (trimmed.isEmpty) return producers;
+    return producers.where((HipHopProducer p) {
+      return p.name.toLowerCase().contains(trimmed) ||
+          p.neighborhood.toLowerCase().contains(trimmed) ||
+          p.cityName.toLowerCase().contains(trimmed) ||
+          p.stateCode.toLowerCase().contains(trimmed) ||
+          p.specialty.label.toLowerCase().contains(trimmed) ||
+          p.specialty.shortLabel.toLowerCase().contains(trimmed) ||
+          p.eraLabel.toLowerCase().contains(trimmed) ||
+          p.signatureTracks
+              .any((String t) => t.toLowerCase().contains(trimmed)) ||
+          p.affiliations.any((String a) => a.toLowerCase().contains(trimmed));
     }).toList(growable: false);
   }
 
@@ -2100,6 +2277,20 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
     final bool topDjsUsingNationwideFallback =
         viewport.scope == MapScope.state && effectiveTopDjs.isNotEmpty;
 
+    // Top 20 Producers for the active city (or all 200 ranked producers in
+    // State scope).
+    final cityTop20Producers =
+        CuratedTopProducersRepository.getTop20ForCity(viewport.activeCitySlug);
+    final rawTopProducers = viewport.scope == MapScope.state
+        ? CuratedTopProducersRepository.getAllProducers()
+        : (cityTop20Producers.isNotEmpty
+            ? cityTop20Producers
+            : CuratedTopProducersRepository.getAllProducers());
+    final effectiveTopProducers =
+        _filterTopProducers(rawTopProducers, viewport.searchQuery);
+    final bool topProducersUsingNationwideFallback =
+        viewport.scope == MapScope.state && effectiveTopProducers.isNotEmpty;
+
     // Mutually exclusive enabled categories: DeclutteredHeroBundle.build ALSO
     // enforces strict zero-bleed via `categoryMode`.
     final enabledHeroCategories = <HeroPinCategory>{
@@ -2115,6 +2306,9 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       if (isHipHopMode &&
           (viewport.scope != MapScope.state || viewport.showTopDjsFocus))
         HeroPinCategory.topDjs,
+      if (isHipHopMode &&
+          (viewport.scope != MapScope.state || viewport.showTopProducersFocus))
+        HeroPinCategory.topProducers,
     };
 
     final heroBundle = DeclutteredHeroBundle.build(
@@ -2126,6 +2320,8 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
       cultureSpots:
           isHipHopMode ? effectiveCultureSpots : const <CultureSpot>[],
       topDjs: isHipHopMode ? effectiveTopDjs : const <HipHopDj>[],
+      topProducers:
+          isHipHopMode ? effectiveTopProducers : const <HipHopProducer>[],
       blockedUserIds: blockedUserIds,
       categoryMode: categoryMode,
       enabledCategories: enabledHeroCategories,
@@ -2142,6 +2338,8 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
               HeroPinCategory.cityLegends => legendsUsingNationwideFallback,
               HeroPinCategory.cultureSpots => false,
               HeroPinCategory.topDjs => topDjsUsingNationwideFallback,
+              HeroPinCategory.topProducers =>
+                topProducersUsingNationwideFallback,
               HeroPinCategory.liveCrime => false,
             };
             if (!needsCityAnchor) return hero;
@@ -2178,6 +2376,12 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
                 ),
               DjFeedItem(:final dj) => DjFeedItem(
                   dj.copyWith(
+                    latitude: viewport.centerLat,
+                    longitude: viewport.centerLng,
+                  ),
+                ),
+              ProducerFeedItem(:final producer) => ProducerFeedItem(
+                  producer.copyWith(
                     latitude: viewport.centerLat,
                     longitude: viewport.centerLng,
                   ),
@@ -2334,6 +2538,8 @@ class _CrimeMapScreenState extends ConsumerState<CrimeMapScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       ScopeToggleBar(
+                        liveMugshotCount:
+                            allIncidents.where(_hasMugshotPhoto).length,
                         onOpenMenu: () =>
                             _scaffoldKey.currentState?.openDrawer(),
                         onNavigateToQuery: (String query) => unawaited(

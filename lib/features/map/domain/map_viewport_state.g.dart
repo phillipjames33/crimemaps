@@ -50,6 +50,7 @@ _MapViewportState _$MapViewportStateFromJson(
     json['activeCultureSpotFilter'],
   ),
   showTopDjsFocus: json['showTopDjsFocus'] as bool? ?? false,
+  showTopProducersFocus: json['showTopProducersFocus'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$MapViewportStateToJson(
@@ -85,6 +86,7 @@ Map<String, dynamic> _$MapViewportStateToJson(
   'activeCultureSpotFilter':
       _$CultureSpotCategoryEnumMap[instance.activeCultureSpotFilter],
   'showTopDjsFocus': instance.showTopDjsFocus,
+  'showTopProducersFocus': instance.showTopProducersFocus,
 };
 
 const _$MapScopeEnumMap = {

@@ -8,6 +8,7 @@ import '../../incidents/domain/incident_repository.dart';
 import '../../memorials/domain/memorial_model.dart';
 import '../../roots_streams/domain/roots_models.dart';
 import '../../top_djs/domain/hiphop_dj_model.dart';
+import '../../top_producers/domain/hiphop_producer_model.dart';
 import 'map_interest.dart';
 
 /// Mutually exclusive top-level map tabs. The `hipHop` tab shows ONLY the
@@ -91,6 +92,15 @@ enum HeroPinCategory {
     accentArgb: 0xFF8B5CF6,
     secondaryArgb: 0xFF06B6D4,
     markerZIndex: 15,
+  ),
+  topProducers(
+    wireValue: 'top_producers',
+    displayTitle: 'TOP 20 PRODUCERS',
+    shortLabel: 'Top 20 Producers',
+    interest: MapInterest.hipHopMemorials,
+    accentArgb: 0xFFF59E0B,
+    secondaryArgb: 0xFFFB923C,
+    markerZIndex: 15,
   );
 
   const HeroPinCategory({
@@ -131,7 +141,8 @@ enum HeroPinCategory {
         indieStream ||
         cityLegends ||
         cultureSpots ||
-        topDjs =>
+        topDjs ||
+        topProducers =>
           MapCategoryMode.hipHop,
         livePins => null,
       };
@@ -155,6 +166,7 @@ enum HeroPinCategory {
     cityLegends,
     cultureSpots,
     topDjs,
+    topProducers,
   ];
 }
 
@@ -519,6 +531,53 @@ final class DjFeedItem extends HeroFeedItem {
       DateTime.fromMillisecondsSinceEpoch(sortEpochMs, isUtc: true);
 }
 
+/// Feed item wrapping a curated ranked [HipHopProducer] for the Top 20
+/// Producers layer.
+final class ProducerFeedItem extends HeroFeedItem {
+  const ProducerFeedItem(this.producer);
+
+  final HipHopProducer producer;
+
+  @override
+  HeroPinCategory get category => HeroPinCategory.topProducers;
+
+  @override
+  String get id => producer.id;
+
+  @override
+  String get title => producer.name;
+
+  /// Strict city rank `1..20`.
+  int get rank => producer.cityRank;
+
+  String get neighborhood => producer.neighborhood;
+  String get cityName => producer.cityName;
+  String get stateCode => producer.stateCode;
+  double get latitude => producer.latitude;
+  double get longitude => producer.longitude;
+
+  @override
+  String get subtitle =>
+      '#${producer.cityRank} • ${producer.neighborhood} • '
+      '${producer.cityName}, ${producer.stateCode}';
+
+  @override
+  double get lat => producer.latitude;
+
+  @override
+  double get lng => producer.longitude;
+
+  /// Descending rank-preserving epoch milliseconds so `#1` sorts ahead of
+  /// `#2`..`#20` in chronological feed helpers.
+  int get sortEpochMs =>
+      DateTime.utc(2030, 1, 1).millisecondsSinceEpoch -
+      (producer.cityRank * 1000);
+
+  @override
+  DateTime get chronoTimestamp =>
+      DateTime.fromMillisecondsSinceEpoch(sortEpochMs, isUtc: true);
+}
+
 /// Whether [pin] is a crime/arrest Live Pin (`targetType == incident`).
 bool isCrimeLivePin(LivePin pin) =>
     pin.targetType == LivePinTargetType.incident;
@@ -698,6 +757,23 @@ List<HipHopDj> sortTopDjs(Iterable<HipHopDj> djs) {
       return a.id.compareTo(b.id);
     });
   return List<HipHopDj>.unmodifiable(sorted);
+}
+
+/// Sorts ranked [producers] strictly in `#1..#20` [HipHopProducer.cityRank]
+/// ascending order, breaking ties by `citySlug`, `name` (case-insensitive),
+/// then `id`.
+List<HipHopProducer> sortTopProducers(Iterable<HipHopProducer> producers) {
+  final sorted = producers.toList(growable: false)
+    ..sort((HipHopProducer a, HipHopProducer b) {
+      final rankCmp = a.cityRank.compareTo(b.cityRank);
+      if (rankCmp != 0) return rankCmp;
+      final cityCmp = a.citySlug.compareTo(b.citySlug);
+      if (cityCmp != 0) return cityCmp;
+      final nameCmp = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      if (nameCmp != 0) return nameCmp;
+      return a.id.compareTo(b.id);
+    });
+  return List<HipHopProducer>.unmodifiable(sorted);
 }
 
 /// Generic chronological sorter for any [HeroFeedItem] list:
@@ -958,6 +1034,27 @@ class HeroScope {
     }
   }
 
+  bool includesProducer(HipHopProducer producer) {
+    switch (scope) {
+      case MapScope.city:
+        final target = _normalizeSlug(activeCitySlug);
+        return target.isNotEmpty &&
+            _normalizeSlug(producer.citySlug) == target;
+      case MapScope.state:
+        final target = activeStateCode.trim().toUpperCase();
+        return target.isNotEmpty &&
+            producer.stateCode.trim().toUpperCase() == target;
+      case MapScope.area:
+        return _haversineMeters(
+              centerLat,
+              centerLng,
+              producer.latitude,
+              producer.longitude,
+            ) <=
+            areaRadiusMeters;
+    }
+  }
+
   static String _normalizeSlug(String raw) {
     return raw
         .trim()
@@ -1020,13 +1117,14 @@ class HeroPinStack {
   }
 }
 
-/// Complete 7-category hero bundle powering the decluttered map & feeds.
+/// Complete 8-category hero bundle powering the decluttered map & feeds.
 class DeclutteredHeroBundle {
   const DeclutteredHeroBundle(this.stacks);
 
   /// Sorts every category (newest-to-oldest for live feeds; `#1..#20` rank
-  /// order for Top 20 Rappers & Top 20 DJs), drops redacted live pins and
-  /// blocked creators, and leaves disabled categories as empty stacks.
+  /// order for Top 20 Rappers, Top 20 DJs, & Top 20 Producers), drops redacted
+  /// live pins and blocked creators, and leaves disabled categories as empty
+  /// stacks.
   factory DeclutteredHeroBundle.build({
     required Iterable<Incident> incidents,
     required Iterable<HipHopMemorial> memorials,
@@ -1035,6 +1133,7 @@ class DeclutteredHeroBundle {
     Iterable<RootsArtist> legends = const <RootsArtist>[],
     Iterable<CultureSpot> cultureSpots = const <CultureSpot>[],
     Iterable<HipHopDj> topDjs = const <HipHopDj>[],
+    Iterable<HipHopProducer> topProducers = const <HipHopProducer>[],
     Set<String> blockedUserIds = const <String>{},
     MapCategoryMode categoryMode = MapCategoryMode.hipHop,
     Set<HeroPinCategory> enabledCategories = const <HeroPinCategory>{
@@ -1045,6 +1144,7 @@ class DeclutteredHeroBundle {
       HeroPinCategory.cityLegends,
       HeroPinCategory.cultureSpots,
       HeroPinCategory.topDjs,
+      HeroPinCategory.topProducers,
     },
   }) {
     // STRICT ZERO-BLEED: only categories owned by the active tab survive.
@@ -1059,10 +1159,10 @@ class DeclutteredHeroBundle {
         : const <HeroFeedItem>[];
 
     final memorialItems = enabled.contains(HeroPinCategory.hipHopMemorial)
-            ? List<HeroFeedItem>.unmodifiable(
-                sortMemorialsChronological(memorials).map(MemorialFeedItem.new),
-              )
-            : const <HeroFeedItem>[];
+        ? List<HeroFeedItem>.unmodifiable(
+            sortMemorialsChronological(memorials).map(MemorialFeedItem.new),
+          )
+        : const <HeroFeedItem>[];
 
     final trackItems = enabled.contains(HeroPinCategory.indieStream)
         ? List<HeroFeedItem>.unmodifiable(
@@ -1101,6 +1201,12 @@ class DeclutteredHeroBundle {
           )
         : const <HeroFeedItem>[];
 
+    final producerItems = enabled.contains(HeroPinCategory.topProducers)
+        ? List<HeroFeedItem>.unmodifiable(
+            sortTopProducers(topProducers).map(ProducerFeedItem.new),
+          )
+        : const <HeroFeedItem>[];
+
     return DeclutteredHeroBundle(
       Map<HeroPinCategory, HeroPinStack>.unmodifiable(
         <HeroPinCategory, HeroPinStack>{
@@ -1131,6 +1237,10 @@ class DeclutteredHeroBundle {
           HeroPinCategory.topDjs: HeroPinStack(
             category: HeroPinCategory.topDjs,
             items: djItems,
+          ),
+          HeroPinCategory.topProducers: HeroPinStack(
+            category: HeroPinCategory.topProducers,
+            items: producerItems,
           ),
         },
       ),
@@ -1164,6 +1274,7 @@ DeclutteredHeroBundle buildDeclutteredHeroBundle({
   Iterable<RootsArtist> legends = const <RootsArtist>[],
   Iterable<CultureSpot> cultureSpots = const <CultureSpot>[],
   Iterable<HipHopDj> topDjs = const <HipHopDj>[],
+  Iterable<HipHopProducer> topProducers = const <HipHopProducer>[],
   Set<String> blockedUserIds = const <String>{},
   MapCategoryMode categoryMode = MapCategoryMode.hipHop,
   Set<HeroPinCategory> enabledCategories = const <HeroPinCategory>{
@@ -1174,6 +1285,7 @@ DeclutteredHeroBundle buildDeclutteredHeroBundle({
     HeroPinCategory.cityLegends,
     HeroPinCategory.cultureSpots,
     HeroPinCategory.topDjs,
+    HeroPinCategory.topProducers,
   },
 }) {
   return DeclutteredHeroBundle.build(
@@ -1184,6 +1296,7 @@ DeclutteredHeroBundle buildDeclutteredHeroBundle({
     legends: legends,
     cultureSpots: cultureSpots,
     topDjs: topDjs,
+    topProducers: topProducers,
     blockedUserIds: blockedUserIds,
     categoryMode: categoryMode,
     enabledCategories: enabledCategories,

@@ -65,6 +65,8 @@ export const EXACT_ALLOWED_MUGSHOT_HOSTS: ReadonlySet<string> = new Set([
   'sheriffleefl.org',
   'www.ccsheriff.net',
   'ccsheriff.net',
+  'www.memphismostwanted.org',
+  'memphismostwanted.org',
   'upload.wikimedia.org',
   'commons.wikimedia.org',
   'thumb.wikimedia.org',
