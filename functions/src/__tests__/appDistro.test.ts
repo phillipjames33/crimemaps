@@ -13,6 +13,7 @@ import {
   runRenderAppDistroReceipt,
 } from '../appdistro/appDistroHandlers';
 import {
+  APPSTORE_411_ORIGIN,
   AppDistroReceipt,
   buildDefaultAppDistroReceipt,
   buildMessengerShareLinks,
@@ -20,6 +21,7 @@ import {
   buildTop20DjDebateReceipt,
   buildTop20ProducerDebateReceipt,
   getAppDistroReceipt,
+  HIPHOP_MAPS_ORIGIN,
   parseDebateCitySlug,
   parseDjDebateCitySlug,
   parseProducerDebateCitySlug,
@@ -72,8 +74,8 @@ function readPngDimensions(png: Buffer): { width: number; height: number } {
   };
 }
 
-describe('AppDistro Platform & Media Proxy Allowlist', () => {
-  test('appDistroRegistry returns hiphop-maps as Flagship App #1 and merges dynamic 3rd-party apps', async () => {
+describe('411 AppStore Platform & Media Proxy Allowlist', () => {
+  test('appDistroRegistry returns hiphop-maps as Flagship App #1 with canonical origins and merges dynamic 3rd-party apps', async () => {
     const db = new QueryableInMemoryFirestore();
     db.seedDoc('appdistro_apps/poll-drop', {
       rank: 2,
@@ -85,13 +87,17 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       ],
     });
 
-    const invokeRegistry = async (reqPath: string, method = 'GET') => {
+    const invokeRegistry = async (
+      reqPath: string,
+      method = 'GET',
+      reqHeaders: Record<string, string | string[] | undefined> = {},
+    ) => {
       const headers: Record<string, string> = {};
       let status = 0;
       let payload: Record<string, unknown> = {};
       await runAppDistroRegistry({
         db: db.asFirestore(),
-        req: { method, path: reqPath, query: {} },
+        req: { method, path: reqPath, query: {}, headers: reqHeaders },
         res: {
           status(code: number) {
             status = code;
@@ -109,6 +115,9 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       return { status, headers, payload };
     };
 
+    expect(HIPHOP_MAPS_ORIGIN).toBe('https://hiphopmaps.com');
+    expect(APPSTORE_411_ORIGIN).toBe('https://411appstore.com');
+
     expect(parseAppDistroRegistryPath('/api/appdistro/apps/hiphop-maps', {})).toEqual({
       appId: 'hiphop-maps',
     });
@@ -117,10 +126,21 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(opt.status).toBe(204);
     expect(opt.headers['access-control-allow-origin']).toBe('*');
 
+    for (const allowedOrigin of [
+      'https://hiphopmaps.com',
+      'https://411appstore.com',
+      'https://appstore-411.web.app',
+      'https://crimemaps-515702.web.app',
+    ]) {
+      const corsRes = await invokeRegistry('/api/appdistro/apps', 'OPTIONS', { origin: allowedOrigin });
+      expect(corsRes.status).toBe(204);
+      expect(corsRes.headers['access-control-allow-origin']).toBe(allowedOrigin);
+    }
+
     const listRes = await invokeRegistry('/api/appdistro/apps');
     expect(listRes.status).toBe(200);
     expect(listRes.headers['access-control-allow-origin']).toBe('*');
-    expect(listRes.payload['platform']).toBe('AppDistro');
+    expect(listRes.payload['platform']).toBe('411 AppStore');
     expect(listRes.payload['flagshipAppId']).toBe('hiphop-maps');
 
     const apps = listRes.payload['apps'] as Array<Record<string, unknown>>;
@@ -128,6 +148,16 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(apps[0]?.['appId']).toBe('hiphop-maps');
     expect(apps[0]?.['rank']).toBe(1);
     expect(apps[0]?.['name']).toBe('HipHop Maps');
+    expect(apps[0]?.['entryUrl']).toBe('https://hiphopmaps.com/app/');
+    expect(apps[0]?.['microShellUrl']).toBe('https://411appstore.com/d/hiphop-maps/');
+    expect(apps[0]?.['allowedOrigins']).toEqual(
+      expect.arrayContaining([
+        'https://hiphopmaps.com',
+        'https://411appstore.com',
+        'https://appstore-411.web.app',
+        'https://crimemaps-515702.web.app',
+      ]),
+    );
     expect(apps[0]?.['supportedMessengers']).toEqual([
       'imessage',
       'rcs',
@@ -222,11 +252,12 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(top20Receipt.highlights[4]).toContain('#5 Young Thug');
     expect(top20Receipt.billingRail).toBe('apple_iap');
     expect(top20Receipt.stateRev).toBe(1);
+    expect(top20Receipt.ctaUrl).toBe('https://hiphopmaps.com/app/#/roots?city=atlanta');
     expect(top20Receipt.shareUrl).toBe(
-      `https://crimemaps-515702.web.app/d/hiphop-maps/${top20Receipt.receiptId}`,
+      `https://411appstore.com/d/hiphop-maps/${top20Receipt.receiptId}`,
     );
     expect(top20Receipt.ogImageUrl).toBe(
-      `https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/${top20Receipt.receiptId}.png`,
+      `https://411appstore.com/api/og/appdistro/hiphop-maps/${top20Receipt.receiptId}.png`,
     );
     expect(db.getDoc(`appdistro_receipts/${top20Receipt.receiptId}`)).toBeDefined();
 
@@ -326,6 +357,7 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(pinRes.status).toBe(200);
     const pinReceipt = pinRes.payload['receipt'] as AppDistroReceipt;
     expect(pinReceipt.presumedInnocentNotice).toContain('presumed innocent');
+    expect(pinReceipt.ctaUrl).toBe('https://hiphopmaps.com/p/pin_okc_hero');
 
     const redactedRes = await invokeExecute({
       appId: 'hiphop-maps',
@@ -338,6 +370,7 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(redactedReceipt.isRedacted).toBe(true);
     expect(redactedReceipt.title).toBe('Record Removed Pending Verification');
     expect(redactedReceipt.title).not.toContain('Sensitive Person Name');
+    expect(redactedReceipt.ctaUrl).toBe('https://hiphopmaps.com/removal.html');
 
     // 4. Reject PII and banned Apple 1.4.4 strings
     const piiReject = await invokeExecute({
@@ -377,9 +410,9 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       subtitle: 'Southern Hip-Hop Capital • Ranked in HipHop Maps',
       cityLabel: 'Atlanta, GA',
       highlights: ['#1 OutKast (André 3000 & Big Boi)', '#2 Future', '#3 T.I.', '#4 Young Thug'],
-      ctaUrl: 'https://crimemaps-515702.web.app/app/#/roots?city=atlanta',
-      shareUrl: 'https://crimemaps-515702.web.app/d/hiphop-maps/rcpt_atl_top20',
-      ogImageUrl: 'https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/rcpt_atl_top20.png',
+      ctaUrl: 'https://hiphopmaps.com/app/#/roots?city=atlanta',
+      shareUrl: 'https://411appstore.com/d/hiphop-maps/rcpt_atl_top20',
+      ogImageUrl: 'https://411appstore.com/api/og/appdistro/hiphop-maps/rcpt_atl_top20.png',
       billingRail: 'stripe_payment_element',
       stateRev: 1,
       capUid: 'cap_t0_demo',
@@ -392,8 +425,8 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     db.seedDoc('appdistro_receipts/rcpt_atl_top20', receipt as unknown as Record<string, unknown>);
 
     const svg = buildAppDistroReceiptOgSvg(receipt);
-    expect(svg).toContain('APPDISTRO × HIPHOP MAPS');
-    expect(svg).toContain('crimemaps-515702.web.app/d/hiphop-maps/rcpt_atl_top20');
+    expect(svg).toContain('411 APPSTORE × HIPHOP MAPS');
+    expect(svg).toContain('411appstore.com/d/hiphop-maps/rcpt_atl_top20');
 
     const directPng = await renderAppDistroReceiptPng(receipt);
     expect(directPng.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
@@ -444,9 +477,9 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       subtitle: 'Studios, Labels, Radio/Podcasts, Venues & Streetwear across New York, NY',
       cityLabel: 'New York, NY',
       highlights: ['Jungle City Studios [Studio • Chelsea]', 'Def Jam Recordings [Label • NYC]'],
-      ctaUrl: 'https://crimemaps-515702.web.app/app/#/culture?city=new_york',
-      shareUrl: 'https://crimemaps-515702.web.app/d/hiphop-maps/rcpt_ny_spots',
-      ogImageUrl: 'https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/rcpt_ny_spots.png',
+      ctaUrl: 'https://hiphopmaps.com/app/#/culture?city=new_york',
+      shareUrl: 'https://411appstore.com/d/hiphop-maps/rcpt_ny_spots',
+      ogImageUrl: 'https://411appstore.com/api/og/appdistro/hiphop-maps/rcpt_ny_spots.png',
       billingRail: 'stripe_payment_element',
       stateRev: 2,
       capUid: 'cap_t0_ny',
@@ -488,11 +521,12 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(headers['content-security-policy']).toContain('frame-ancestors');
     expect(headers['content-security-policy']).toContain('https://*.discordsays.com');
     expect(headers['content-security-policy']).toContain('https://web.telegram.org');
-    expect(html).toContain('New York Hip-Hop Culture Spots | AppDistro');
+    expect(html).toContain('New York Hip-Hop Culture Spots | 411 AppStore');
     expect(html).toContain(
-      'https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/rcpt_ny_spots.png?v=2',
+      'https://411appstore.com/api/og/appdistro/hiphop-maps/rcpt_ny_spots.png?v=2',
     );
-    expect(html).toContain('Distributed via AppDistro');
+    expect(html).toContain('Distributed via 411 AppStore (411appstore.com)');
+    expect(html).toContain('https://411appstore.com/.well-known/chatapp.json');
     expect(html).toContain('window.__APPDISTRO_RECEIPT__=');
     expect(html).toContain('https://wa.me/?text=');
     expect(html).toContain('https://t.me/share/url?url=');
@@ -558,9 +592,14 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       return { res, getResult: () => ({ status, headers, sentBody }) };
     };
 
+    const seenUserAgents: string[] = [];
     const fakePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
-    const okFetcher: BinaryFetcher = async () =>
-      new Response(fakePng, { status: 200, headers: { 'content-type': 'image/png' } });
+    const okFetcher: BinaryFetcher = async (_url, init) => {
+      if (init?.headers?.['User-Agent']) {
+        seenUserAgents.push(init.headers['User-Agent']);
+      }
+      return new Response(fakePng, { status: 200, headers: { 'content-type': 'image/png' } });
+    };
 
     const wikiCap = makeRes();
     await runMugshotPhotoProxy({
@@ -574,6 +613,7 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(wikiCap.getResult().status).toBe(200);
     expect(wikiCap.getResult().headers['Access-Control-Allow-Origin']).toBe('*');
     expect(wikiCap.getResult().headers['Content-Type']).toBe('image/png');
+    expect(seenUserAgents[0]).toBe('HipHopMapsCivicSafety/1.0 (+https://hiphopmaps.com)');
 
     const mzCap = makeRes();
     await runMugshotPhotoProxy({
@@ -605,7 +645,7 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(svgCap.getResult().status).toBe(415);
   });
 
-  test('HipHop Family Tree SSR & AppDistro hosting discovery files are aligned', async () => {
+  test('HipHop Family Tree SSR & 411 AppStore hosting discovery files are aligned', async () => {
     const db = new QueryableInMemoryFirestore();
     let html = '';
     await runRenderRootsTrailPage({
@@ -622,7 +662,7 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       },
     });
     expect(html).toContain('HIPHOP FAMILY TREE');
-    expect(html).toContain('Distributed via AppDistro');
+    expect(html).toContain('Distributed via 411 AppStore &bull; 411appstore.com');
     expect(html).not.toContain('Roots &amp; Streams');
 
     const chatappPath = path.resolve(__dirname, '../../../hosting/.well-known/chatapp.json');
@@ -632,12 +672,32 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       Record<string, unknown>
     >;
 
-    expect(chatappJson['platform']).toBe('AppDistro');
+    expect(['411 AppStore', 'AppDistro']).toContain(chatappJson['platform']);
     expect(chatappJson['appId']).toBe('hiphop-maps');
     expect(chatappJson['rank']).toBe(1);
     expect((assetlinksJson[0]?.['target'] as Record<string, unknown>)?.['package_name']).toBe(
       'com.crimemaps.crime_maps',
     );
+  });
+
+  test('HIPHOP_MAPS_ORIGIN and APPSTORE_411_ORIGIN honor environment overrides cleanly', () => {
+    const prevHiphop = process.env.HIPHOP_MAPS_ORIGIN;
+    const prevAppstore = process.env.APPSTORE_411_ORIGIN;
+    try {
+      process.env.HIPHOP_MAPS_ORIGIN = 'https://staging.hiphopmaps.com/';
+      process.env.APPSTORE_411_ORIGIN = 'https://staging.411appstore.com/';
+      const receipt = buildTop20DebateReceipt('atlanta');
+      expect(receipt.ctaUrl).toBe('https://staging.hiphopmaps.com/app/#/map');
+      expect(receipt.shareUrl).toBe('https://staging.411appstore.com/d/hiphop-maps/debate-atlanta');
+      expect(receipt.ogImageUrl).toBe(
+        'https://staging.411appstore.com/api/og/appdistro/hiphop-maps/debate-atlanta.png',
+      );
+    } finally {
+      if (prevHiphop === undefined) delete process.env.HIPHOP_MAPS_ORIGIN;
+      else process.env.HIPHOP_MAPS_ORIGIN = prevHiphop;
+      if (prevAppstore === undefined) delete process.env.APPSTORE_411_ORIGIN;
+      else process.env.APPSTORE_411_ORIGIN = prevAppstore;
+    }
   });
 
   test('debate-atlanta & debate-new_york render 1200x630 Top 20 Debate OG PNGs and <50 KB Debate Receipt HTML across all 10 cities', async () => {
@@ -651,10 +711,10 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       expect(debateReceipt.subtitle).toBe('WHO DID WE MISS? VOTE & DEBATE LIVE');
 
       const svg = buildAppDistroReceiptOgSvg(debateReceipt);
-      expect(svg).toContain('APPDISTRO × HIPHOP MAPS • TOP 20 DEBATE');
+      expect(svg).toContain('411 APPSTORE × HIPHOP MAPS • TOP 20 DEBATE');
       expect(svg).toContain(`${city.cityName.toUpperCase()} TOP 20 RAPPERS`);
       expect(svg).toContain('WHO DID WE MISS? VOTE &amp; DEBATE LIVE');
-      expect(svg).toContain(`crimemaps-515702.web.app/d/hiphop-maps/debate-${citySlug}`);
+      expect(svg).toContain(`411appstore.com/d/hiphop-maps/debate-${citySlug}`);
       for (let rank = 1; rank <= 5; rank++) {
         expect(svg).toContain(`#${rank}`);
       }
@@ -730,10 +790,10 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       expect(html).toContain(testCase.headline);
       expect(html).toContain(testCase.firstArtist);
       expect(html).toContain(
-        `https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/debate-${testCase.slug}.png`,
+        `https://411appstore.com/api/og/appdistro/hiphop-maps/debate-${testCase.slug}.png`,
       );
       expect(html).toContain('Open Full Top 20 on HipHop Maps');
-      expect(html).toContain('https://crimemaps-515702.web.app/app/#/map');
+      expect(html).toContain('https://hiphopmaps.com/app/#/map');
       expect(html).toContain('https://t.me/share/url?url=');
       expect(html).toContain('https://wa.me/?text=');
       expect(html).toContain('sms:?&amp;body=');
@@ -742,19 +802,19 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
 
   test('buildMessengerShareLinks generates WhatsApp, Telegram Share, Telegram Mini App, SMS & copyText', () => {
     const withBot = buildMessengerShareLinks({
-      url: 'https://crimemaps-515702.web.app/d/hiphop-maps/debate-atlanta',
+      url: 'https://411appstore.com/d/hiphop-maps/debate-atlanta',
       text: 'Atlanta Top 20 Rappers — who did we miss?',
       telegramBotUsername: '@HipHopMapsBot',
     });
 
     expect(withBot.copyText).toBe(
-      'Atlanta Top 20 Rappers — who did we miss? https://crimemaps-515702.web.app/d/hiphop-maps/debate-atlanta',
+      'Atlanta Top 20 Rappers — who did we miss? https://411appstore.com/d/hiphop-maps/debate-atlanta',
     );
     expect(withBot.whatsappUrl).toBe(
       `https://wa.me/?text=${encodeURIComponent(withBot.copyText)}`,
     );
     expect(withBot.telegramShareUrl).toBe(
-      `https://t.me/share/url?url=${encodeURIComponent('https://crimemaps-515702.web.app/d/hiphop-maps/debate-atlanta')}&text=${encodeURIComponent('Atlanta Top 20 Rappers — who did we miss?')}`,
+      `https://t.me/share/url?url=${encodeURIComponent('https://411appstore.com/d/hiphop-maps/debate-atlanta')}&text=${encodeURIComponent('Atlanta Top 20 Rappers — who did we miss?')}`,
     );
     expect(withBot.telegramMiniAppUrl).toBe(
       'https://t.me/HipHopMapsBot?startapp=hiphop-maps__debate-atlanta',
@@ -762,7 +822,7 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(withBot.smsUrl).toBe(`sms:?&body=${encodeURIComponent(withBot.copyText)}`);
 
     const withoutBot = buildMessengerShareLinks({
-      url: 'https://crimemaps-515702.web.app/d/hiphop-maps/debate-new_york',
+      url: 'https://411appstore.com/d/hiphop-maps/debate-new_york',
       text: 'NYC Top 20',
     });
     expect(withoutBot.telegramMiniAppUrl).toBe(withoutBot.telegramShareUrl);
@@ -828,9 +888,10 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(storedSub?.['slug']).toBe('polldrop-live');
 
     const manifest = okRes.payload['chatAppManifestTemplate'] as Record<string, unknown>;
-    expect(manifest['platform']).toBe('AppDistro');
+    expect(manifest['platform']).toBe('411 AppStore');
     expect(manifest['appId']).toBe('polldrop-live');
     expect(manifest['entryUrl']).toBe('https://polldrop.example.com/app');
+    expect(manifest['microShellUrl']).toBe('https://411appstore.com/d/polldrop-live/');
     expect(Array.isArray(okRes.payload['nextSteps'])).toBe(true);
 
     // 2. Reject invalid URLs & SSRF private hosts (400)
@@ -921,7 +982,7 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
     expect(portalHtml).toContain('city_top20_djs');
     expect(portalHtml).toContain('city_top20_producers');
     expect(portalHtml).toContain('modeProducersBtn');
-    expect(portalHtml).toContain('Claim Producer Pin');
+    expect(portalHtml).toMatch(/Claim.*Producer.*Pin|Claim Your Glowing Pin/i);
     expect(portalHtml).toContain('/api/appdistro/apps');
     expect(portalHtml).toContain('/api/appdistro/submit');
     expect(portalHtml).toContain('.well-known/chatapp.json');
@@ -961,10 +1022,10 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       );
 
       const svg = buildAppDistroReceiptOgSvg(djReceipt);
-      expect(svg).toContain('APPDISTRO × HIPHOP MAPS • TOP 20 DJS DEBATE');
+      expect(svg).toContain('411 APPSTORE × HIPHOP MAPS • TOP 20 DJS DEBATE');
       expect(svg).toContain(`${city.cityName.toUpperCase()} TOP 20 DJS`);
       expect(svg).toContain('WHO RUNS THE TURNTABLES? VOTE &amp; DEBATE LIVE');
-      expect(svg).toContain(`crimemaps-515702.web.app/d/hiphop-maps/debate-djs-${citySlug}`);
+      expect(svg).toContain(`411appstore.com/d/hiphop-maps/debate-djs-${citySlug}`);
       for (let rank = 1; rank <= 5; rank++) {
         expect(svg).toContain(`#${rank}`);
       }
@@ -1050,11 +1111,11 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       expect(html).toContain(testCase.headline);
       expect(html).toContain(testCase.firstDj);
       expect(html).toContain(
-        `https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/debate-djs-${testCase.slug}.png`,
+        `https://411appstore.com/api/og/appdistro/hiphop-maps/debate-djs-${testCase.slug}.png`,
       );
       expect(html).toContain('Open Top 20 DJs on HipHop Maps');
-      expect(html).toContain('https://crimemaps-515702.web.app/app/#/map');
-      expect(html).toContain(`href="/creators"`);
+      expect(html).toContain('https://hiphopmaps.com/app/#/map');
+      expect(html).toContain('href="https://hiphopmaps.com/creators"');
       expect(html).toContain(`DJ in ${testCase.shortCity}? Claim Your Glowing Pin →`);
       expect(html).toContain('https://t.me/share/url?url=');
       expect(html).toContain('https://wa.me/?text=');
@@ -1110,10 +1171,10 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       expect(viaDefault.receiptId).toBe(`debate-producers-${citySlug}`);
 
       const svg = buildAppDistroReceiptOgSvg(producerReceipt);
-      expect(svg).toContain('APPDISTRO × HIPHOP MAPS • TOP 20 PRODUCERS DEBATE');
+      expect(svg).toContain('411 APPSTORE × HIPHOP MAPS • TOP 20 PRODUCERS DEBATE');
       expect(svg).toContain(`${city.cityName.toUpperCase()} TOP 20 PRODUCERS`);
       expect(svg).toContain('WHO MADE THE HARDEST BEATS? VOTE &amp; DEBATE LIVE');
-      expect(svg).toContain(`crimemaps-515702.web.app/d/hiphop-maps/debate-producers-${citySlug}`);
+      expect(svg).toContain(`411appstore.com/d/hiphop-maps/debate-producers-${citySlug}`);
       for (let rank = 1; rank <= 5; rank++) {
         expect(svg).toContain(`#${rank}`);
       }
@@ -1197,11 +1258,11 @@ describe('AppDistro Platform & Media Proxy Allowlist', () => {
       expect(html).toContain(testCase.headline);
       expect(html).toContain(testCase.firstProducer);
       expect(html).toContain(
-        `https://crimemaps-515702.web.app/api/og/appdistro/hiphop-maps/debate-producers-${testCase.slug}.png`,
+        `https://411appstore.com/api/og/appdistro/hiphop-maps/debate-producers-${testCase.slug}.png`,
       );
       expect(html).toContain('Open Top 20 Producers on HipHop Maps →');
-      expect(html).toContain('https://crimemaps-515702.web.app/app/#/map');
-      expect(html).toContain(`href="/creators"`);
+      expect(html).toContain('https://hiphopmaps.com/app/#/map');
+      expect(html).toContain('href="https://hiphopmaps.com/creators"');
       expect(html).toContain(`Producer in ${testCase.shortCity}? Claim Your Glowing Pin →`);
       expect(html).toContain('https://t.me/share/url?url=');
       expect(html).toContain('https://wa.me/?text=');

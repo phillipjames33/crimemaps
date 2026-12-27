@@ -248,7 +248,7 @@ void main() {
           neighborhood: c.hood,
         );
         final expectedUrl =
-            'https://crimemaps-515702.web.app/d/hiphop-maps/debate-${c.slug.toLowerCase()}';
+            'https://411appstore.com/d/hiphop-maps/debate-${c.slug.toLowerCase()}';
         expect(payload.url, equals(expectedUrl));
         expect(payload.message, contains(c.city));
         expect(payload.message, contains('#${c.rank}'));
@@ -273,7 +273,7 @@ void main() {
       );
       expect(
         payload.url,
-        'https://crimemaps-515702.web.app/d/hiphop-maps/debate-philadelphia',
+        'https://411appstore.com/d/hiphop-maps/debate-philadelphia',
       );
       expect(payload.message, isNot(contains('null')));
       expect(payload.message, isNot(contains('()')));
@@ -527,7 +527,7 @@ void main() {
         expect(capturedPayload, isNotNull);
         expect(
           capturedPayload!.url,
-          'https://crimemaps-515702.web.app/d/hiphop-maps/debate-atlanta',
+          'https://411appstore.com/d/hiphop-maps/debate-atlanta',
         );
         expect(capturedPayload!.message, contains('#1 OutKast (East Point)'));
 
@@ -560,7 +560,7 @@ void main() {
         expect(
           copiedClipboardText,
           contains(
-            'https://crimemaps-515702.web.app/d/hiphop-maps/debate-atlanta',
+            'https://411appstore.com/d/hiphop-maps/debate-atlanta',
           ),
         );
       },

@@ -101,11 +101,49 @@ export interface RootsJsonResponseLike {
   send(body: string): void;
 }
 
-export const ROOTS_CAP_ORIGIN = 'https://crimemaps-515702.web.app';
+function resolveCanonicalOrigin(raw: string | undefined, fallback: string): string {
+  const trimmed = typeof raw === 'string' ? raw.trim().replace(/\/+$/, '') : '';
+  return trimmed.startsWith('https://') || trimmed.startsWith('http://') ? trimmed : fallback;
+}
+
+export function getRootsHipHopOrigin(): string {
+  return resolveCanonicalOrigin(process.env.HIPHOP_MAPS_ORIGIN, 'https://hiphopmaps.com');
+}
+
+export function getRootsAppStoreOrigin(): string {
+  return resolveCanonicalOrigin(process.env.APPSTORE_411_ORIGIN, 'https://411appstore.com');
+}
+
+function getRootsHipHopHost(): string {
+  try {
+    return new URL(getRootsHipHopOrigin()).host;
+  } catch {
+    return 'hiphopmaps.com';
+  }
+}
+
+function getRootsAppStoreHost(): string {
+  try {
+    return new URL(getRootsAppStoreOrigin()).host;
+  } catch {
+    return '411appstore.com';
+  }
+}
+
+export const ROOTS_CAP_ORIGIN = getRootsHipHopOrigin();
 export const ROOTS_CAP_CSP =
-  "frame-ancestors https://*.discordsays.com https://web.telegram.org https://*.telegram.org 'self'";
+  "frame-ancestors https://*.discordsays.com https://web.telegram.org https://*.telegram.org https://hiphopmaps.com https://411appstore.com https://appstore-411.web.app https://crimemaps-515702.web.app 'self'";
 export const MAX_TRAIL_STOPS = 30;
 export const MAX_DNA_SLICES = 12;
+
+const ROOTS_ALLOWED_CORS_ORIGINS: ReadonlySet<string> = new Set([
+  'https://hiphopmaps.com',
+  'https://www.hiphopmaps.com',
+  'https://411appstore.com',
+  'https://www.411appstore.com',
+  'https://appstore-411.web.app',
+  'https://crimemaps-515702.web.app',
+]);
 
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,120}$/;
 const MBID_OR_ID_PATTERN = /^[a-zA-Z0-9_-]{1,100}$/;
@@ -498,7 +536,7 @@ export function buildRootsDnaSvg(model: RootsDnaCardModel): string {
   <!-- Scannable QR Capsule -->
   ${qrBlock}
   <text x="${qrX + qrSize / 2}" y="${qrY - 14}" text-anchor="middle" fill="#FDE68A" font-family="Roboto" font-size="14" font-weight="700">SCAN FOR SONIC DNA</text>
-  <text x="64" y="1042" fill="#94A3B8" font-family="Roboto" font-size="14" font-weight="700">HIPHOP FAMILY TREE • DISTRIBUTED VIA APPDISTRO</text>
+  <text x="64" y="1042" fill="#94A3B8" font-family="Roboto" font-size="14" font-weight="700">HIPHOP FAMILY TREE • DISTRIBUTED VIA 411 APPSTORE • 411APPSTORE.COM</text>
 </svg>`;
 }
 
@@ -607,7 +645,7 @@ export function buildRootsTrailSvg(model: RootsTrailCardModel): string {
   <!-- Scannable QR Capsule -->
   ${qrBlock}
   <text x="${qrX + qrSize / 2}" y="${qrY - 12}" text-anchor="middle" fill="#CBD5E1" font-family="Roboto" font-size="14" font-weight="700">SCAN TO STREAM TRAIL</text>
-  <text x="56" y="598" fill="#94A3B8" font-family="Roboto" font-size="13" font-weight="700">HIPHOP FAMILY TREE • DISTRIBUTED VIA APPDISTRO</text>
+  <text x="56" y="598" fill="#94A3B8" font-family="Roboto" font-size="13" font-weight="700">HIPHOP FAMILY TREE • DISTRIBUTED VIA 411 APPSTORE • 411APPSTORE.COM</text>
 </svg>`;
 }
 
@@ -704,7 +742,7 @@ function defaultDnaModel(id: string): RootsDnaCardModel {
     primaryRegion: 'Delta & Southern Roots',
     artistCount: 6,
     summaryLine: formatDnaSummaryLine(slices),
-    shortUrl: `crimemaps-515702.web.app/r/dna/${id}`,
+    shortUrl: `${getRootsHipHopHost()}/r/dna/${id}`,
   };
 }
 
@@ -717,7 +755,7 @@ function defaultTrailModel(id: string): RootsTrailCardModel {
     artistChain: ['Ma Rainey', 'Tupac Shakur', 'Kendrick Lamar'],
     trackCount: 3,
     stopCount: 3,
-    shortUrl: `crimemaps-515702.web.app/trail/${id}`,
+    shortUrl: `${getRootsHipHopHost()}/trail/${id}`,
   };
 }
 
@@ -754,7 +792,7 @@ function buildDnaModelFromDoc(id: string, data: Record<string, unknown>): RootsD
         ? Math.floor(data['artistCount'])
         : Math.max(stops.length, effectiveSlices.length),
     summaryLine,
-    shortUrl: `crimemaps-515702.web.app/r/dna/${id}`,
+    shortUrl: `${getRootsHipHopHost()}/r/dna/${id}`,
   };
 }
 
@@ -796,7 +834,7 @@ function buildTrailModelFromDoc(id: string, data: Record<string, unknown>): Root
     artistChain,
     trackCount,
     stopCount: stops.length > 0 ? stops.length : artistChain.length,
-    shortUrl: `crimemaps-515702.web.app/trail/${id}`,
+    shortUrl: `${getRootsHipHopHost()}/trail/${id}`,
   };
 }
 
@@ -1021,6 +1059,9 @@ export function buildRootsCapHtml(ctx: RootsPageRenderContext): string {
     stops: ctx.stops,
   };
 
+  const hiphopOrigin = getRootsHipHopOrigin();
+  const appStoreOrigin = getRootsAppStoreOrigin();
+  const appStoreHost = getRootsAppStoreHost();
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1035,6 +1076,7 @@ export function buildRootsCapHtml(ctx: RootsPageRenderContext): string {
   <meta property="og:image:width" content="${ctx.ogWidth}">
   <meta property="og:image:height" content="${ctx.ogHeight}">
   <meta property="og:url" content="${escapeHtmlAttr(ctx.canonicalUrl)}">
+  <link rel="canonical" href="${escapeHtmlAttr(ctx.canonicalUrl)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtmlAttr(ctx.ogTitle)}">
   <meta name="twitter:description" content="${escapeHtmlAttr(ctx.ogDescription)}">
@@ -1077,10 +1119,10 @@ export function buildRootsCapHtml(ctx: RootsPageRenderContext): string {
 <body>
   <main>
     <div class="topbar">
-      <a class="brand-link" href="/app/#/roots">HIPHOP MAPS &bull; HIPHOP FAMILY TREE</a>
+      <a class="brand-link" href="${escapeHtmlAttr(hiphopOrigin)}/app/#/roots">HIPHOP MAPS &bull; HIPHOP FAMILY TREE</a>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <a class="badge-gold" href="/appdistro" style="text-decoration:none;margin:0;">Distributed via AppDistro</a>
-        <a class="btn" href="/app/#/roots">Open Interactive Tree &#8594;</a>
+        <a class="badge-gold" href="${escapeHtmlAttr(appStoreOrigin)}/" target="_blank" rel="noopener" style="text-decoration:none;margin:0;">Distributed via 411 AppStore &bull; ${escapeHtmlAttr(appStoreHost)}</a>
+        <a class="btn" href="${escapeHtmlAttr(hiphopOrigin)}/app/#/roots">Open Interactive Tree &#8594;</a>
       </div>
     </div>
     ${dnaBlock}
@@ -1183,14 +1225,15 @@ export async function runRenderRootsTrailPage(deps: RunRenderRootsTrailPageDeps)
     }
   }
 
+  const hiphopOrigin = getRootsHipHopOrigin();
   const canonicalUrl =
     kind === 'dna'
-      ? `${ROOTS_CAP_ORIGIN}/r/dna/${encodeURIComponent(safeId)}`
-      : `${ROOTS_CAP_ORIGIN}/trail/${encodeURIComponent(safeId)}`;
+      ? `${hiphopOrigin}/r/dna/${encodeURIComponent(safeId)}`
+      : `${hiphopOrigin}/trail/${encodeURIComponent(safeId)}`;
   const ogImageUrl =
     kind === 'dna'
-      ? `${ROOTS_CAP_ORIGIN}/api/og/roots/dna/${encodeURIComponent(safeId)}.png`
-      : `${ROOTS_CAP_ORIGIN}/api/og/roots/trail/${encodeURIComponent(safeId)}.png`;
+      ? `${hiphopOrigin}/api/og/roots/dna/${encodeURIComponent(safeId)}.png`
+      : `${hiphopOrigin}/api/og/roots/trail/${encodeURIComponent(safeId)}.png`;
 
   const ogTitle =
     kind === 'dna' && dnaModel !== null
@@ -1222,8 +1265,25 @@ export async function runRenderRootsTrailPage(deps: RunRenderRootsTrailPageDeps)
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
 
-function setTrailCorsHeaders(res: RootsJsonResponseLike): void {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+function setTrailCorsHeaders(req: RootsJsonRequestLike, res: RootsJsonResponseLike): void {
+  const rawOrigin = req.headers['origin'];
+  const originStr =
+    typeof rawOrigin === 'string'
+      ? rawOrigin.trim().replace(/\/+$/, '')
+      : Array.isArray(rawOrigin) && typeof rawOrigin[0] === 'string'
+        ? rawOrigin[0].trim().replace(/\/+$/, '')
+        : '';
+  const allowOrigin =
+    originStr.length > 0 &&
+    (ROOTS_ALLOWED_CORS_ORIGINS.has(originStr) ||
+      originStr === getRootsHipHopOrigin() ||
+      originStr === getRootsAppStoreOrigin())
+      ? originStr
+      : '*';
+  res.setHeader('Access-Control-Allow-Origin', allowOrigin);
+  if (allowOrigin !== '*') {
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Cache-Control', 'no-store');
@@ -1422,7 +1482,8 @@ export interface RunCreateRootsTrailDeps {
 export async function runCreateRootsTrail(deps: RunCreateRootsTrailDeps): Promise<void> {
   const { db, req, res } = deps;
   const now = deps.now ?? new Date();
-  setTrailCorsHeaders(res);
+  const hiphopOrigin = getRootsHipHopOrigin();
+  setTrailCorsHeaders(req, res);
 
   if (req.method === 'OPTIONS') {
     res.status(204).send('');
@@ -1543,8 +1604,8 @@ export async function runCreateRootsTrail(deps: RunCreateRootsTrailDeps): Promis
       ok: true,
       id,
       kind: 'dna',
-      shareUrl: `${ROOTS_CAP_ORIGIN}/r/dna/${id}`,
-      ogImageUrl: `${ROOTS_CAP_ORIGIN}/api/og/roots/dna/${id}.png`,
+      shareUrl: `${hiphopOrigin}/r/dna/${id}`,
+      ogImageUrl: `${hiphopOrigin}/api/og/roots/dna/${id}.png`,
     });
     return;
   }
@@ -1610,7 +1671,7 @@ export async function runCreateRootsTrail(deps: RunCreateRootsTrailDeps): Promis
     ok: true,
     id,
     kind: 'trail',
-    shareUrl: `${ROOTS_CAP_ORIGIN}/trail/${id}`,
-    ogImageUrl: `${ROOTS_CAP_ORIGIN}/api/og/roots/trail/${id}.png`,
+    shareUrl: `${hiphopOrigin}/trail/${id}`,
+    ogImageUrl: `${hiphopOrigin}/api/og/roots/trail/${id}.png`,
   });
 }

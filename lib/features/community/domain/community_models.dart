@@ -4,7 +4,7 @@ part 'community_models.freezed.dart';
 part 'community_models.g.dart';
 
 /// Public hosting base URL for live-updating shareable Live Pin threads.
-const String kLivePinShareBaseUrl = 'https://crimemaps-515702.web.app/pin';
+const String kLivePinShareBaseUrl = 'https://hiphopmaps.com/p';
 
 /// Supported target categories for Live Pins and per-pin community threads.
 enum LivePinTargetType {
@@ -76,7 +76,7 @@ abstract class LivePin with _$LivePin {
 }
 
 extension LivePinX on LivePin {
-  /// Public web URL (`https://crimemaps-515702.web.app/pin/<id>`) that updates
+  /// Public web URL (`https://hiphopmaps.com/p/<id>`) that updates
   /// live when shared via SMS or social apps.
   String get shareUrl => LivePin.buildShareUrl(id);
 

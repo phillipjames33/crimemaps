@@ -166,7 +166,7 @@ void main() {
         expect(
           cityDjs.take(5).map((HipHopDj dj) => dj.name).toList(),
           expectedTop5Names[citySlug],
-          reason: 'Top 5 mismatch for $citySlug vs AppDistro backend parity',
+          reason: 'Top 5 mismatch for $citySlug vs 411 AppStore backend parity',
         );
       }
 
@@ -222,7 +222,7 @@ void main() {
   });
 
   group('Top 20 DJ debate share payload & messenger links', () {
-    test('builds canonical AppDistro debate-djs URL and SMS/WhatsApp/Telegram URIs', () {
+    test('builds canonical 411 AppStore debate-djs URL and SMS/WhatsApp/Telegram URIs', () {
       final payload = buildTop20DjDebateSharePayload(
         citySlug: 'New_York',
         cityName: 'New York',
@@ -233,7 +233,7 @@ void main() {
 
       expect(
         payload.url,
-        'https://crimemaps-515702.web.app/d/hiphop-maps/debate-djs-new_york',
+        'https://411appstore.com/d/hiphop-maps/debate-djs-new_york',
       );
       expect(payload.message, contains("New York's Top 20 DJs on HipHop Maps"));
       expect(payload.message, contains('#3 DJ Premier (Brooklyn)'));
@@ -259,7 +259,7 @@ void main() {
       );
       expect(
         payload.url,
-        'https://crimemaps-515702.web.app/d/hiphop-maps/debate-djs-atlanta',
+        'https://411appstore.com/d/hiphop-maps/debate-djs-atlanta',
       );
       expect(payload.message, contains("Atlanta's Top 20 DJs"));
       expect(payload.message, contains('Top 20 DJ'));

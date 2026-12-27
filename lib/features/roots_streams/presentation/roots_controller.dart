@@ -17,7 +17,7 @@ part 'roots_controller.g.dart';
 
 /// Backend CAP endpoint for creating shareable Musical Trails & Sonic DNA cards.
 const String kRootsCreateTrailEndpoint =
-    'https://crimemaps-515702.web.app/api/roots/trail';
+    'https://hiphopmaps.com/api/roots/trail';
 
 @Riverpod(keepAlive: true)
 RootsRepository rootsRepository(Ref ref) {
@@ -933,7 +933,7 @@ class RootsController extends _$RootsController {
     return collected.length;
   }
 
-  /// Calls `POST https://crimemaps-515702.web.app/api/roots/trail` to create a
+  /// Calls `POST https://hiphopmaps.com/api/roots/trail` to create a
   /// zero-PII CAP Sonic DNA Passport (`/r/dna/<id>`) or Trail (`/trail/<id>`),
   /// returning a share URL with clean offline fallback.
   Future<RootsShareResult> createShareableCard({
@@ -942,8 +942,8 @@ class RootsController extends _$RootsController {
   }) async {
     if (_disposed) {
       return const RootsShareResult(
-        shareUrl: 'https://crimemaps-515702.web.app/app/#/roots',
-        ogImageUrl: 'https://crimemaps-515702.web.app/api/og/roots/dna/sample.png',
+        shareUrl: 'https://hiphopmaps.com/app/#/roots',
+        ogImageUrl: 'https://hiphopmaps.com/api/og/roots/dna/sample.png',
         persistedToServer: false,
       );
     }
@@ -1007,11 +1007,11 @@ class RootsController extends _$RootsController {
 
     final fallback = RootsShareResult(
       shareUrl: isDna
-          ? 'https://crimemaps-515702.web.app/r/dna/sample'
-          : 'https://crimemaps-515702.web.app/trail/featured',
+          ? 'https://hiphopmaps.com/r/dna/sample'
+          : 'https://hiphopmaps.com/trail/featured',
       ogImageUrl: isDna
-          ? 'https://crimemaps-515702.web.app/api/og/roots/dna/sample.png'
-          : 'https://crimemaps-515702.web.app/api/og/roots/trail/featured.png',
+          ? 'https://hiphopmaps.com/api/og/roots/dna/sample.png'
+          : 'https://hiphopmaps.com/api/og/roots/trail/featured.png',
       persistedToServer: false,
     );
     if (!_disposed) {

@@ -2,6 +2,7 @@
 
 **UX spec & shared Dart contracts** · v1.0 (2026-12-12) · Owner: `ux-designer`
 Consumers: `pin-sort-engine` (domain), `feed-ui-builder` (feed UI), `map-declutter-eng` (map integration), `v7-qa-shipper` (QA).
+Production Web Origins: `https://hiphopmaps.com` (HipHop Maps, fallback `https://crimemaps-515702.web.app`) · `https://411appstore.com` (411 AppStore messenger distribution, fallback `https://appstore-411.web.app`).
 
 > This is the single source of truth. If a coordinator brief and this spec disagree on a name or rule, **this spec wins**. §9 lists every such override.
 

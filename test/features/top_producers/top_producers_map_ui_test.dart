@@ -944,7 +944,7 @@ void main() {
         expect(
           copiedClipboardText,
           contains(
-            'https://crimemaps-515702.web.app/d/hiphop-maps/debate-producers-atlanta',
+            'https://411appstore.com/d/hiphop-maps/debate-producers-atlanta',
           ),
         );
 

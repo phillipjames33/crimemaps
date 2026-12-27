@@ -3,8 +3,9 @@
 
 | Document Metadata | Value |
 | :--- | :--- |
-| **Feature Pillar** | **Roots & Streams** (`/roots`, `/roots/a/:mbid`, CAP `/trail/:id`, CAP `/r/dna/:id`) |
-| **Target Stack** | Flutter (Android, iOS, Web) + Riverpod (`@riverpod`) + Freezed v3 + `hive_ce` + `just_audio` / `audio_service` + Firebase (`crimemaps-515702` Firestore, Cloud Functions v2 Node 22, Cloud Run ETL, Hosting) + Optional PostgreSQL Scale Layer |
+| **Feature Pillar** | **HipHop Family Tree** (originally designed as *Roots & Streams* — `/roots`, `/roots/a/:mbid`, CAP `https://hiphopmaps.com/trail/:id`, CAP `https://hiphopmaps.com/r/dna/:id`) |
+| **Production Domains** | **`https://hiphopmaps.com`** (HipHop Maps, fallback `https://crimemaps-515702.web.app`) · **`https://411appstore.com`** (411 AppStore messenger distribution, fallback `https://appstore-411.web.app`) |
+| **Target Stack** | Flutter (Android, iOS, Web) + Riverpod (`@riverpod`) + Freezed v3 + `hive_ce` + `just_audio` / `audio_service` + Firebase (`crimemaps-515702` Firestore, Cloud Functions v2 Node 22, Cloud Run ETL, Multi-Site Hosting) + Optional PostgreSQL Scale Layer |
 | **Monetization Alignment** | Compounds Engines **E1** (Crime Maps Pro Subs & Web2App), **E2** (AdMob Adaptive Banner & Rewarded Video), **E3** (Indie Creator Lineage Geo-Boosts), **E4** (Apple Music Affiliates), and **E5** (Museums / HBCU / Radio B2B Licensing) toward the **2027 $1M+/Mo Net Profit Plan** |
 | **Planning Status** | **Master Synthesis Complete (Planning Only — Zero Repo Code Edited)** · Ready for Founder Sign-Off |
 
@@ -1057,4 +1058,4 @@ Please confirm these **4 quick Yes/No decisions** so engineering can lock Phase 
 3. **Zero New `pubspec.yaml` Packages vs. Adding `share_plus` (Recommended: ZERO NEW PACKAGES for MVP):**
    - Keep **zero new Flutter pub dependencies** for MVP (sharing CAP Trail/DNA links via `Clipboard` + `url_launcher` SMS/Email/CAP Messenger intents and running Apple MusicKit JS / Spotify PKCE on the `<= 50 KB` `/trail/<id>` web page), **OR** do you want us to add `share_plus` to `pubspec.yaml` for the native OS share sheet — **Keep Zero New Packages (Yes) / Add `share_plus` (No)?**
 4. **Android + Web Launch Scope & Strict Commons-Verified Portraits (Recommended: YES):**
-   - Ship MVP simultaneously to **Google Play (Android) + Web (`crimemaps-515702.web.app`)** first (with iOS following right after Apple Guideline 5.2 attribution review checklist sign-off), and display **only Wikimedia Commons license-verified (`PD` / `CC0` / `CC-BY` / `CC-BY-SA`) artist portraits** (using styled era/genre monogram medallions whenever an artist has no verified free portrait) — **Yes / No?**
+   - Ship MVP simultaneously to **Google Play (Android) + Web (`https://hiphopmaps.com` & `https://411appstore.com`, Firebase fallbacks `crimemaps-515702.web.app` & `appstore-411.web.app`)** first (with iOS following right after Apple Guideline 5.2 attribution review checklist sign-off), and display **only Wikimedia Commons license-verified (`PD` / `CC0` / `CC-BY` / `CC-BY-SA`) artist portraits** (using styled era/genre monogram medallions whenever an artist has no verified free portrait) — **Yes / No?**

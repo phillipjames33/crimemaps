@@ -10,81 +10,87 @@ Use this copy-paste kit together with [APP_STORE_COMPLIANCE.md](./APP_STORE_COMP
 | :--- | :--- | :--- | :--- |
 | **App Name** | 30 chars | 30 chars | `HipHop Maps` |
 | **Subtitle (iOS)** | — | 30 chars | `Music Roots, Streams & Safety` |
-| **Short Description (Android)** | 80 chars | — | `Top 10 Hip-Hop Cities, 200 Rappers, 164 Culture Spots, 130 Memorials & Safety.` |
+| **Short Description (Android)** | 80 chars | — | `Top 10 Hip-Hop Cities: 600 Rappers, DJs & Producers, 164 Spots & Civic Safety.` |
 | **Primary Category** | Music & Audio / Navigation | Music | Music (Secondary: Navigation / Reference) |
-| **Support URL** | Required | Required | `https://crimemaps-515702.web.app/` |
-| **Privacy Policy URL** | Required | Required | `https://crimemaps-515702.web.app/privacy.html` |
-| **Terms of Service / EULA URL** | Recommended | Required (Subscriptions) | `https://crimemaps-515702.web.app/terms.html` |
-| **Account Deletion & Free Removal URL** | Required (Data Safety) | Recommended | `https://crimemaps-515702.web.app/removal.html` |
+| **Support / Website URL** | Required | Required | `https://hiphopmaps.com/` *(Firebase fallback: `https://crimemaps-515702.web.app/`)* |
+| **Privacy Policy URL** | Required | Required | `https://hiphopmaps.com/privacy.html` |
+| **Terms of Service / EULA URL** | Recommended | Required (Subscriptions) | `https://hiphopmaps.com/terms.html` |
+| **Account Deletion & Free Removal URL** | Required (Data Safety) | Recommended | `https://hiphopmaps.com/removal.html` |
+| **411 AppStore Portal (AppDistro Protocol)** | Optional | Optional | `https://411appstore.com/` *(Firebase fallback: `https://appstore-411.web.app/`)* |
 | **Contact Email** | Required | Required | `phillip@crimemapsai.com` |
-| **Bundle / Package ID** | `com.crimemaps.crime_maps` | `com.crimemaps.crimeMaps` | Matches Firebase & RevenueCat (`CrimeMapsAi`) |
+| **Bundle / Package ID (NEVER CHANGE)** | `com.crimemaps.crime_maps` | `com.crimemaps.crimeMaps` | Matches Firebase & RevenueCat (`CrimeMapsAi`) |
 
 ### Apple App Store Keywords (99 / 100 chars)
 ```text
 hiphop,music roots,hip hop memorials,indie music,podcasts,civic safety,crime map,navigation,cameras
 ```
 
-### Full Description (Copy-Paste for Both Stores — verified <= 4,000 chars)
+### Full Description (Copy-Paste for Both Stores — verified 3,919 / 4,000 chars LF · 3,974 / 4,000 CRLF)
 ```text
 DISCLAIMER: HipHop Maps is an independent private application and is NOT affiliated with, endorsed by, or representing any government entity, police department, sheriff's office, or law enforcement agency.
 
-Explore the Top 10 Hip-Hop Cities on one dark car-nav map — 200 Top 20 Rappers, 164 Culture Spots, 130 Memorials, HipHop Family Tree, 100% indie local streams, AppDistro messenger sharing & a dedicated Crime tab.
+Explore America's Top 10 Hip-Hop Cities on hiphopmaps.com & one dark car-nav map — 600 ranked Rappers, DJs & Producers, 164 Culture Spots, 130 Memorials, HipHop Family Tree, 100% indie local streams, 411 AppStore sharing & an isolated Crime tab.
 
 TWO-TAB MAP (HIPHOP | CRIME)
-• HipHop Tab: Top 20 Rappers photo pins (#1–#20/city), 164 Culture Spots (Studios, Labels, Media/Radio, Venues/Clubs, Streetwear), 130 Memorials (110 in Top 10), Indie Streams & Hip-Hop Live Pins — zero crime bleed.
-• Crime Tab: 1-tap switch to live civic safety, incidents, mugshots, civic cameras & historical zones — zero hip-hop bleed.
+• HipHop Tab: Top 20 Rappers, DJs & Producers photo pins (#1–#20/city), 164 Culture Spots, 130 Memorials, Indie Streams & Hip-Hop Live Pins — zero crime bleed.
+• Crime Tab: 1-tap switch to 10-city official arrests, verified mugshots, Mugshots-Only filter, civic cameras & historical zones — zero hip-hop bleed.
 
-TOP 10 CITIES, 200 RAPPERS & HIPHOP FAMILY TREE
-• Covers Atlanta, New York, Chicago, Los Angeles, Detroit, Memphis, Houston, Dallas, Miami & Philadelphia with ranked Top 20 Rappers pinned to real neighborhoods, 30s Apple Music previews & cited roots back to 1920s Blues, Gospel, Jazz, Funk & Soul.
-• Save artists & Museum Trails to Bookmarks, build your Sonic DNA Passport & share live AppDistro cards in Apple Messages, Google Messages, WhatsApp & Telegram.
+TOP 10 CITIES, 600 ICONS & HIPHOP FAMILY TREE
+• Covers Atlanta, New York, Chicago, Los Angeles, Detroit, Memphis, Houston, Dallas, Miami & Philadelphia with 200 Rappers, 200 DJs & 200 Producers pinned to real neighborhoods, 30s Apple Music previews & cited roots back to 1920s Blues, Gospel, Jazz, Funk & Soul.
+• Save artists & Trails to Bookmarks and share 3-Way Debate cards via 411 AppStore (411appstore.com) in Apple Messages, Google Messages, WhatsApp & Telegram.
 
 INDIE STREAM/PODCAST & CREATOR PORTAL
-• Stream 100% creator-owned local music & podcasts with Glowing Creator Pins. Verified creators owning 100% of master & publishing rights upload MP3/WAV/M4A + clean art, tag up to 3 roots & get DMCA Safe Harbor protection.
+• Stream 100% creator-owned music & podcasts with Glowing Creator Pins. Creators owning 100% of rights upload MP3/WAV/M4A + SafeSearch art at hiphopmaps.com/creators with DMCA Safe Harbor protection.
 
-OFFICIAL PUBLIC DATA SOURCES
-Public records aggregated strictly from official open-data portals:
+OFFICIAL PUBLIC DATA SOURCES (30 PORTALS)
+Aggregated strictly from official open-data portals:
 • Chicago PD: https://data.cityofchicago.org/
+• NYPD Arrests: https://data.cityofnewyork.us/
+• LAPD Open Data: https://data.lacity.org/
+• Philadelphia PD: https://www.opendataphilly.org/
+• Atlanta PD: https://opendata.atlantapd.org/
+• Houston PD NIBRS: https://www.houstontx.gov/police/cs/index-2.htm
+• CrimeStoppers Memphis Warrants: https://www.memphismostwanted.org/
 • San Francisco PD: https://data.sfgov.org/
 • Dallas PD: https://www.dallasopendata.com/
 • Detroit PD: https://data.detroitmi.gov/
 • Memphis PD: https://data.memphistn.gov/
 • Miami-Dade Corrections: https://gis-mdc.opendata.arcgis.com/
 • FBI Wanted: https://www.fbi.gov/wanted
+• Texas DPS Most Wanted: https://www.dps.texas.gov/Texas10MostWanted/MostWanted/StillWanted
 • Oklahoma AG Most Wanted: https://oklahoma.gov/oag/news/okmostwanted.html
 • Oklahoma City PD: https://data.okc.gov/
-• Canadian County Sheriff (OKC Metro): https://www.ccsheriff.net/inmate-search
-• Texas DPS Most Wanted: https://www.dps.texas.gov/Texas10MostWanted/MostWanted/StillWanted
+• Canadian County Sheriff: https://www.ccsheriff.net/inmate-search
 • Lee County Sheriff (FL): https://www.sheriffleefl.org/booking-search/
 • Fulton County Jail (GA): https://sharefulton.fultoncountyga.gov/
 • King County Jail (WA): https://data.kingcounty.gov/
-• Charlotte-Mecklenburg PD: https://data.charlottenc.gov/
-• Metro Nashville PD: https://data.nashville.gov/
-• Las Vegas Metro PD: https://opendataportal-lasvegas.opendata.arcgis.com/
+• Charlotte PD: https://data.charlottenc.gov/
+• Nashville PD: https://data.nashville.gov/
+• Las Vegas PD: https://opendataportal-lasvegas.opendata.arcgis.com/
 • Columbus Police: https://opendata.columbus.gov/
-• Kansas City MO PD: https://data.kcmo.org/
+• Kansas City PD: https://data.kcmo.org/
 • Baton Rouge PD: https://data.brla.gov/
 • Gainesville PD: https://data.cityofgainesville.org/
 • INTERPOL Red Notices: https://www.interpol.int/How-we-work/Notices/Red-Notices/View-Red-Notices
-• JailBase County Jail API: https://www.jailbase.com/api/
-• OpenStreetMap Civic Data: https://www.openstreetmap.org/
+• JailBase API: https://www.jailbase.com/api/
+• OpenStreetMap: https://www.openstreetmap.org/
 
 CIVIC CAMERA TRANSPARENCY & PRIVACY AWARENESS
-• Maps public civic cameras (ALPR, DOT traffic, intersections) from OpenStreetMap via offline on-device spatial cache — zero continuous server GPS tracking and strict anti-doxxing blocking private residential cameras.
+• Maps public civic cameras (ALPR, DOT traffic, intersections) from OpenStreetMap via offline on-device cache — zero server GPS tracking & anti-doxxing blocking private homes.
 
-PRESUMPTION OF INNOCENCE & 100% FREE RECORD REMOVAL
-• Every person in any public booking/arrest entry is presumed innocent until proven guilty.
-• Entries expire automatically after 45 days. Record removal requests are ALWAYS 100% free with no login required.
+PRESUMPTION OF INNOCENCE & 100% FREE REMOVAL
+• Every person in any public arrest/booking record is presumed innocent until proven guilty. Records expire after 45 days. Removal is ALWAYS 100% free with no login at hiphopmaps.com/removal.html.
 
 HIPHOP MAPS PRO (OPTIONAL SUBSCRIPTION)
-• Upgrade (Monthly or Annual) for ad-free Indie Stream/Podcast, 3D Flyovers, 365-day heatmaps, unlimited geofence alerts & offline camera sync. Auto-renews unless canceled 24h before renewal.
+• Upgrade (Weekly/Monthly/Annual) for ad-free streams, 3D Flyovers, unlimited alert zones & offline camera sync. Auto-renews unless canceled 24h before renewal.
 ```
 
-### Release Notes (v1.0.0 (16) — verified 448 / 500 chars)
+### Release Notes (v1.0.0 (17) — verified 468 / 500 chars LF · 471 / 500 CRLF)
 ```text
-HipHop Maps v1.0.0 (16) — Top 20 Producers & 10-City Live Crime Edition:
-• 200 Top 20 Producers across all 10 cities (100% verified photos, Family Tree links, viral Debate cards & Claim Your Glowing Producer Pin)
-• Upgraded Crime Tab: live 10-city official arrests & verified mugshots, Mugshots-Only quick filter & 15m auto-sync
-• 200 Rappers, 200 DJs, 164 Culture Spots, 130 Memorials, Two-Tab HipHop | Crime Map & 100% free record removal
+HipHop Maps v1.0.0 (17) — hiphopmaps.com & 411 AppStore Edition:
+• Production custom domains live: hiphopmaps.com (Web App, Creators & Legal) + 411appstore.com (411 AppStore messenger app distribution)
+• 3-Way Top 20 Debate Cards (Rappers | DJs | Producers) shareable across iMessage, Google Messages, WhatsApp & Telegram
+• 600 ranked city icons (200 Rappers, 200 DJs, 200 Producers), 164 Culture Spots, 130 Memorials, 10-city live arrests/mugshots & 100% free removal
 ```
 
 ---
@@ -114,17 +120,18 @@ Create these exact Product IDs in **Google Play Console** (`com.crimemaps.crime_
 | **Device / Advertising ID** | Free tier only (AdMob) | Advertising (Free tier only; zero ads for Pro) | Disabled for Pro subscribers | Non-intrusive sponsor support on Free tier |
 
 - **Data encrypted in transit:** **Yes** (HTTPS/TLS across Firebase, Google Maps, RevenueCat).
-- **Users can request data & account deletion:** **Yes** — instant in-app **Delete Account Permanently** button inside the **Account** sheet (`AuthSheet`) AND web portal at `https://crimemaps-515702.web.app/removal.html`.
+- **Users can request data & account deletion:** **Yes** — instant in-app **Delete Account Permanently** button inside the **Account** sheet (`AuthSheet`) AND web portal at `https://hiphopmaps.com/removal.html` *(Firebase fallback: `https://crimemaps-515702.web.app/removal.html`)*.
 
 ---
 
 ## 4. Store Graphic Assets & Production Application Kit in Repository
 
 - **Google Play Hi-Res App Icon (`512 x 512`):** [assets/store/app_icon_512x512.png](../assets/store/app_icon_512x512.png) (plus Android `mipmap-*`, all 15 opaque iOS `AppIcon.appiconset` PNGs including `1024x1024`, and Web `icons/`)
-- **Rebranded HipHop Maps Feature Graphic (`1024 x 500`, 24-bit RGB PNG, zero alpha):** [assets/store/feature_graphic_1024x500.png](../assets/store/feature_graphic_1024x500.png) (mirrored as OpenGraph preview at `https://crimemaps-515702.web.app/og-card.png`)
+- **Rebranded HipHop Maps Feature Graphic (`1024 x 500`, 24-bit RGB PNG, zero alpha):** [assets/store/feature_graphic_1024x500.png](../assets/store/feature_graphic_1024x500.png) (mirrored as OpenGraph preview at `https://hiphopmaps.com/og-card.png`; **411 AppStore** OpenGraph preview at `https://411appstore.com/og-card.png`)
 - **Rebranded HipHop Maps Phone Screenshots (`1080 x 2100`, 24-bit RGB PNG, ratio `1.944 <= 2.0`, zero alpha):** [assets/store/screenshots/](../assets/store/screenshots/) (`01_hiphop_top20_map.png`, `02_culture_spots.png`, `03_hiphop_family_tree.png`, `04_crime_safety_tab.png`, `05_bookmarks_pro.png` + compressed Web `.jpg` mirrors in `hosting/screenshots/`)
-- **30-Second Vertical Launch Trailer (`1080 x 1920`, 30 fps, H.264/AAC, `5.58 MB`):** [marketing/HipHopMaps_Launch_Trailer_30s.mp4](../marketing/HipHopMaps_Launch_Trailer_30s.mp4) (hosted live at `https://crimemaps-515702.web.app/trailer.html`)
-- **Dec 24 Google Play Production Access Application Kit (Copy-Paste Questionnaire + Runbook):** [PLAY_PRODUCTION_APPLICATION_KIT.md](./PLAY_PRODUCTION_APPLICATION_KIT.md)
+- **30-Second Vertical Launch Trailer (`1080 x 1920`, 30 fps, H.264/AAC, `5.58 MB`):** [marketing/HipHopMaps_Launch_Trailer_30s.mp4](../marketing/HipHopMaps_Launch_Trailer_30s.mp4) (hosted live at `https://hiphopmaps.com/trailer.html`, fallback `https://crimemaps-515702.web.app/trailer.html`)
+- **Custom Domains Setup Runbook (`hiphopmaps.com` & `411appstore.com`):** [CUSTOM_DOMAINS_SETUP.md](./CUSTOM_DOMAINS_SETUP.md)
+- **Google Play Production Access Application Kit (Copy-Paste Questionnaire + Runbook):** [PLAY_PRODUCTION_APPLICATION_KIT.md](./PLAY_PRODUCTION_APPLICATION_KIT.md)
 
 ---
 

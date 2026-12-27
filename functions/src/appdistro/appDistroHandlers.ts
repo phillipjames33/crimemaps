@@ -1,5 +1,5 @@
 /**
- * AppDistro HTTP Handlers — Registry, Action Execution, 1200x630 Living Receipt PNG,
+ * 411 AppStore (AppDistro Protocol) HTTP Handlers — Registry, Action Execution, 1200x630 Living Receipt PNG,
  * and < 50 KB Universal Preview/WebView/OS Receipt Micro-Shell.
  */
 import * as fs from 'node:fs';
@@ -10,6 +10,9 @@ import { asRecord } from '../utils/json';
 import {
   APPDISTRO_ORIGIN,
   APPDISTRO_PROTOCOL,
+  APPSTORE_411_ALLOWED_ORIGINS,
+  APPSTORE_411_ORIGIN,
+  APPSTORE_411_PLATFORM_NAME,
   AppDistroReceipt,
   buildDefaultAppDistroReceipt,
   buildMessengerShareLinks,
@@ -17,11 +20,21 @@ import {
   getAppDistroApp,
   getAppDistroCatalog,
   getAppDistroReceipt,
+  getAppStore411Host,
+  getAppStore411Origin,
+  getHipHopMapsOrigin,
+  HIPHOP_MAPS_ORIGIN,
   submitAppDistroListing,
 } from './appDistroService';
 
 export const APPDISTRO_EMBED_CSP =
-  "frame-ancestors https://*.discordsays.com https://web.telegram.org https://*.telegram.org 'self'";
+  "frame-ancestors https://*.discordsays.com https://web.telegram.org https://*.telegram.org https://hiphopmaps.com https://411appstore.com https://appstore-411.web.app https://crimemaps-515702.web.app 'self'";
+
+const ALLOWED_CORS_ORIGIN_SET: ReadonlySet<string> = new Set([
+  ...APPSTORE_411_ALLOWED_ORIGINS,
+  'https://www.hiphopmaps.com',
+  'https://www.411appstore.com',
+]);
 
 export interface AppDistroHttpRequestLike {
   method: string;
@@ -93,12 +106,31 @@ function loadFontBuffers(): Uint8Array[] {
   return buffers;
 }
 
+function resolveCorsAllowOrigin(req: AppDistroHttpRequestLike): string {
+  const rawOrigin = req.headers?.['origin'];
+  const originStr =
+    typeof rawOrigin === 'string'
+      ? rawOrigin.trim().replace(/\/+$/, '')
+      : Array.isArray(rawOrigin) && typeof rawOrigin[0] === 'string'
+        ? rawOrigin[0].trim().replace(/\/+$/, '')
+        : '';
+  if (originStr.length > 0 && ALLOWED_CORS_ORIGIN_SET.has(originStr)) {
+    return originStr;
+  }
+  return '*';
+}
+
 function setCorsJsonHeaders(
+  req: AppDistroHttpRequestLike,
   res: AppDistroJsonResponseLike,
   methods: string,
   cacheControl: string,
 ): void {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const allowOrigin = resolveCorsAllowOrigin(req);
+  res.setHeader('Access-Control-Allow-Origin', allowOrigin);
+  if (allowOrigin !== '*') {
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', methods);
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Cache-Control', cacheControl);
@@ -261,7 +293,7 @@ export interface RunAppDistroRegistryDeps {
 
 export async function runAppDistroRegistry(deps: RunAppDistroRegistryDeps): Promise<void> {
   const { db, req, res } = deps;
-  setCorsJsonHeaders(res, 'GET, OPTIONS', 'public, max-age=30, s-maxage=60');
+  setCorsJsonHeaders(req, res, 'GET, OPTIONS', 'public, max-age=30, s-maxage=60');
 
   if (req.method === 'OPTIONS') {
     res.status(204).send('');
@@ -278,12 +310,12 @@ export async function runAppDistroRegistry(deps: RunAppDistroRegistryDeps): Prom
   if (appId !== null) {
     const app = await getAppDistroApp(db, appId);
     if (app === null) {
-      res.status(404).json({ ok: false, error: `App "${appId}" not found in AppDistro registry.` });
+      res.status(404).json({ ok: false, error: `App "${appId}" not found in 411 AppStore registry.` });
       return;
     }
     res.status(200).json({
       ok: true,
-      platform: 'AppDistro',
+      platform: APPSTORE_411_PLATFORM_NAME,
       protocol: APPDISTRO_PROTOCOL,
       app,
     });
@@ -293,7 +325,7 @@ export async function runAppDistroRegistry(deps: RunAppDistroRegistryDeps): Prom
   const apps = await getAppDistroCatalog(db);
   res.status(200).json({
     ok: true,
-    platform: 'AppDistro',
+    platform: APPSTORE_411_PLATFORM_NAME,
     protocol: APPDISTRO_PROTOCOL,
     flagshipAppId: 'hiphop-maps',
     count: apps.length,
@@ -312,7 +344,7 @@ export interface RunAppDistroExecuteDeps {
 
 export async function runAppDistroExecute(deps: RunAppDistroExecuteDeps): Promise<void> {
   const { db, req, res } = deps;
-  setCorsJsonHeaders(res, 'POST, OPTIONS', 'no-store');
+  setCorsJsonHeaders(req, res, 'POST, OPTIONS', 'no-store');
 
   if (req.method === 'OPTIONS') {
     res.status(204).send('');
@@ -368,7 +400,7 @@ export async function runAppDistroExecute(deps: RunAppDistroExecuteDeps): Promis
 
   res.status(200).json({
     ok: true,
-    platform: 'AppDistro',
+    platform: APPSTORE_411_PLATFORM_NAME,
     receipt: result.receipt,
     identity: {
       capUid: result.identity.capUid,
@@ -401,7 +433,7 @@ function extractClientIp(req: AppDistroHttpRequestLike): string {
 
 export async function runAppDistroSubmitApp(deps: RunAppDistroSubmitAppDeps): Promise<void> {
   const { db, req, res } = deps;
-  setCorsJsonHeaders(res, 'POST, OPTIONS', 'no-store');
+  setCorsJsonHeaders(req, res, 'POST, OPTIONS', 'no-store');
 
   if (req.method === 'OPTIONS') {
     res.status(204).send('');
@@ -465,17 +497,17 @@ function buildTop20RankedDebateOgSvg(
           glow1Op: '0.16',
           gridStroke: 'rgba(245,158,11,0.09)',
           frameStroke: 'rgba(245,158,11,0.52)',
-          pillW: 634,
+          pillW: 642,
           pillFill: 'rgba(245,158,11,0.22)',
           pillStroke: '#F59E0B',
           dotFill: '#FBBF24',
-          headerText: 'APPDISTRO × HIPHOP MAPS • TOP 20 PRODUCERS DEBATE',
-          headerFontSize: 17,
-          cityX: 702,
-          cityW: 216,
+          headerText: '411 APPSTORE × HIPHOP MAPS • TOP 20 PRODUCERS DEBATE',
+          headerFontSize: 16,
+          cityX: 708,
+          cityW: 212,
           citySlice: 18,
-          voteX: 930,
-          voteW: 214,
+          voteX: 932,
+          voteW: 212,
           voteFill: 'rgba(251,191,36,0.16)',
           voteStroke: 'rgba(251,191,36,0.55)',
           voteTextFill: '#FEF08A',
@@ -506,17 +538,17 @@ function buildTop20RankedDebateOgSvg(
             glow1Op: '0.16',
             gridStroke: 'rgba(139,92,246,0.09)',
             frameStroke: 'rgba(139,92,246,0.48)',
-            pillW: 590,
+            pillW: 610,
             pillFill: 'rgba(139,92,246,0.22)',
             pillStroke: '#8B5CF6',
             dotFill: '#06B6D4',
-            headerText: 'APPDISTRO × HIPHOP MAPS • TOP 20 DJS DEBATE',
-            headerFontSize: 18,
-            cityX: 660,
-            cityW: 236,
+            headerText: '411 APPSTORE × HIPHOP MAPS • TOP 20 DJS DEBATE',
+            headerFontSize: 17,
+            cityX: 678,
+            cityW: 224,
             citySlice: 20,
-            voteX: 910,
-            voteW: 234,
+            voteX: 914,
+            voteW: 230,
             voteFill: 'rgba(6,182,212,0.16)',
             voteStroke: 'rgba(6,182,212,0.52)',
             voteTextFill: '#A5F3FC',
@@ -546,17 +578,17 @@ function buildTop20RankedDebateOgSvg(
             glow1Op: '0.12',
             gridStroke: 'rgba(245,158,11,0.06)',
             frameStroke: 'rgba(245,158,11,0.34)',
-            pillW: 560,
+            pillW: 584,
             pillFill: 'rgba(16,185,129,0.16)',
             pillStroke: '#10B981',
             dotFill: '#F59E0B',
-            headerText: 'APPDISTRO × HIPHOP MAPS • TOP 20 DEBATE',
-            headerFontSize: 18,
-            cityX: 632,
-            cityW: 248,
+            headerText: '411 APPSTORE × HIPHOP MAPS • TOP 20 DEBATE',
+            headerFontSize: 17,
+            cityX: 652,
+            cityW: 234,
             citySlice: 22,
-            voteX: 894,
-            voteW: 250,
+            voteX: 898,
+            voteW: 246,
             voteFill: 'rgba(56,189,248,0.14)',
             voteStroke: 'rgba(56,189,248,0.45)',
             voteTextFill: '#BAE6FD',
@@ -598,7 +630,7 @@ function buildTop20RankedDebateOgSvg(
   const qrX = width - qrSize - 56;
   const qrY = 304;
   const qrBlock = buildQrSvgPath(receipt.shareUrl, qrX, qrY, qrSize);
-  const shortDisplay = `crimemaps-515702.web.app/d/hiphop-maps/${receipt.receiptId}`;
+  const shortDisplay = `${getAppStore411Host()}/d/hiphop-maps/${receipt.receiptId}`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
@@ -690,8 +722,8 @@ export function buildAppDistroReceiptOgSvg(receipt: AppDistroReceipt): string {
 
   const brandHeader =
     receipt.appId === 'hiphop-maps'
-      ? 'APPDISTRO × HIPHOP MAPS'
-      : `APPDISTRO × ${receipt.appName.toUpperCase()}`;
+      ? '411 APPSTORE × HIPHOP MAPS'
+      : `411 APPSTORE × ${receipt.appName.toUpperCase()}`;
 
   const titleLines = wrapLines(receipt.title, 28, 2);
   const subLines = wrapLines(receipt.subtitle, 54, 2);
@@ -729,7 +761,7 @@ export function buildAppDistroReceiptOgSvg(receipt: AppDistroReceipt): string {
   const qrX = width - qrSize - 56;
   const qrY = height - qrSize - 56;
   const qrBlock = buildQrSvgPath(receipt.shareUrl, qrX, qrY, qrSize);
-  const shortDisplay = `crimemaps-515702.web.app/d/${receipt.appId}/${receipt.receiptId}`;
+  const shortDisplay = `${getAppStore411Host()}/d/${receipt.appId}/${receipt.receiptId}`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
@@ -843,7 +875,7 @@ export async function runRenderAppDistroOg(deps: RunRenderAppDistroOgDeps): Prom
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Content-Disposition',
-    `inline; filename="appdistro-${receipt.appId}-${receipt.receiptId}.png"`,
+    `inline; filename="411appstore-${receipt.appId}-${receipt.receiptId}.png"`,
   );
   res.status(200).send(req.method === 'HEAD' ? Buffer.alloc(0) : png);
 }
@@ -851,6 +883,9 @@ export async function runRenderAppDistroOg(deps: RunRenderAppDistroOgDeps): Prom
 // ───────────────────── 4. < 50 KB Receipt Micro-Shell ─────────────────────
 
 export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
+  const hiphopOrigin = getHipHopMapsOrigin();
+  const appStoreOrigin = getAppStore411Origin();
+  const appStoreHost = getAppStore411Host();
   const lowerId = receipt.receiptId.toLowerCase();
   const isProducerDebate =
     lowerId.startsWith('debate-producers-') || receipt.action === 'top20_producers_debate';
@@ -864,12 +899,12 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
     receipt.action === 'top20_debate';
   const shortCityName = (receipt.cityLabel.split(',')[0] ?? receipt.cityLabel).trim() || 'Your City';
   const ogTitle = isProducerDebate
-    ? `${receipt.title} — Top 20 Producers Debate | AppDistro × ${receipt.appName}`
+    ? `${receipt.title} — Top 20 Producers Debate | 411 AppStore × ${receipt.appName}`
     : isDjDebate
-      ? `${receipt.title} — Top 20 DJs Debate | AppDistro × ${receipt.appName}`
+      ? `${receipt.title} — Top 20 DJs Debate | 411 AppStore × ${receipt.appName}`
       : isDebate
-        ? `${receipt.title} — Top 20 Debate | AppDistro × ${receipt.appName}`
-        : `${receipt.title} | AppDistro × ${receipt.appName}`;
+        ? `${receipt.title} — Top 20 Debate | 411 AppStore × ${receipt.appName}`
+        : `${receipt.title} | 411 AppStore × ${receipt.appName}`;
   const ogDescription = isProducerDebate
     ? `${receipt.cityLabel} • WHO MADE THE HARDEST BEATS? VOTE & DEBATE LIVE`
     : isDjDebate
@@ -886,7 +921,7 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
       ? `${receipt.cityLabel} Top 20 DJs on HipHop Maps — Who runs the turntables? Vote & debate live:`
       : isDebate
         ? `${receipt.cityLabel} Top 20 Rappers on HipHop Maps — Who did we miss? Vote & debate live:`
-        : `${receipt.title} (${receipt.cityLabel}) via AppDistro × ${receipt.appName}:`;
+        : `${receipt.title} (${receipt.cityLabel}) via 411 AppStore × ${receipt.appName}:`;
   const shareLinks = buildMessengerShareLinks({
     url: receipt.shareUrl,
     text: shareMessage,
@@ -917,14 +952,16 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
       : isDebate
         ? 'Open Full Top 20 on HipHop Maps &rarr;'
         : `Open in ${escapeHtml(receipt.appName)} &rarr;`;
+  const creatorsUrl = `${hiphopOrigin}/creators`;
+  const removalUrl = `${hiphopOrigin}/removal.html`;
   const creatorClaimCta = isProducerDebate
-    ? `<a class="btn producer-claim" href="/creators">Producer in ${escapeHtml(shortCityName)}? Claim Your Glowing Pin →</a>`
+    ? `<a class="btn producer-claim" href="${escapeHtml(creatorsUrl)}">Producer in ${escapeHtml(shortCityName)}? Claim Your Glowing Pin →</a>`
     : isDjDebate
-      ? `<a class="btn dj-claim" href="/creators">DJ in ${escapeHtml(shortCityName)}? Claim Your Glowing Pin →</a>`
+      ? `<a class="btn dj-claim" href="${escapeHtml(creatorsUrl)}">DJ in ${escapeHtml(shortCityName)}? Claim Your Glowing Pin →</a>`
       : '';
 
   const complianceBanner = receipt.presumedInnocentNotice
-    ? `<div class="callout">${escapeHtml(receipt.presumedInnocentNotice)} <a href="/removal.html">Request 100% Free Removal &rarr;</a></div>`
+    ? `<div class="callout">${escapeHtml(receipt.presumedInnocentNotice)} <a href="${escapeHtml(removalUrl)}">Request 100% Free Removal &rarr;</a></div>`
     : '';
 
   return `<!DOCTYPE html>
@@ -945,7 +982,8 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
   <meta name="twitter:title" content="${escapeHtml(ogTitle)}">
   <meta name="twitter:description" content="${escapeHtml(ogDescription)}">
   <meta name="twitter:image" content="${escapeHtml(ogImageVersioned)}">
-  <link rel="manifest" href="/.well-known/chatapp.json">
+  <link rel="canonical" href="${escapeHtml(receipt.shareUrl)}">
+  <link rel="manifest" href="${escapeHtml(appStoreOrigin)}/.well-known/chatapp.json">
   <style>
     :root{color-scheme:dark}
     *{box-sizing:border-box}
@@ -984,12 +1022,12 @@ export function buildAppDistroReceiptHtml(receipt: AppDistroReceipt): string {
 <body>
   <main>
     <div class="topbar">
-      <a class="brand" href="/appdistro">APPDISTRO &times; ${escapeHtml(receipt.appName.toUpperCase())}</a>
-      <a class="btn" href="/appdistro">About AppDistro</a>
+      <a class="brand" href="${escapeHtml(appStoreOrigin)}/">411 APPSTORE &times; ${escapeHtml(receipt.appName.toUpperCase())}</a>
+      <a class="btn" href="${escapeHtml(appStoreOrigin)}/">About 411 AppStore</a>
     </div>
     <section class="card">
       <div class="pill-row">
-        <span class="pill gold">Distributed via AppDistro</span>
+        <span class="pill gold">Distributed via 411 AppStore (${escapeHtml(appStoreHost)})</span>
         <span class="pill">${escapeHtml(receipt.cityLabel)}</span>
         <span class="pill green">${escapeHtml(receipt.action)} &bull; rev v${receipt.stateRev}</span>
       </div>
@@ -1070,4 +1108,8 @@ export async function runRenderAppDistroReceipt(
   res.status(200).send(req.method === 'HEAD' ? '' : html);
 }
 
-export { APPDISTRO_ORIGIN };
+export {
+  APPDISTRO_ORIGIN,
+  APPSTORE_411_ORIGIN,
+  HIPHOP_MAPS_ORIGIN,
+};

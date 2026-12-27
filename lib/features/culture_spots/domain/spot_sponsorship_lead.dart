@@ -6,9 +6,9 @@
 /// mobile, web, headless tests, and external distribution adapters.
 library;
 
-/// Base AppDistro receipt URL for HipHop Maps viral Top 20 Debate cards.
+/// Base 411 AppStore receipt URL for HipHop Maps viral Top 20 Debate cards.
 const String kTop20DebateBaseUrl =
-    'https://crimemaps-515702.web.app/d/hiphop-maps';
+    'https://411appstore.com/d/hiphop-maps';
 
 /// B2B local business sponsorship tiers for Hip-Hop Culture Spots.
 enum SponsorshipTier {

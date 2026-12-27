@@ -359,7 +359,7 @@ void main() {
                   .toList(),
               expectedTop5Names[citySlug],
               reason:
-                  'Top 5 mismatch for $citySlug vs AppDistro backend parity',
+                  'Top 5 mismatch for $citySlug vs 411 AppStore backend parity',
             );
           }
 
@@ -444,7 +444,7 @@ void main() {
 
   group('Top 20 Producer debate share payload & messenger links', () {
     test(
-      'builds canonical AppDistro debate-producers URL and messenger links',
+      'builds canonical 411 AppStore debate-producers URL and messenger links',
       () {
         final payload = buildTop20ProducerDebateSharePayload(
           citySlug: 'New_York',
@@ -456,7 +456,7 @@ void main() {
 
         expect(
           payload.url,
-          'https://crimemaps-515702.web.app/d/hiphop-maps/debate-producers-new_york',
+          'https://411appstore.com/d/hiphop-maps/debate-producers-new_york',
         );
         expect(
           payload.message,
@@ -488,7 +488,7 @@ void main() {
       );
       expect(
         payload.url,
-        'https://crimemaps-515702.web.app/d/hiphop-maps/debate-producers-atlanta',
+        'https://411appstore.com/d/hiphop-maps/debate-producers-atlanta',
       );
       expect(payload.message, contains("Atlanta's Top 20 Producers"));
       expect(payload.message, contains('Top 20 Producer'));

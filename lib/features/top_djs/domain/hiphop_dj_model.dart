@@ -6,9 +6,9 @@
 /// across mobile, web, headless tests, and external distribution adapters.
 library;
 
-/// Base AppDistro receipt URL for HipHop Maps viral Top 20 DJ Debate cards.
+/// Base 411 AppStore receipt URL for HipHop Maps viral Top 20 DJ Debate cards.
 const String kTop20DjDebateBaseUrl =
-    'https://crimemaps-515702.web.app/d/hiphop-maps';
+    'https://411appstore.com/d/hiphop-maps';
 
 /// Primary discipline / specialty classification for a Hip-Hop DJ.
 enum DjSpecialty {

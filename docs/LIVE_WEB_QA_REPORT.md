@@ -1,5 +1,7 @@
 # Live Production Web App & AppDistro Visual/Functional QA Audit
 
+> Domain Update (Dec 27, 2026): Production custom domains are now `https://hiphopmaps.com` (HipHop Maps) and `https://411appstore.com` (411 AppStore); Firebase fallback origins `crimemaps-515702.web.app` and `appstore-411.web.app` remain active.
+
 - **Target Production Origin:** `https://crimemaps-515702.web.app`
 - **Audit Scope:** Production Hosting routes, AppDistro CAP API & OG cards, 10-City Top 20 Rapper & Memorial CDN/Proxy portrait audit (spot-check + full-catalog `GET` scan), Hosting HTML/asset link & brand-string verification, and read-only Flutter Web/Mobile portrait-pin code inspection.
 - **Deployed Flutter Web Build Verified:** `/app/version.json` -> `1.0.0+13` (`main.dart.js`: `5,299,357 B`, `flutter_bootstrap.js`: `9,739 B`, `env_config.js`: `81 B` JS).

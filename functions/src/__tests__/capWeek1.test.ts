@@ -49,12 +49,13 @@ describe('CAP Week 1 — Dynamic OG Cards, SSR Micro-Shell & Zero-Login Actions'
       upvotes: 14,
       commentCount: 6,
       isRedacted: false,
-      shortUrl: 'crimemaps-515702.web.app/p/pin_okc_1',
+      shortUrl: 'hiphopmaps.com/p/pin_okc_1',
       mode: 'og',
     });
     expect(incidentSvg).toContain('HIPHOP MAPS');
     expect(incidentSvg).toContain('PRESUMED INNOCENT');
-    expect(incidentSvg).toContain('crimemaps-515702.web.app/p/pin_okc_1');
+    expect(incidentSvg).toContain('hiphopmaps.com/p/pin_okc_1');
+    expect(incidentSvg).toContain('DISTRIBUTED VIA 411 APPSTORE • 411APPSTORE.COM');
     expect(incidentSvg).toContain('UPVOTES: 14');
 
     const png = await renderPinOgPng({
@@ -66,7 +67,7 @@ describe('CAP Week 1 — Dynamic OG Cards, SSR Micro-Shell & Zero-Login Actions'
       upvotes: 14,
       commentCount: 6,
       isRedacted: false,
-      shortUrl: 'crimemaps-515702.web.app/p/pin_okc_1',
+      shortUrl: 'hiphopmaps.com/p/pin_okc_1',
       mode: 'og',
     });
     expect(png.length).toBeGreaterThan(2000);
@@ -163,7 +164,9 @@ describe('CAP Week 1 — Dynamic OG Cards, SSR Micro-Shell & Zero-Login Actions'
     expect(headers['content-security-policy']).toContain('frame-ancestors');
     expect(headers['content-security-policy']).toContain('web.telegram.org');
     expect(html).toContain('Episode 1: Black Facts • Atlanta, GA | HipHop Maps Live Pin');
-    expect(html).toContain('/api/og/pin/pin_track_1.png?v=');
+    expect(html).toContain('https://hiphopmaps.com/api/og/pin/pin_track_1.png?v=');
+    expect(html).toContain('<meta property="og:url" content="https://hiphopmaps.com/p/pin_track_1">');
+    expect(html).toContain('<link rel="canonical" href="https://hiphopmaps.com/p/pin_track_1">');
     expect(html).toContain('window.__CAP_BOOTSTRAP__=');
     expect(html).toContain('ep1.m4a');
   });

@@ -802,7 +802,7 @@ class _VerticalPinFeedSheetState extends ConsumerState<VerticalPinFeedSheet>
     final shareText =
         '${artist.name} (${artist.eraLabel}) • ${artist.originDisplay} — '
         'Explore their Hip-Hop family tree on HipHop Maps: '
-        'https://hiphopmaps.app/roots/a/${artist.mbid}';
+        'https://hiphopmaps.com/app/#/roots/a/${artist.mbid}';
     unawaited(
       showModalBottomSheet<void>(
         context: context,
@@ -2004,7 +2004,7 @@ class _LegendDetailCard extends StatelessWidget {
                             ),
                           ),
                           const Text(
-                            'Share live voting card to group chats & social feeds',
+                            'Share live 411 AppStore voting card to group chats & social feeds',
                             style: TextStyle(
                               color: AppTheme.textSecondary,
                               fontSize: 11.5,
@@ -3129,7 +3129,7 @@ class _DjDetailCard extends StatelessWidget {
                             ),
                           ),
                           const Text(
-                            'Share live DJ ranking card to group chats & social feeds',
+                            'Share live 411 AppStore DJ ranking card to group chats & social feeds',
                             style: TextStyle(
                               color: AppTheme.textSecondary,
                               fontSize: 11.5,
@@ -4015,7 +4015,7 @@ class _ProducerDetailCard extends StatelessWidget {
                             ),
                           ),
                           const Text(
-                            'Share live producer ranking card to group chats & social feeds',
+                            'Share live 411 AppStore producer ranking card to group chats & social feeds',
                             style: TextStyle(
                               color: AppTheme.textSecondary,
                               fontSize: 11.5,

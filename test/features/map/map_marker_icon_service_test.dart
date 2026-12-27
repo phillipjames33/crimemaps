@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crime_maps/core/config/app_env.dart';
+import 'package:crime_maps/core/config/compliance_constants.dart';
 import 'package:crime_maps/features/map/presentation/map_marker_icon_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -511,5 +512,102 @@ void main() {
         isFalse,
       );
     });
+
+    test(
+      'zero-downtime mugshot proxy resolves Firebase CDN on mobile/localhost and relative path on hosted Web',
+      () {
+        expect(
+          AppEnv.mugshotPhotoProxyUrl,
+          equals('https://crimemaps-515702.web.app/api/mugshot-proxy'),
+        );
+        expect(AppEnv.hipHopMapsOrigin, equals('https://hiphopmaps.com'));
+        expect(AppEnv.appStore411Origin, equals('https://411appstore.com'));
+
+        const sampleFbi = 'https://www.fbi.gov/wanted/sample.jpg';
+        final encodedSample = Uri.encodeQueryComponent(sampleFbi);
+
+        // Hosted Web (hiphopmaps.com or crimemaps-515702.web.app) resolves relative path.
+        expect(
+          AppEnv.resolveMugshotImageUrl(
+            sampleFbi,
+            isWebOverride: true,
+            baseUriOverride: Uri.parse('https://hiphopmaps.com/app/'),
+          ),
+          equals('/api/mugshot-proxy?url=$encodedSample'),
+        );
+        expect(
+          AppEnv.resolveMugshotImageUrl(
+            sampleFbi,
+            isWebOverride: true,
+            baseUriOverride: Uri.parse('https://crimemaps-515702.web.app/app/'),
+          ),
+          equals('/api/mugshot-proxy?url=$encodedSample'),
+        );
+
+        // Localhost Web dev harness falls back to Firebase CDN proxy URL.
+        expect(
+          AppEnv.resolveMugshotImageUrl(
+            sampleFbi,
+            isWebOverride: true,
+            baseUriOverride: Uri.parse('http://localhost:8080/'),
+          ),
+          equals(
+            'https://crimemaps-515702.web.app/api/mugshot-proxy?url=$encodedSample',
+          ),
+        );
+
+        // Native mobile with forceProxy routes via Firebase CDN proxy URL.
+        expect(
+          AppEnv.resolveMugshotImageUrl(
+            sampleFbi,
+            forceProxy: true,
+            isWebOverride: false,
+          ),
+          equals(
+            'https://crimemaps-515702.web.app/api/mugshot-proxy?url=$encodedSample',
+          ),
+        );
+
+        // Custom-domain & relative proxy URLs are recognized and never double-wrapped.
+        const customProxyUrls = <String>[
+          'https://hiphopmaps.com/api/mugshot-proxy?url=https%3A%2F%2Fwww.fbi.gov%2Fwanted%2Fsample.jpg',
+          'https://411appstore.com/api/mugshot-proxy?url=https%3A%2F%2Fwww.fbi.gov%2Fwanted%2Fsample.jpg',
+          '/api/mugshot-proxy?url=https%3A%2F%2Fwww.fbi.gov%2Fwanted%2Fsample.jpg',
+        ];
+        for (final url in customProxyUrls) {
+          expect(AppEnv.isMugshotProxyUrl(url), isTrue, reason: url);
+          expect(AppEnv.unwrapMugshotProxyUrl(url), sampleFbi, reason: url);
+          expect(
+            AppEnv.resolveMugshotImageUrl(url, forceProxy: true),
+            url,
+            reason: url,
+          );
+        }
+
+        // Canonical legal & web portal URLs point to https://hiphopmaps.com.
+        expect(ComplianceConstants.webRootUrl, 'https://hiphopmaps.com/');
+        expect(ComplianceConstants.webAppUrl, 'https://hiphopmaps.com/app/');
+        expect(
+          ComplianceConstants.creatorPortalUrl,
+          'https://hiphopmaps.com/creators',
+        );
+        expect(
+          ComplianceConstants.privacyPolicyUrl,
+          'https://hiphopmaps.com/privacy.html',
+        );
+        expect(
+          ComplianceConstants.termsOfServiceUrl,
+          'https://hiphopmaps.com/terms.html',
+        );
+        expect(
+          ComplianceConstants.freeRemovalPortalUrl,
+          'https://hiphopmaps.com/removal.html',
+        );
+        expect(
+          ComplianceConstants.genericTrackCoverUrl,
+          'https://hiphopmaps.com/generic-cover.png',
+        );
+      },
+    );
   });
 }

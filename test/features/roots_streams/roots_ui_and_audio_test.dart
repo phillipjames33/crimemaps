@@ -334,9 +334,9 @@ void main() {
               'ok': true,
               'id': 'dna_test_123',
               'kind': 'dna',
-              'shareUrl': 'https://crimemaps-515702.web.app/r/dna/dna_test_123',
+              'shareUrl': 'https://hiphopmaps.com/r/dna/dna_test_123',
               'ogImageUrl':
-                  'https://crimemaps-515702.web.app/api/og/roots/dna/dna_test_123.png',
+                  'https://hiphopmaps.com/api/og/roots/dna/dna_test_123.png',
             }),
             201,
           );
@@ -462,7 +462,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(shareCalls, 1);
         expect(
-          find.text('https://crimemaps-515702.web.app/r/dna/dna_test_123'),
+          find.text('https://hiphopmaps.com/r/dna/dna_test_123'),
           findsOneWidget,
         );
 

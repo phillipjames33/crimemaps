@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "crimemaps-515702"
+  },
+  "targets": {
+    "crimemaps-515702": {
+      "hosting": {
+        "hiphopmaps": [
+          "crimemaps-515702"
+        ],
+        "appstore411": [
+          "appstore-411"
+        ]
+      }
+    }
   }
 }

@@ -1,6 +1,6 @@
-# Crime Maps — App Store & Google Play Compliance Review Notes
+# HipHop Maps — App Store & Google Play Compliance Review Notes
 
-Use the sections below when submitting **Crime Maps** to **Apple App Store Connect** and **Google Play Console**. Every guardrail documented here is enforced in Flutter UI code, Firestore/Storage security rules, and Firebase Cloud Functions v2.
+Use the sections below when submitting **HipHop Maps** *(Android package `com.crimemaps.crime_maps`, iOS bundle `com.crimemaps.crimeMaps`, formerly alpha `Crime Maps`)* to **Apple App Store Connect** and **Google Play Console**. Every guardrail documented here is enforced in Flutter UI code, Firestore/Storage security rules, and Firebase Cloud Functions v2.
 
 ---
 
@@ -49,10 +49,13 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
 ## 6. Hosted Legal Portal, In-App Account Deletion (Guideline 5.1.1(v)) & Subscription Disclosures (Guideline 3.1.2(c))
 
 - **Live Hosted Legal & Transparency Portal (Firebase Hosting — `crimemaps-515702`):**
-  - Overview & Support URL: `https://crimemaps-515702.web.app/`
-  - Privacy Policy URL (App Store Connect & Google Play Data Safety): `https://crimemaps-515702.web.app/privacy.html`
-  - Terms of Service & DMCA Policy URL: `https://crimemaps-515702.web.app/terms.html`
-  - 100% Free Record Removal & Web Account Deletion URL (Google Play Account Deletion): `https://crimemaps-515702.web.app/removal.html`
+  - Overview & Support URL: `https://hiphopmaps.com/`
+  - Privacy Policy URL (App Store Connect & Google Play Data Safety): `https://hiphopmaps.com/privacy.html`
+  - Terms of Service & DMCA Policy URL: `https://hiphopmaps.com/terms.html`
+  - 100% Free Record Removal & Web Account Deletion URL (Google Play Account Deletion): `https://hiphopmaps.com/removal.html`
+  - AdMob Verification URL: `https://hiphopmaps.com/app-ads.txt`
+  - 411 AppStore Messenger Distribution Portal (AppDistro Protocol): `https://411appstore.com/` (`https://411appstore.com/.well-known/chatapp.json`)
+  - **Live Firebase Staging / Fallback Origins:** `https://crimemaps-515702.web.app/` (Hosting site `crimemaps-515702`, target `hiphopmaps`) and `https://appstore-411.web.app/` (Hosting site `appstore-411`, target `appstore411`). See [CUSTOM_DOMAINS_SETUP.md](./CUSTOM_DOMAINS_SETUP.md).
 - **Public Contact & Compliance Email:** `phillip@crimemapsai.com`
 - **In-App Permanent Account Deletion (Apple Guideline 5.1.1(v)):** Signed-in users can permanently delete their Firebase Auth account and `users/{uid}` Firestore profile directly inside the **Account** sheet (`AuthSheet` -> **Delete Account Permanently** with confirmation dialog). Guest browsing and 100% free record removal never require an account.
 - **Paywall Legal Disclosures (Apple Guideline 3.1.2(c)):** `PaywallScreen` displays auto-renewal cancellation terms alongside clickable **Privacy Policy**, **Terms of Service**, and **Free Record Removal** links. Paid Photorealistic 3D Tiles flyover (`StreetView3dScreen`) is gated to Crime Maps Pro while standard Maps SDK navigation and external Street View remain free.
@@ -61,20 +64,26 @@ Use the sections below when submitting **Crime Maps** to **Apple App Store Conne
 
 ## 7. Coast-to-Coast Hip-Hop Memorials — Documentary Framing & Open-License Photography
 
-- **Neutral Documentary Content:** The **Hip-Hop Memorials** directory and map portrait pins present 69 publicly documented U.S. cultural history locations across 30 U.S. cities using neutral journalistic summaries, verified public intersections/addresses, non-graphic Google Street View landmark views, and public police/court/press citations.
-- **Commercial-Safe Free-Licensed Photos & Visible Attribution:** All 41 bundled images in `assets/memorials/` are verified Public Domain, CC0, CC BY, CC BY-SA, or Wikimedia Attribution photographs (zero copyrighted press agency photos, zero Wikipedia non-free fair use, zero Non-Commercial `NC` licenses); the remaining 28 entries without free-licensed Commons portraits intentionally render clean gold-ring initials pins without misattributed imagery. Every card displays visible creator and license attribution on-screen and inside the tap-to-view portrait dialog, backed by the full source registry in [assets/memorials/ATTRIBUTION.md](../assets/memorials/ATTRIBUTION.md).
-- **Official Open-Data Arrest, Booking & Warrant Sources:** Public crime, booking, and warrant entries come strictly from 24 official municipal, county, state, federal, and international public open-data feeds (including Texas DPS Most Wanted, Canadian County Sheriff's Office OKC Metro, Oklahoma Attorney General Most Wanted, Oklahoma City PD, FBI Wanted API, Lee/Fulton/King/Miami-Dade County bookings, Chicago/SF/Dallas/Detroit/Memphis/Charlotte/Nashville/Las Vegas/Columbus/Kansas City/Baton Rouge/Gainesville PD open data, INTERPOL Red Notices, JailBase U.S. County Jail API, and OpenStreetMap) — never commercial mugshot aggregator scraping.
+- **Neutral Documentary Content:** The **Hip-Hop Memorials** directory and map portrait pins present **130 publicly documented U.S. cultural history locations** (including 110 across the Top 10 Hip-Hop Cities) using neutral journalistic summaries, verified public intersections/addresses, non-graphic Google Street View landmark views, and public police/court/press citations.
+- **Commercial-Safe Free-Licensed Photos & Verified Portraits:** All 41 bundled images in `assets/memorials/` are verified Public Domain, CC0, CC BY, CC BY-SA, or Wikimedia Attribution photographs (zero copyrighted press agency photos, zero Wikipedia non-free fair use, zero Non-Commercial `NC` licenses), complemented by verified open-CDN portraits. Every card displays visible attribution where applicable, backed by the full source registry in [assets/memorials/ATTRIBUTION.md](../assets/memorials/ATTRIBUTION.md).
+- **Official Open-Data Arrest, Booking & Warrant Sources:** Public crime, booking, and warrant entries come strictly from **30 official municipal, county, state, federal, and international public open-data feeds** (including NYPD Arrests YTD, LAPD NIBRS, Philadelphia PD, Atlanta PD, Houston PD NIBRS, CrimeStoppers Memphis & Shelby County Warrants, Texas DPS Most Wanted, Canadian County Sheriff's Office OKC Metro, Oklahoma Attorney General Most Wanted, Oklahoma City PD, FBI Wanted API across all 10 field offices, Lee/Fulton/King/Miami-Dade County bookings, Chicago/SF/Dallas/Detroit/Memphis/Charlotte/Nashville/Las Vegas/Columbus/Kansas City/Baton Rouge/Gainesville PD open data, INTERPOL Red Notices, JailBase U.S. County Jail API, and OpenStreetMap) — never commercial mugshot aggregator scraping.
 
 ---
 
 ## 8. Google Play Misleading Claims Policy — Non-Government Disclaimer & Official Source Links
 
-- **Prominent Non-Government Disclaimer:** Crime Maps is an independent private application and is **not affiliated with, endorsed by, or representing any government entity, police department, or law enforcement agency**. This disclaimer is displayed prominently at the top of:
+- **Prominent Non-Government Disclaimer:** HipHop Maps is an independent private application and is **not affiliated with, endorsed by, or representing any government entity, police department, or law enforcement agency**. This disclaimer is displayed prominently at the top of:
   1. The Google Play Store **Default store listing → Full description**.
   2. The in-app upper-left **`☰` Navigation Drawer** footer and interactive **"Data Sources & Disclaimer"** dialog (`ComplianceConstants.nonGovernmentDisclaimer` + `ComplianceConstants.officialDataSources`).
-  3. The live public web portal (`https://crimemaps-515702.web.app/`).
-- **Direct Official Source URLs Listed Across Store, App & Web (24 Portals):**
+  3. The live public web portal (`https://hiphopmaps.com/`, fallback `https://crimemaps-515702.web.app/`).
+- **Direct Official Source URLs Listed Across Store, App & Web (30 Portals):**
   - Chicago PD Open Data: `https://data.cityofchicago.org/`
+  - NYPD Arrests Open Data: `https://data.cityofnewyork.us/`
+  - LAPD Open Data: `https://data.lacity.org/`
+  - Philadelphia PD Open Data: `https://www.opendataphilly.org/`
+  - Atlanta PD Open Data: `https://opendata.atlantapd.org/`
+  - Houston PD NIBRS Open Data: `https://www.houstontx.gov/police/cs/index-2.htm`
+  - CrimeStoppers Memphis & Shelby County Warrants: `https://www.memphismostwanted.org/`
   - San Francisco PD Open Data: `https://data.sfgov.org/`
   - Dallas PD Open Data: `https://www.dallasopendata.com/`
   - Detroit PD Open Data: `https://data.detroitmi.gov/`

@@ -6,10 +6,10 @@
 /// across mobile, web, headless tests, and external distribution adapters.
 library;
 
-/// Base AppDistro receipt URL for HipHop Maps viral Top 20 Producer Debate
+/// Base 411 AppStore receipt URL for HipHop Maps viral Top 20 Producer Debate
 /// cards.
 const String kTop20ProducerDebateBaseUrl =
-    'https://crimemaps-515702.web.app/d/hiphop-maps';
+    'https://411appstore.com/d/hiphop-maps';
 
 /// Primary sonic lane / specialty classification for a Hip-Hop producer.
 enum ProducerSpecialty {

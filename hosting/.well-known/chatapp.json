@@ -1,16 +1,20 @@
 {
-  "platform": "AppDistro",
+  "platform": "411 AppStore",
   "protocol": "appdistro/cap/1.0",
   "appId": "hiphop-maps",
   "rank": 1,
   "isFlagship": true,
   "name": "HipHop Maps",
-  "tagline": "Top 20 Rappers, HipHop Family Tree, Culture Spots & Civic Safety across the Top 10 U.S. Hip-Hop Cities",
-  "entryUrl": "https://crimemaps-515702.web.app/app/",
-  "microShellUrl": "https://crimemaps-515702.web.app/d/hiphop-maps/",
-  "platformUrl": "https://crimemaps-515702.web.app/appdistro",
+  "tagline": "Top 20 Rappers, DJs & Producers, HipHop Family Tree, 164 Culture Spots, 130 Memorials & Civic Safety across the Top 10 U.S. Hip-Hop Cities",
+  "entryUrl": "https://hiphopmaps.com/app/",
+  "microShellUrl": "https://411appstore.com/d/hiphop-maps/",
+  "platformUrl": "https://411appstore.com",
+  "ogImage": "https://411appstore.com/og-card.png",
   "allowedOrigins": [
-    "https://crimemaps-515702.web.app"
+    "https://hiphopmaps.com",
+    "https://411appstore.com",
+    "https://crimemaps-515702.web.app",
+    "https://appstore-411.web.app"
   ],
   "supportedMessengers": [
     "imessage",
@@ -25,6 +29,7 @@
     "registry": "/api/appdistro/apps",
     "app": "/api/appdistro/apps/hiphop-maps",
     "execute": "/api/appdistro/execute",
+    "submit": "/api/appdistro/submit",
     "receipt": "/d/{appId}/{receiptId}",
     "ogImage": "/api/og/appdistro/{appId}/{receiptId}.png",
     "pinAction": "/api/cap/pin-action",
@@ -46,6 +51,20 @@
     {
       "id": "city_top20",
       "label": "Top 20 City Rappers",
+      "authTier": 0,
+      "params": ["citySlug"],
+      "returnsReceipt": true
+    },
+    {
+      "id": "city_top20_djs",
+      "label": "Top 20 City DJs",
+      "authTier": 0,
+      "params": ["citySlug"],
+      "returnsReceipt": true
+    },
+    {
+      "id": "city_top20_producers",
+      "label": "Top 20 City Producers",
       "authTier": 0,
       "params": ["citySlug"],
       "returnsReceipt": true

@@ -37,7 +37,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MiB
 
 const CHROME_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const APP_USER_AGENT = 'CrimeMapsCivicSafety/1.0 (+https://crimemaps-515702.web.app)';
+const APP_USER_AGENT = 'HipHopMapsCivicSafety/1.0 (+https://hiphopmaps.com)';
 
 const ALLOWED_TX_DPS_PAGES: ReadonlySet<string> = new Set([
   'StillWantedDetails',

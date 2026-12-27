@@ -1,11 +1,13 @@
-# Crime Maps — iOS App Store & TestFlight Release Runbook
+# HipHop Maps — iOS App Store & TestFlight Release Runbook
 
-Concise founder checklist to ship **Crime Maps** (`com.crimemaps.crimeMaps`) to TestFlight and the Apple App Store directly from Windows using GitHub Actions macOS runners (`.github/workflows/ios-build.yml`).
+Concise founder checklist to ship **HipHop Maps** *(iOS Bundle ID `com.crimemaps.crimeMaps` — NEVER change this hidden technical identifier)* to TestFlight and the Apple App Store directly from Windows using GitHub Actions macOS runners (`.github/workflows/ios-build.yml`).
 
-- **iOS Bundle Identifier:** `com.crimemaps.crimeMaps`
+- **Display Name:** `HipHop Maps` *(formerly early alpha `Crime Maps`)*
+- **iOS Bundle Identifier (NEVER CHANGE):** `com.crimemaps.crimeMaps`
 - **Minimum iOS Target:** `15.0` (Flutter `3.38.5`)
-- **Firebase Project:** `crimemaps-515702`
-- **Hosted Legal & Compliance Portal:** `https://crimemaps-515702.web.app/`
+- **Firebase Project (NEVER CHANGE):** `crimemaps-515702`
+- **Primary Web & Legal Portal:** `https://hiphopmaps.com/` *(Firebase fallback/staging: `https://crimemaps-515702.web.app/`)*
+- **411 AppStore (AppDistro Protocol):** `https://411appstore.com/` *(Firebase fallback/staging: `https://appstore-411.web.app/`)*
 - **Support / Compliance Email:** `phillip@crimemapsai.com`
 
 ---
@@ -129,21 +131,22 @@ Zero secrets required to verify that Flutter + CocoaPods + Xcode compile cleanly
 ## 7. App Store Connect Metadata, Privacy & Copy-Paste Apple Review Notes
 
 ### Store Metadata & Privacy Quick Reference
-- **Support URL:** `https://crimemaps-515702.web.app/`
-- **Privacy Policy URL:** `https://crimemaps-515702.web.app/privacy.html`
-- **Terms of Service & DMCA URL:** `https://crimemaps-515702.web.app/terms.html`
-- **Account & Record Removal URL:** `https://crimemaps-515702.web.app/removal.html`
+- **Support & Marketing URL:** `https://hiphopmaps.com/` *(Firebase fallback: `https://crimemaps-515702.web.app/`)*
+- **Privacy Policy URL:** `https://hiphopmaps.com/privacy.html`
+- **Terms of Service & DMCA URL:** `https://hiphopmaps.com/terms.html`
+- **Account & Record Removal URL:** `https://hiphopmaps.com/removal.html`
+- **411 AppStore Messenger Distribution Portal (AppDistro Protocol):** `https://411appstore.com/` *(Firebase fallback: `https://appstore-411.web.app/`)*
 - **Export Compliance:** `ITSAppUsesNonExemptEncryption = false` (already set in `Info.plist`; standard OS HTTPS/TLS only).
 - **App Tracking Transparency (ATT):** iOS AdMob requests default to `nonPersonalizedAds: true` so the app complies cleanly with ATT without requiring an intrusive pre-launch tracking prompt; `NSUserTrackingUsageDescription` is included as a safe fallback.
-- **Non-Government Disclaimer:** Crime Maps is an independent private application and is **not affiliated with, endorsed by, or representing any government or law enforcement agency**. All public safety data is sourced from 24 official public open-data portals listed in the in-app drawer and `https://crimemaps-515702.web.app/`.
+- **Non-Government Disclaimer:** HipHop Maps is an independent private application and is **not affiliated with, endorsed by, or representing any government or law enforcement agency**. All public safety data is sourced from 30 official public open-data portals listed in the in-app drawer and `https://hiphopmaps.com/` (fallback `https://crimemaps-515702.web.app/`).
 
 ### Copy-Paste App Review Notes (App Store Connect → App Review Information → Notes)
 
 > **1. Guideline 1.4.4 — Civic Camera Transparency (Not Law Enforcement Evasion):**
-> Crime Maps includes a **Civic Camera Transparency & Privacy Awareness** layer mapping publicly documented civic infrastructure cameras (municipal ALPR/Flock poles, DOT traffic cameras, public intersection safety cameras) from open civic datasets (OpenStreetMap / DeFlock) and moderated community contributions. This layer is strictly for civic transparency, public data mapping, and personal privacy awareness—never for interfering with or circumventing law enforcement or traffic controls. Private residential camera street-address pinning is strictly blocked across UI, Firestore rules, and backend ingestion.
+> HipHop Maps includes a **Civic Camera Transparency & Privacy Awareness** layer on its isolated Crime tab mapping publicly documented civic infrastructure cameras (municipal ALPR/Flock poles, DOT traffic cameras, public intersection safety cameras) from open civic datasets (OpenStreetMap / DeFlock) and moderated community contributions. This layer is strictly for civic transparency, public data mapping, and personal privacy awareness—never for interfering with or circumventing law enforcement or traffic controls. Private residential camera street-address pinning is strictly blocked across UI, Firestore rules, and backend ingestion.
 >
 > **2. Guideline 1.2 — User-Generated Content (UGC) Moderation, Report & Block:**
-> Community Live Pins and pin comments include one-tap **Report Content** and **Block User** actions directly on every pin and comment. Blocking immediately hides all content from the blocked user locally and persists the block record; reports are queued in `content_reports` for moderation within 24 hours. Indie Stream/Podcast uploads require 100% master/publishing ownership attestation with an electronic signature and include a one-click **Report Copyright Infringement (DMCA)** takedown that immediately hides flagged streams.
+> Community Live Pins and pin comments include one-tap **Report Content** and **Block User** actions directly on every pin and comment. Blocking immediately hides all content from the blocked user locally and persists the block record; reports are queued in `content_reports` for moderation within 24 hours. Indie Stream/Podcast uploads require 100% master/publishing ownership attestation with an electronic signature, automated Google Cloud Vision SafeSearch no-nudity cover screening, and include a one-click **Report Copyright Infringement (DMCA)** takedown that immediately hides flagged streams.
 >
 > **3. Guideline 3.1.2(c) — Subscriptions & Free Public Safety Features:**
 > `PaywallScreen` clearly displays pricing, billing period, auto-renewal cancellation terms, **Restore Purchases**, **Terms of Service**, **Privacy Policy**, and **Free Record Removal** links. Standard map viewing, external Maps/Street View handoffs, and **100% Free Record Removal / Expungement** (with visible *"Presumed Innocent"* disclaimer and automatic 45-day Firestore TTL) are always free and ad-free.
@@ -152,4 +155,4 @@ Zero secrets required to verify that Flutter + CocoaPods + Xcode compile cleanly
 > Because optional Google Sign-In is offered (for saving preferences, posting Live Pins, or creator uploads), **Sign in with Apple** is enabled (`com.apple.developer.applesignin`) and presented with equivalent prominence inside the Account sheet. Guest browsing requires no sign-in.
 >
 > **5. Guideline 5.1.1(v) — In-App Permanent Account Deletion:**
-> Signed-in users can permanently delete their Firebase Auth account and `users/{uid}` Firestore profile directly inside the app via **Account → Delete Account Permanently** (with confirmation dialog), or on the web at `https://crimemaps-515702.web.app/removal.html`.
+> Signed-in users can permanently delete their Firebase Auth account and `users/{uid}` Firestore profile directly inside the app via **Account → Delete Account Permanently** (with confirmation dialog), or on the web at `https://hiphopmaps.com/removal.html` (fallback `https://crimemaps-515702.web.app/removal.html`).

@@ -63,7 +63,7 @@ class LivePinShareHelper {
 }
 
 /// Modal bottom sheet allowing a signed-in user to publish a shareable Live Pin
-/// (`https://crimemaps-515702.web.app/pin/<id>`) with an opening comment, copy
+/// (`https://hiphopmaps.com/p/<id>`) with an opening comment, copy
 /// the link, or send it via SMS so recipients see the live-updating web thread.
 class LivePinShareSheet extends ConsumerStatefulWidget {
   const LivePinShareSheet({

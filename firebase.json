@@ -6,169 +6,236 @@
   "storage": {
     "rules": "storage.rules"
   },
-  "hosting": {
-    "public": "hosting",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-    "rewrites": [
-      {
-        "source": "/api/mugshot-proxy",
-        "function": {
-          "functionId": "mugshotPhotoProxy",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/api/appdistro/execute",
-        "function": {
-          "functionId": "appDistroExecute",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/api/appdistro/submit",
-        "function": {
-          "functionId": "appDistroSubmitApp",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/api/appdistro/apps",
-        "function": {
-          "functionId": "appDistroRegistry",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/api/appdistro/apps/**",
-        "function": {
-          "functionId": "appDistroRegistry",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/api/og/appdistro/**",
-        "function": {
-          "functionId": "renderAppDistroOg",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/d/**",
-        "function": {
-          "functionId": "renderAppDistroReceipt",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/appdistro",
-        "destination": "/appdistro.html"
-      },
-      {
-        "source": "/api/og/pin/**",
-        "function": {
-          "functionId": "renderPinOgImage",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/api/cap/pin-action",
-        "function": {
-          "functionId": "submitLivePinAction",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/api/cap/share-hop",
-        "function": {
-          "functionId": "logShareHop",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/api/og/roots/**",
-        "function": {
-          "functionId": "renderRootsCardImage",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/api/roots/trail",
-        "function": {
-          "functionId": "createRootsTrail",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/trail/**",
-        "function": {
-          "functionId": "renderRootsTrailPage",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/r/dna/**",
-        "function": {
-          "functionId": "renderRootsTrailPage",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/pin",
-        "function": {
-          "functionId": "renderPinPage",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/pin/**",
-        "function": {
-          "functionId": "renderPinPage",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/p/**",
-        "function": {
-          "functionId": "renderPinPage",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/m/**",
-        "function": {
-          "functionId": "renderPinPage",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/creators",
-        "destination": "/creators.html"
-      },
-      {
-        "source": "/creators/**",
-        "destination": "/creators.html"
-      },
-      {
-        "source": "/app/**",
-        "destination": "/app/index.html"
-      }
-    ],
-    "headers": [
-      {
-        "source": "/app/flutter_service_worker.js",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
+  "hosting": [
+    {
+      "target": "hiphopmaps",
+      "public": "hosting",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "/api/mugshot-proxy",
+          "function": {
+            "functionId": "mugshotPhotoProxy",
+            "region": "us-central1"
           }
-        ]
-      }
-    ]
-  },
+        },
+        {
+          "source": "/api/appdistro/execute",
+          "function": {
+            "functionId": "appDistroExecute",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/appdistro/submit",
+          "function": {
+            "functionId": "appDistroSubmitApp",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/appdistro/apps",
+          "function": {
+            "functionId": "appDistroRegistry",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/appdistro/apps/**",
+          "function": {
+            "functionId": "appDistroRegistry",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/og/appdistro/**",
+          "function": {
+            "functionId": "renderAppDistroOg",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/d/**",
+          "function": {
+            "functionId": "renderAppDistroReceipt",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/appdistro",
+          "destination": "/appdistro.html"
+        },
+        {
+          "source": "/api/og/pin/**",
+          "function": {
+            "functionId": "renderPinOgImage",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/cap/pin-action",
+          "function": {
+            "functionId": "submitLivePinAction",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/cap/share-hop",
+          "function": {
+            "functionId": "logShareHop",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/og/roots/**",
+          "function": {
+            "functionId": "renderRootsCardImage",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/roots/trail",
+          "function": {
+            "functionId": "createRootsTrail",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/trail/**",
+          "function": {
+            "functionId": "renderRootsTrailPage",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/r/dna/**",
+          "function": {
+            "functionId": "renderRootsTrailPage",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/pin",
+          "function": {
+            "functionId": "renderPinPage",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/pin/**",
+          "function": {
+            "functionId": "renderPinPage",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/p/**",
+          "function": {
+            "functionId": "renderPinPage",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/m/**",
+          "function": {
+            "functionId": "renderPinPage",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/creators",
+          "destination": "/creators.html"
+        },
+        {
+          "source": "/creators/**",
+          "destination": "/creators.html"
+        },
+        {
+          "source": "/app/**",
+          "destination": "/app/index.html"
+        }
+      ],
+      "headers": [
+        {
+          "source": "/app/flutter_service_worker.js",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target": "appstore411",
+      "public": "hosting_411",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "/api/appdistro/execute",
+          "function": {
+            "functionId": "appDistroExecute",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/appdistro/submit",
+          "function": {
+            "functionId": "appDistroSubmitApp",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/appdistro/apps",
+          "function": {
+            "functionId": "appDistroRegistry",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/appdistro/apps/**",
+          "function": {
+            "functionId": "appDistroRegistry",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/og/appdistro/**",
+          "function": {
+            "functionId": "renderAppDistroOg",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/d/**",
+          "function": {
+            "functionId": "renderAppDistroReceipt",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/appdistro",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/api/mugshot-proxy",
+          "function": {
+            "functionId": "mugshotPhotoProxy",
+            "region": "us-central1"
+          }
+        }
+      ]
+    }
+  ],
   "functions": [
     {
       "source": "functions",

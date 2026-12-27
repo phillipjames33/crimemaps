@@ -27,7 +27,16 @@ export interface PinPageResponseLike {
 }
 
 const PIN_ID_PATTERN = /^[a-zA-Z0-9_-]{1,120}$/;
-const ORIGIN = 'https://crimemaps-515702.web.app';
+export const PIN_PAGE_CSP =
+  "frame-ancestors https://*.discordsays.com https://web.telegram.org https://*.telegram.org https://hiphopmaps.com https://411appstore.com https://appstore-411.web.app https://crimemaps-515702.web.app 'self'";
+
+export function getHipHopMapsPinOrigin(): string {
+  const raw =
+    typeof process.env.HIPHOP_MAPS_ORIGIN === 'string'
+      ? process.env.HIPHOP_MAPS_ORIGIN.trim().replace(/\/+$/, '')
+      : '';
+  return raw.startsWith('https://') || raw.startsWith('http://') ? raw : 'https://hiphopmaps.com';
+}
 
 let cachedShellHtml: string | null = null;
 
@@ -132,9 +141,11 @@ export function injectPinMetaAndBootstrap(templateHtml: string, meta: PinPageMet
     /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:description" content="${escapeHtmlAttr(meta.ogDescription)}">`,
   );
+  html = html.replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>\s*/gi, '');
+  html = html.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/gi, '');
   replaceMeta(
     /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:image" content="${escapeHtmlAttr(meta.ogImageUrl)}">\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n  <meta property="og:url" content="${escapeHtmlAttr(meta.canonicalUrl)}">`,
+    `<meta property="og:image" content="${escapeHtmlAttr(meta.ogImageUrl)}">\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n  <meta property="og:url" content="${escapeHtmlAttr(meta.canonicalUrl)}">\n  <link rel="canonical" href="${escapeHtmlAttr(meta.canonicalUrl)}">`,
   );
   replaceMeta(
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
@@ -293,6 +304,7 @@ export async function runRenderPinPage(deps: RunRenderPinPageDeps): Promise<void
       ? Math.max(pinPayload['commentCount'], commentsPayload.length)
       : commentsPayload.length;
 
+  const origin = getHipHopMapsPinOrigin();
   const ogVersion = `${commentCount}-${upvotes}-${isRedacted ? 'r' : 'a'}`;
   const ogTitle = isRedacted
     ? 'Record Removed Pending Verification | HipHop Maps'
@@ -302,9 +314,9 @@ export async function runRenderPinPage(deps: RunRenderPinPageDeps): Promise<void
     : `▲ ${upvotes} votes · ${commentCount} live comments — Tap to vote, reply, or stream instantly with zero install.`;
   const ogImageUrl =
     pinId !== null
-      ? `${ORIGIN}/api/og/pin/${encodeURIComponent(pinId)}.png?v=${encodeURIComponent(ogVersion)}`
-      : `${ORIGIN}/og-card.png`;
-  const canonicalUrl = pinId !== null ? `${ORIGIN}/p/${encodeURIComponent(pinId)}` : `${ORIGIN}/pin`;
+      ? `${origin}/api/og/pin/${encodeURIComponent(pinId)}.png?v=${encodeURIComponent(ogVersion)}`
+      : `${origin}/og-card.png`;
+  const canonicalUrl = pinId !== null ? `${origin}/p/${encodeURIComponent(pinId)}` : `${origin}/pin`;
 
   const templateHtml = deps.templateHtmlOverride ?? loadPinShellTemplate();
   const renderedHtml = injectPinMetaAndBootstrap(templateHtml, {
@@ -323,8 +335,8 @@ export async function runRenderPinPage(deps: RunRenderPinPageDeps): Promise<void
       ogImageUrl,
       capsuleImageUrl:
         pinId !== null
-          ? `${ORIGIN}/api/og/pin/${encodeURIComponent(pinId)}.png?mode=capsule&v=${encodeURIComponent(ogVersion)}`
-          : `${ORIGIN}/og-card.png`,
+          ? `${origin}/api/og/pin/${encodeURIComponent(pinId)}.png?mode=capsule&v=${encodeURIComponent(ogVersion)}`
+          : `${origin}/og-card.png`,
       attribution: {
         refCode,
         hop: hopNum,
@@ -340,9 +352,6 @@ export async function runRenderPinPage(deps: RunRenderPinPageDeps): Promise<void
       ? 'public, max-age=0, s-maxage=30, must-revalidate'
       : 'public, max-age=15, s-maxage=60',
   );
-  res.setHeader(
-    'Content-Security-Policy',
-    "frame-ancestors https://*.discordsays.com https://web.telegram.org https://*.telegram.org 'self'",
-  );
+  res.setHeader('Content-Security-Policy', PIN_PAGE_CSP);
   res.status(200).send(req.method === 'HEAD' ? '' : renderedHtml);
 }

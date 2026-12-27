@@ -1,4 +1,6 @@
-# Crime Maps — Resume Here (Step 3: Google Play Closed Testing & Production Launch Status)
+# HipHop Maps (Crime Maps) — Resume Here (Step 3: Google Play Closed Testing & Production Launch Status)
+
+> **Domain Update (Dec 27, 2026):** Production custom domains are now **`https://hiphopmaps.com`** (**HipHop Maps** — `/`, `/app/`, `/creators`, `/privacy.html`, `/terms.html`, `/removal.html`, `/app-ads.txt`) and **`https://411appstore.com`** (**411 AppStore** — universal messenger app distribution platform); Firebase fallback origins `https://crimemaps-515702.web.app` and `https://appstore-411.web.app` remain active.
 
 > **Current Status (Updated 2026-12-07):** **Submission #2 (`Closed testing - Alpha`) is APPROVED & PUBLISHED** (`Policy status: No issues found`, `0` policy tasks). **`1.0.0 (2)` (`versionCode 2`)** is live on Closed Testing - Alpha across 178 countries/regions, **16 tester emails** are configured, **Data safety** (Phone number) and **Main store listing** (23 official data sources + Indie Stream/Podcast) are updated, and **Submission #4 (`Dec 7, 2026, 8:13 PM`)** is **`Changes in review`** with zero errors.
 
@@ -13,7 +15,7 @@
 ## 1. Completed Google Play Console & Store Launch Milestones
 
 - [x] **App Setup & Policy Compliance (`12 of 12` Complete, `0` Policy Tasks):**
-  - App created (`Crime Maps`, Free, English US, Play App Signing & Automatic protection enabled), Store Settings (`Maps & Navigation`, `phillip@crimemapsai.com`, `https://crimemaps-515702.web.app/`), and all 11 App Content declarations completed (Privacy Policy, App Access, Ads, IARC `Teen`, Target Audience `18+`, Government/Financial/Health = No, Advertising ID, App-level Trader Status, Data Safety with Account/Data Deletion URL `https://crimemaps-515702.web.app/removal.html`).
+  - App created (`Crime Maps` / display brand `HipHop Maps`, Free, English US, Play App Signing & Automatic protection enabled), Store Settings (`Maps & Navigation`, `phillip@crimemapsai.com`, `https://hiphopmaps.com/` — fallback `https://crimemaps-515702.web.app/`), and all 11 App Content declarations completed (Privacy Policy `https://hiphopmaps.com/privacy.html`, App Access, Ads, IARC `Teen`, Target Audience `18+`, Government/Financial/Health = No, Advertising ID, App-level Trader Status, Data Safety with Account/Data Deletion URL `https://hiphopmaps.com/removal.html`).
   - **Submission #2 APPROVED & PUBLISHED (Dec 6, 2026):** Misleading Claims policy issue (`4987447973157656400`) fully resolved; Play Console **Policy status** shows **`No issues found`** (`0` policy tasks).
 - [x] **Closed Testing - Alpha Active Release (`1.0.0 (2)` — Live Dec 7, 2026, 11:19 AM):**
   - Signed **`1.0.0 (2)`** (`versionCode 2`, `54.4 MB`, zero test AdMob IDs, `jarsigner -verify` passed) uploaded and released to selected testers across **178 countries/regions**.
@@ -21,7 +23,7 @@
 - [x] **Data Safety Updated (Dec 7, 2026):**
   - Added **Phone number** under *Personal info*: **Collected only**, **NOT shared**, **Not ephemeral**, **Optional** (required only for creators publishing audio/podcasts in Indie Stream/Podcast), Purposes: **Account management** + **Fraud prevention, security, and compliance**. Stored privately on `users/{uid}` — never exposed on public `tracks/` documents.
 - [x] **Main Store Listing Updated (Dec 7, 2026):**
-  - **Short description** updated (`73/80` chars) and **Full description** updated (`3,929/4,000` chars) with prominent top Non-Government Entity Disclaimer, Indie Stream/Podcast copy, and all **23 official public data source URLs** mirrored 1-to-1 with the app (`☰` drawer -> *Data Sources & Disclaimer*) and `https://crimemaps-515702.web.app/`.
+  - **Short description** updated (`73/80` chars) and **Full description** updated (`3,929/4,000` chars) with prominent top Non-Government Entity Disclaimer, Indie Stream/Podcast copy, and all **23 official public data source URLs** mirrored 1-to-1 with the app (`☰` drawer -> *Data Sources & Disclaimer*) and `https://hiphopmaps.com/` (fallback `https://crimemaps-515702.web.app/`).
   - Existing 5 phone screenshots remain live and intact (Play Console blocks automated browser file uploads; see Optional Step below to manually drag-and-drop the 5 refreshed Map-First PNGs).
 - [x] **Submission #4 Sent for Review (`Dec 7, 2026, 8:13 PM` -> `Changes in review`):**
   - All 4 ready changes (`Phils App Test Group`, Short description, Full description, Data safety) submitted cleanly with **zero errors**.
@@ -30,7 +32,7 @@
   - One-time products: `boost_24h_zip` (`$4.99`), `boost_7d_city` (`$19.99`), `boost_30d_metro` (`$49.99`) — all **Active** across countries/regions.
   - **RevenueCat `Crime Maps Android` (`app4470811710`):** **`3/3 Valid credentials`** + live Play Console -> Pub/Sub (`projects/plasma-system-516601-n8/topics/Play-Store-Notifications`) -> RevenueCat **Test notification received (`HTTP 200`)**.
 - [x] **Live Production Backend, AdMob, Hosting & QA Health Verified (Dec 7, 2026 — `1.0.0+3` Built):**
-  - **Production HTTP Health (`https://crimemaps-515702.web.app`):** `/` (`HTTP 200`, `18,159` B), `/app/` (`HTTP 200`, `1,863` B), `/app-ads.txt` (`HTTP 200`, `59` B), and `/api/mugshot-proxy` (`10/10` multi-city `HTTP 200`, `Access-Control-Allow-Origin: *`; bare request `HTTP 400` SSRF guard).
+  - **Production HTTP Health (`https://hiphopmaps.com` / fallback `https://crimemaps-515702.web.app`):** `/` (`HTTP 200`, `18,159` B), `/app/` (`HTTP 200`, `1,863` B), `/app-ads.txt` (`HTTP 200`, `59` B), and `/api/mugshot-proxy` (`10/10` multi-city `HTTP 200`, `Access-Control-Allow-Origin: *`; bare request `HTTP 400` SSRF guard).
   - **Live Firestore (`crimemaps-515702`):** **11,588+ live incidents**, **785 live official mugshots across ALL 35/35 U.S. preset cities (`0` empty cities; `71` live OKC mugshots)**, **24 Official Public Data Sources** (adding Texas DPS Most Wanted + Lee County FL live JPEG mugshots), **69 Coast-to-Coast Hip-Hop Memorials** across **30 U.S. cities** (41 bundled commercial-safe free-licensed photos), and **3,280+ live OSM civic cameras**.
   - **Signed `1.0.0 (3)` Ready (`pubspec.yaml` `1.0.0+3`):** Built & verified `build/app/outputs/bundle/release/app-release.aab` (`55.31 MB`, `jarsigner -verify` passed) + `app-release.apk` (`65.09 MB`) with non-poisoning mugshot pin retry, proxy-first fetching, bold `58×68` photo pins, tappable `76×92` zoom booking portraits, and all 69 Hip-Hop Memorials.
   - **QA Gate (Flutter 3.38.5 / Dart 3.10.4):** `flutter analyze --no-pub --fatal-infos` (**0 issues**), `flutter test --no-pub` (**80/80 passed**), `functions` build & Jest (**5/5 suites, 48/48 passed**).

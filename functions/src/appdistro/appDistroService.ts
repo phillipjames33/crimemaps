@@ -1,9 +1,9 @@
 /**
- * AppDistro Core Service Layer (1 Core Service Layer -> 3 Messenger Surfaces).
+ * 411 AppStore (AppDistro Protocol) Core Service Layer (1 Core Service Layer -> 3 Messenger Surfaces).
  *
- * Generalized neutral platform for distributing apps and interactive web experiences
+ * Generalized neutral platform (`411appstore.com`) for distributing apps and interactive web experiences
  * directly inside Apple Messages (iMessage), Google Messages (RCS), WhatsApp,
- * Telegram, Discord, SMS, and the mobile/desktop Web — with `hiphop-maps`
+ * Telegram, Discord, SMS, and the mobile/desktop Web — with `hiphop-maps` (`hiphopmaps.com`)
  * registered as Live Flagship App #1.
  *
  * Core primitives:
@@ -16,8 +16,43 @@
 import * as crypto from 'node:crypto';
 import { asArray, asRecord } from '../utils/json';
 
-export const APPDISTRO_ORIGIN = 'https://crimemaps-515702.web.app';
+function resolveCanonicalOrigin(raw: string | undefined, fallback: string): string {
+  const trimmed = typeof raw === 'string' ? raw.trim().replace(/\/+$/, '') : '';
+  return trimmed.startsWith('https://') || trimmed.startsWith('http://') ? trimmed : fallback;
+}
+
+export function getHipHopMapsOrigin(): string {
+  return resolveCanonicalOrigin(process.env.HIPHOP_MAPS_ORIGIN, 'https://hiphopmaps.com');
+}
+
+export function getAppStore411Origin(): string {
+  return resolveCanonicalOrigin(process.env.APPSTORE_411_ORIGIN, 'https://411appstore.com');
+}
+
+export function getAppStore411Host(): string {
+  try {
+    return new URL(getAppStore411Origin()).host;
+  } catch {
+    return '411appstore.com';
+  }
+}
+
+export const HIPHOP_MAPS_ORIGIN = getHipHopMapsOrigin();
+export const APPSTORE_411_ORIGIN = getAppStore411Origin();
+export const APPDISTRO_ORIGIN = APPSTORE_411_ORIGIN;
+export const APPSTORE_411_PLATFORM_NAME = '411 AppStore';
 export const APPDISTRO_PROTOCOL = 'appdistro/cap/1.0';
+
+export const APPSTORE_411_ALLOWED_ORIGINS: readonly string[] = Array.from(
+  new Set([
+    HIPHOP_MAPS_ORIGIN,
+    APPSTORE_411_ORIGIN,
+    'https://hiphopmaps.com',
+    'https://411appstore.com',
+    'https://appstore-411.web.app',
+    'https://crimemaps-515702.web.app',
+  ]),
+);
 
 export type AppDistroChannel =
   | 'imessage'
@@ -183,7 +218,7 @@ export interface AppDistroSubmissionActionSpec {
 }
 
 export interface AppDistroManifestTemplate {
-  platform: 'AppDistro';
+  platform: '411 AppStore';
   protocol: string;
   appId: string;
   name: string;
@@ -221,7 +256,10 @@ const MAX_SUBMISSIONS_PER_WINDOW = 5;
 
 const RESERVED_APPDISTRO_SLUGS: ReadonlySet<string> = new Set([
   'hiphop-maps',
+  'hiphopmaps',
   'appdistro',
+  '411appstore',
+  '411-appstore',
   'admin',
   'api',
   'crimemaps',
@@ -279,8 +317,9 @@ const DISALLOWED_POLICY_PATTERNS: readonly RegExp[] = [
   /\bbeat\b\W+\bthe\b\W+\bradar\b/i,
 ];
 
-const PRESUMED_INNOCENT_NOTICE =
-  'Alleged / Public Arrest Record — All individuals are presumed innocent until proven guilty. Free record removal at /removal.html.';
+function buildPresumedInnocentNotice(hiphopOrigin: string): string {
+  return `Alleged / Public Arrest Record — All individuals are presumed innocent until proven guilty. Free record removal at ${hiphopOrigin}/removal.html.`;
+}
 
 // ───────────────────── Flagship App #1: HipHop Maps ─────────────────────
 
@@ -293,9 +332,9 @@ export const HIPHOP_MAPS_APP_MANIFEST: AppDistroAppManifest = {
     'Top 20 Rappers, HipHop Family Tree, Culture Spots & Civic Safety across the Top 10 U.S. Hip-Hop Cities',
   protocol: APPDISTRO_PROTOCOL,
   supportedMessengers: SUPPORTED_MESSENGERS,
-  entryUrl: `${APPDISTRO_ORIGIN}/app/`,
-  microShellUrl: `${APPDISTRO_ORIGIN}/d/hiphop-maps/`,
-  allowedOrigins: [APPDISTRO_ORIGIN],
+  entryUrl: `${HIPHOP_MAPS_ORIGIN}/app/`,
+  microShellUrl: `${APPSTORE_411_ORIGIN}/d/hiphop-maps/`,
+  allowedOrigins: APPSTORE_411_ALLOWED_ORIGINS,
   declaredActions: [
     {
       id: 'city_top20',
@@ -372,7 +411,7 @@ export const HIPHOP_MAPS_APP_MANIFEST: AppDistroAppManifest = {
   safety: {
     previewFaces: false,
     presumedInnocent: true,
-    removalUrl: '/removal.html',
+    removalUrl: `${HIPHOP_MAPS_ORIGIN}/removal.html`,
     removalFee: 0,
   },
   source: 'builtin',
@@ -1556,6 +1595,8 @@ function normalizeDynamicAppDoc(
     }
   }
 
+  const appStoreOrigin = getAppStore411Origin();
+  const hiphopOrigin = getHipHopMapsOrigin();
   const rankNum =
     typeof data['rank'] === 'number' && Number.isFinite(data['rank'])
       ? Math.max(1, Math.floor(data['rank']))
@@ -1569,7 +1610,7 @@ function normalizeDynamicAppDoc(
     tagline:
       typeof data['tagline'] === 'string' && data['tagline'].trim().length > 0
         ? data['tagline'].trim()
-        : base?.tagline ?? 'Messenger-native AppDistro experience',
+        : base?.tagline ?? 'Messenger-native 411 AppStore experience',
     protocol:
       typeof data['protocol'] === 'string' && data['protocol'].trim().length > 0
         ? data['protocol'].trim()
@@ -1579,12 +1620,12 @@ function normalizeDynamicAppDoc(
     entryUrl:
       typeof data['entryUrl'] === 'string' && data['entryUrl'].startsWith('https://')
         ? data['entryUrl'].trim()
-        : base?.entryUrl ?? `${APPDISTRO_ORIGIN}/d/${docId}/featured`,
+        : base?.entryUrl ?? `${appStoreOrigin}/d/${docId}/featured`,
     microShellUrl:
       typeof data['microShellUrl'] === 'string' && data['microShellUrl'].startsWith('https://')
         ? data['microShellUrl'].trim()
-        : base?.microShellUrl ?? `${APPDISTRO_ORIGIN}/d/${docId}/`,
-    allowedOrigins: base?.allowedOrigins ?? [APPDISTRO_ORIGIN],
+        : base?.microShellUrl ?? `${appStoreOrigin}/d/${docId}/`,
+    allowedOrigins: base?.allowedOrigins ?? APPSTORE_411_ALLOWED_ORIGINS,
     declaredActions:
       rawActions.length > 0
         ? rawActions
@@ -1592,7 +1633,7 @@ function normalizeDynamicAppDoc(
             {
               id: 'open_card',
               label: 'Open App Card',
-              description: 'Executes default third-party AppDistro receipt card.',
+              description: 'Executes default third-party 411 AppStore receipt card.',
               minAuthTier: 0,
               paramsSchema: { itemId: 'string (optional)' },
             },
@@ -1602,7 +1643,7 @@ function normalizeDynamicAppDoc(
     safety: base?.safety ?? {
       previewFaces: false,
       presumedInnocent: false,
-      removalUrl: '/removal.html',
+      removalUrl: `${hiphopOrigin}/removal.html`,
       removalFee: 0,
     },
     source: base !== null ? 'builtin' : 'firestore',
@@ -1775,7 +1816,7 @@ export async function evaluateAppDistroPermission(deps: {
     return {
       allowed: false,
       statusCode: 400,
-      reason: `PII field "${piiKey}" is not permitted in AppDistro action params.`,
+      reason: `PII field "${piiKey}" is not permitted in 411 AppStore action params.`,
       sanitizedParams: {},
     };
   }
@@ -1784,7 +1825,7 @@ export async function evaluateAppDistroPermission(deps: {
     return {
       allowed: false,
       statusCode: 400,
-      reason: 'Request violates AppDistro civic transparency & store compliance policy.',
+      reason: 'Request violates 411 AppStore civic transparency & store compliance policy.',
       sanitizedParams: {},
     };
   }
@@ -1822,7 +1863,7 @@ export async function evaluateAppDistroPermission(deps: {
       return {
         allowed: false,
         statusCode: 429,
-        reason: 'AppDistro action rate limit reached. Please wait a few minutes and try again.',
+        reason: '411 AppStore action rate limit reached. Please wait a few minutes and try again.',
         sanitizedParams: {},
       };
     }
@@ -1859,6 +1900,7 @@ interface ActionBuildError {
 type ActionBuildOutput = ActionBuildSuccess | ActionBuildError;
 
 function buildCityTop20Action(params: Record<string, unknown>): ActionBuildOutput {
+  const hiphopOrigin = getHipHopMapsOrigin();
   const citySlug = normalizeCitySlug(params['citySlug'] ?? params['city']);
   const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
   const highlights = city.top20Rappers.map((artist, idx) => `#${idx + 1} ${artist}`);
@@ -1869,13 +1911,14 @@ function buildCityTop20Action(params: Record<string, unknown>): ActionBuildOutpu
     subtitle: `${city.sceneTagline} • Ranked in HipHop Maps`,
     cityLabel: `${city.cityName}, ${city.stateCode}`,
     highlights,
-    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/roots?city=${encodeURIComponent(city.citySlug)}`,
+    ctaUrl: `${hiphopOrigin}/app/#/roots?city=${encodeURIComponent(city.citySlug)}`,
     isRedacted: false,
     presumedInnocentNotice: null,
   };
 }
 
 function buildCityTop20DjsAction(params: Record<string, unknown>): ActionBuildOutput {
+  const hiphopOrigin = getHipHopMapsOrigin();
   const citySlug = normalizeCitySlug(params['citySlug'] ?? params['city']);
   const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
   const highlights = city.top20Djs.map((dj, idx) => `#${idx + 1} ${dj}`);
@@ -1886,13 +1929,14 @@ function buildCityTop20DjsAction(params: Record<string, unknown>): ActionBuildOu
     subtitle: `${city.sceneTagline} • Top 20 DJs Ranked in HipHop Maps`,
     cityLabel: `${city.cityName}, ${city.stateCode}`,
     highlights,
-    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/map`,
+    ctaUrl: `${hiphopOrigin}/app/#/map`,
     isRedacted: false,
     presumedInnocentNotice: null,
   };
 }
 
 function buildCityTop20ProducersAction(params: Record<string, unknown>): ActionBuildOutput {
+  const hiphopOrigin = getHipHopMapsOrigin();
   const citySlug = normalizeCitySlug(params['citySlug'] ?? params['city']);
   const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
   const highlights = city.top20Producers.map((producer, idx) => `#${idx + 1} ${producer}`);
@@ -1903,13 +1947,14 @@ function buildCityTop20ProducersAction(params: Record<string, unknown>): ActionB
     subtitle: `${city.sceneTagline} • Top 20 Producers Ranked in HipHop Maps`,
     cityLabel: `${city.cityName}, ${city.stateCode}`,
     highlights,
-    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/map`,
+    ctaUrl: `${hiphopOrigin}/app/#/map`,
     isRedacted: false,
     presumedInnocentNotice: null,
   };
 }
 
 function buildFamilyTreeAction(params: Record<string, unknown>): ActionBuildOutput {
+  const hiphopOrigin = getHipHopMapsOrigin();
   const rawArtist =
     typeof params['artistName'] === 'string' && params['artistName'].trim().length > 0
       ? params['artistName'].trim()
@@ -1940,7 +1985,7 @@ function buildFamilyTreeAction(params: Record<string, unknown>): ActionBuildOutp
         `Descendants / Followers: ${entry.followers.join(', ')}`,
         `Origin City: ${city.cityName}, ${city.stateCode} (${entry.era})`,
       ],
-      ctaUrl: `${APPDISTRO_ORIGIN}/app/#/roots?artist=${encodeURIComponent(entry.artistName)}`,
+      ctaUrl: `${hiphopOrigin}/app/#/roots?artist=${encodeURIComponent(entry.artistName)}`,
       isRedacted: false,
       presumedInnocentNotice: null,
     };
@@ -1958,7 +2003,7 @@ function buildFamilyTreeAction(params: Record<string, unknown>): ActionBuildOutp
       `Sound Lineage: Blues & Gospel -> ${city.cityName} Hip-Hop`,
       `Explore interactive mentors, peers & 30s previews inside HipHop Family Tree`,
     ],
-    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/roots?artist=${encodeURIComponent(rawArtist)}`,
+    ctaUrl: `${hiphopOrigin}/app/#/roots?artist=${encodeURIComponent(rawArtist)}`,
     isRedacted: false,
     presumedInnocentNotice: null,
   };
@@ -1998,6 +2043,7 @@ const CATEGORY_LABELS: Readonly<Record<CultureSpotSeed['category'], string>> = {
 };
 
 function buildCultureSpotsAction(params: Record<string, unknown>): ActionBuildOutput {
+  const hiphopOrigin = getHipHopMapsOrigin();
   const citySlug = normalizeCitySlug(params['citySlug'] ?? params['city']);
   const category = normalizeCultureCategory(params['category']);
   const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
@@ -2017,7 +2063,7 @@ function buildCultureSpotsAction(params: Record<string, unknown>): ActionBuildOu
     subtitle: `Studios, Labels, Radio/Podcasts, Venues & Streetwear across ${city.cityName}, ${city.stateCode}`,
     cityLabel: `${city.cityName}, ${city.stateCode}`,
     highlights,
-    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/culture?city=${encodeURIComponent(city.citySlug)}`,
+    ctaUrl: `${hiphopOrigin}/app/#/culture?city=${encodeURIComponent(city.citySlug)}`,
     isRedacted: false,
     presumedInnocentNotice: null,
   };
@@ -2066,7 +2112,7 @@ function buildSonicDnaAction(params: Record<string, unknown>): ActionBuildOutput
       `${midwestPct}% Midwest Swing & Soul-Sample Craft (Chicago / Detroit)`,
       `Earliest Root: Ma Rainey (1923) -> ${artists[artists.length - 1] ?? 'Kendrick Lamar'}`,
     ],
-    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/roots`,
+    ctaUrl: `${getHipHopMapsOrigin()}/app/#/roots`,
     isRedacted: false,
     presumedInnocentNotice: null,
   };
@@ -2076,6 +2122,7 @@ async function buildLivePinShareAction(
   db: FirebaseFirestore.Firestore,
   params: Record<string, unknown>,
 ): Promise<ActionBuildOutput> {
+  const hiphopOrigin = getHipHopMapsOrigin();
   const pinId = typeof params['pinId'] === 'string' ? params['pinId'].trim() : '';
   if (!VALID_ID_PATTERN.test(pinId)) {
     return { ok: false, statusCode: 400, error: 'Valid pinId is required for live_pin_share.' };
@@ -2101,11 +2148,11 @@ async function buildLivePinShareAction(
       cityLabel,
       highlights: [
         'Status: Redacted / Removed at zero cost',
-        'Policy: 100% Free Record Removal at /removal.html',
+        `Policy: 100% Free Record Removal at ${hiphopOrigin}/removal.html`,
       ],
-      ctaUrl: `${APPDISTRO_ORIGIN}/removal.html`,
+      ctaUrl: `${hiphopOrigin}/removal.html`,
       isRedacted: true,
-      presumedInnocentNotice: PRESUMED_INNOCENT_NOTICE,
+      presumedInnocentNotice: buildPresumedInnocentNotice(hiphopOrigin),
     };
   }
 
@@ -2127,7 +2174,7 @@ async function buildLivePinShareAction(
   const highlights = [
     `Thread Type: ${targetType.toUpperCase()}`,
     `Community Engagement: ${upvotes} upvotes · ${commentCount} live replies`,
-    `Direct Thread: ${APPDISTRO_ORIGIN}/p/${pinId}`,
+    `Direct Thread: ${hiphopOrigin}/p/${pinId}`,
   ];
   if (isIncident) {
     highlights.push('Presumed innocent until proven guilty · 100% Free Record Removal');
@@ -2139,9 +2186,9 @@ async function buildLivePinShareAction(
     subtitle: rawSubtitle,
     cityLabel,
     highlights,
-    ctaUrl: `${APPDISTRO_ORIGIN}/p/${encodeURIComponent(pinId)}`,
+    ctaUrl: `${hiphopOrigin}/p/${encodeURIComponent(pinId)}`,
     isRedacted: false,
-    presumedInnocentNotice: isIncident ? PRESUMED_INNOCENT_NOTICE : null,
+    presumedInnocentNotice: isIncident ? buildPresumedInnocentNotice(hiphopOrigin) : null,
   };
 }
 
@@ -2162,7 +2209,7 @@ function buildThirdPartyAppReceipt(
     title: `${app.name} — ${actionId}`,
     subtitle: app.tagline,
     cityLabel,
-    highlights: paramEntries.length > 0 ? paramEntries : [`Executed ${actionId} via AppDistro`],
+    highlights: paramEntries.length > 0 ? paramEntries : [`Executed ${actionId} via 411 AppStore`],
     ctaUrl: app.entryUrl,
     isRedacted: false,
     presumedInnocentNotice: null,
@@ -2190,7 +2237,7 @@ export async function executeAppDistroAction(
 
   const app = await getAppDistroApp(input.db, appId);
   if (app === null) {
-    return { ok: false, statusCode: 404, error: `App "${appId}" is not registered in AppDistro.` };
+    return { ok: false, statusCode: 404, error: `App "${appId}" is not registered in 411 AppStore.` };
   }
 
   const identity = resolveAppDistroIdentity({
@@ -2214,7 +2261,7 @@ export async function executeAppDistroAction(
     return {
       ok: false,
       statusCode: permission.statusCode,
-      error: permission.reason ?? 'Action denied by AppDistro permission policy.',
+      error: permission.reason ?? 'Action denied by 411 AppStore permission policy.',
     };
   }
 
@@ -2253,9 +2300,10 @@ export async function executeAppDistroAction(
     return { ok: false, statusCode: built.statusCode, error: built.error };
   }
 
+  const appStoreOrigin = getAppStore411Origin();
   const receiptId = `rcpt_${now.getTime().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
-  const shareUrl = `${APPDISTRO_ORIGIN}/d/${encodeURIComponent(app.appId)}/${encodeURIComponent(receiptId)}`;
-  const ogImageUrl = `${APPDISTRO_ORIGIN}/api/og/appdistro/${encodeURIComponent(app.appId)}/${encodeURIComponent(receiptId)}.png`;
+  const shareUrl = `${appStoreOrigin}/d/${encodeURIComponent(app.appId)}/${encodeURIComponent(receiptId)}`;
+  const ogImageUrl = `${appStoreOrigin}/api/og/appdistro/${encodeURIComponent(app.appId)}/${encodeURIComponent(receiptId)}.png`;
   const billingRail = resolveAppDistroBillingRail(identity.channel, true);
 
   const receipt: AppDistroReceipt = {
@@ -2320,11 +2368,13 @@ export function parseDebateCitySlug(rawReceiptId: string): string | null {
 }
 
 export function buildTop20ProducerDebateReceipt(rawCitySlug: string): AppDistroReceipt {
+  const hiphopOrigin = getHipHopMapsOrigin();
+  const appStoreOrigin = getAppStore411Origin();
   const citySlug = normalizeCitySlug(rawCitySlug);
   const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
   const receiptId = `debate-producers-${city.citySlug}`;
-  const shareUrl = `${APPDISTRO_ORIGIN}/d/hiphop-maps/${encodeURIComponent(receiptId)}`;
-  const ogImageUrl = `${APPDISTRO_ORIGIN}/api/og/appdistro/hiphop-maps/${encodeURIComponent(receiptId)}.png`;
+  const shareUrl = `${appStoreOrigin}/d/hiphop-maps/${encodeURIComponent(receiptId)}`;
+  const ogImageUrl = `${appStoreOrigin}/api/og/appdistro/hiphop-maps/${encodeURIComponent(receiptId)}.png`;
 
   return {
     receiptId,
@@ -2335,7 +2385,7 @@ export function buildTop20ProducerDebateReceipt(rawCitySlug: string): AppDistroR
     subtitle: 'WHO MADE THE HARDEST BEATS? VOTE & DEBATE LIVE',
     cityLabel: `${city.cityName}, ${city.stateCode}`,
     highlights: city.top20Producers.map((producer, idx) => `#${idx + 1} ${producer}`),
-    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/map`,
+    ctaUrl: `${hiphopOrigin}/app/#/map`,
     shareUrl,
     ogImageUrl,
     billingRail: 'stripe_payment_element',
@@ -2350,11 +2400,13 @@ export function buildTop20ProducerDebateReceipt(rawCitySlug: string): AppDistroR
 }
 
 export function buildTop20DjDebateReceipt(rawCitySlug: string): AppDistroReceipt {
+  const hiphopOrigin = getHipHopMapsOrigin();
+  const appStoreOrigin = getAppStore411Origin();
   const citySlug = normalizeCitySlug(rawCitySlug);
   const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
   const receiptId = `debate-djs-${city.citySlug}`;
-  const shareUrl = `${APPDISTRO_ORIGIN}/d/hiphop-maps/${encodeURIComponent(receiptId)}`;
-  const ogImageUrl = `${APPDISTRO_ORIGIN}/api/og/appdistro/hiphop-maps/${encodeURIComponent(receiptId)}.png`;
+  const shareUrl = `${appStoreOrigin}/d/hiphop-maps/${encodeURIComponent(receiptId)}`;
+  const ogImageUrl = `${appStoreOrigin}/api/og/appdistro/hiphop-maps/${encodeURIComponent(receiptId)}.png`;
 
   return {
     receiptId,
@@ -2365,7 +2417,7 @@ export function buildTop20DjDebateReceipt(rawCitySlug: string): AppDistroReceipt
     subtitle: 'WHO RUNS THE TURNTABLES? VOTE & DEBATE LIVE',
     cityLabel: `${city.cityName}, ${city.stateCode}`,
     highlights: city.top20Djs.map((dj, idx) => `#${idx + 1} ${dj}`),
-    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/map`,
+    ctaUrl: `${hiphopOrigin}/app/#/map`,
     shareUrl,
     ogImageUrl,
     billingRail: 'stripe_payment_element',
@@ -2380,11 +2432,13 @@ export function buildTop20DjDebateReceipt(rawCitySlug: string): AppDistroReceipt
 }
 
 export function buildTop20DebateReceipt(rawCitySlug: string): AppDistroReceipt {
+  const hiphopOrigin = getHipHopMapsOrigin();
+  const appStoreOrigin = getAppStore411Origin();
   const citySlug = normalizeCitySlug(rawCitySlug);
   const city = TOP_10_HIPHOP_CITIES[citySlug] ?? TOP_10_HIPHOP_CITIES['atlanta'];
   const receiptId = `debate-${city.citySlug}`;
-  const shareUrl = `${APPDISTRO_ORIGIN}/d/hiphop-maps/${encodeURIComponent(receiptId)}`;
-  const ogImageUrl = `${APPDISTRO_ORIGIN}/api/og/appdistro/hiphop-maps/${encodeURIComponent(receiptId)}.png`;
+  const shareUrl = `${appStoreOrigin}/d/hiphop-maps/${encodeURIComponent(receiptId)}`;
+  const ogImageUrl = `${appStoreOrigin}/api/og/appdistro/hiphop-maps/${encodeURIComponent(receiptId)}.png`;
 
   return {
     receiptId,
@@ -2395,7 +2449,7 @@ export function buildTop20DebateReceipt(rawCitySlug: string): AppDistroReceipt {
     subtitle: 'WHO DID WE MISS? VOTE & DEBATE LIVE',
     cityLabel: `${city.cityName}, ${city.stateCode}`,
     highlights: city.top20Rappers.map((artist, idx) => `#${idx + 1} ${artist}`),
-    ctaUrl: `${APPDISTRO_ORIGIN}/app/#/map`,
+    ctaUrl: `${hiphopOrigin}/app/#/map`,
     shareUrl,
     ogImageUrl,
     billingRail: 'stripe_payment_element',
@@ -2412,16 +2466,16 @@ export function buildTop20DebateReceipt(rawCitySlug: string): AppDistroReceipt {
 export function buildMessengerShareLinks(
   input: BuildMessengerShareLinksInput,
 ): MessengerShareLinks {
-  const cleanUrl = input.url.trim().length > 0 ? input.url.trim() : APPDISTRO_ORIGIN;
+  const cleanUrl = input.url.trim().length > 0 ? input.url.trim() : getAppStore411Origin();
   const cleanText =
-    input.text.trim().length > 0 ? input.text.trim() : 'Explore interactive receipts on AppDistro';
+    input.text.trim().length > 0 ? input.text.trim() : 'Explore interactive receipts on 411 AppStore';
   const copyText = cleanText.includes(cleanUrl) ? cleanText : `${cleanText} ${cleanUrl}`;
 
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(copyText)}`;
   const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(cleanUrl)}&text=${encodeURIComponent(cleanText)}`;
   const smsUrl = `sms:?&body=${encodeURIComponent(copyText)}`;
 
-  let startParam = 'appdistro';
+  let startParam = '411appstore';
   try {
     const parsed = new URL(cleanUrl);
     const dMatch = /^\/d\/([a-z0-9_-]+)\/([a-zA-Z0-9_-]+)/i.exec(parsed.pathname);
@@ -2547,7 +2601,7 @@ function normalizeSubmissionActions(
         return { ok: false, error: `Invalid action id "${id}".` };
       }
       if (containsBannedPolicyPhrase(id)) {
-        return { ok: false, error: 'Submission violates AppDistro civic compliance policy.' };
+        return { ok: false, error: 'Submission violates 411 AppStore civic compliance policy.' };
       }
       out.push({
         id,
@@ -2577,7 +2631,7 @@ function normalizeSubmissionActions(
       .slice(0, 12);
 
     if (containsBannedPolicyPhrase({ id, label, params })) {
-      return { ok: false, error: 'Submission violates AppDistro civic compliance policy.' };
+      return { ok: false, error: 'Submission violates 411 AppStore civic compliance policy.' };
     }
     out.push({
       id,
@@ -2612,7 +2666,7 @@ export async function submitAppDistroListing(
     return {
       ok: false,
       statusCode: 409,
-      error: `Slug "${slug}" is reserved on AppDistro.`,
+      error: `Slug "${slug}" is reserved on 411 AppStore.`,
     };
   }
 
@@ -2644,7 +2698,7 @@ export async function submitAppDistroListing(
     return {
       ok: false,
       statusCode: 400,
-      error: 'Submission violates AppDistro civic transparency & store compliance policy.',
+      error: 'Submission violates 411 AppStore civic transparency & store compliance policy.',
     };
   }
 
@@ -2660,7 +2714,7 @@ export async function submitAppDistroListing(
       return {
         ok: false,
         statusCode: 409,
-        error: `Slug "${slug}" is already registered in AppDistro.`,
+        error: `Slug "${slug}" is already registered in 411 AppStore.`,
       };
     }
   } catch {
@@ -2722,12 +2776,13 @@ export async function submitAppDistroListing(
     // Allow submission if rate-limit counter transiently fails.
   }
 
+  const appStoreOrigin = getAppStore411Origin();
   const submissionId = `sub_${now.getTime().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
   const webOrigin = new URL(webUrl).origin;
-  const microShellUrl = `${APPDISTRO_ORIGIN}/d/${encodeURIComponent(slug)}/`;
+  const microShellUrl = `${appStoreOrigin}/d/${encodeURIComponent(slug)}/`;
 
   const chatAppManifestTemplate: AppDistroManifestTemplate = {
-    platform: 'AppDistro',
+    platform: '411 AppStore',
     protocol: APPDISTRO_PROTOCOL,
     appId: slug,
     name: appName,
@@ -2735,7 +2790,7 @@ export async function submitAppDistroListing(
     category,
     entryUrl: webUrl,
     microShellUrl,
-    allowedOrigins: webOrigin === APPDISTRO_ORIGIN ? [APPDISTRO_ORIGIN] : [webOrigin, APPDISTRO_ORIGIN],
+    allowedOrigins: webOrigin === appStoreOrigin ? [appStoreOrigin] : [webOrigin, appStoreOrigin],
     supportedMessengers: SUPPORTED_MESSENGERS,
     actions: actionsCheck.actions,
     billingRouter: {
@@ -2775,10 +2830,28 @@ export async function submitAppDistroListing(
     nextSteps: [
       `1. Host the generated manifest JSON at ${webOrigin}/.well-known/chatapp.json with Access-Control-Allow-Origin: *.`,
       '2. Return OpenGraph meta tags (og:title, og:description, og:image 1200x630) and frame-ancestors CSP for Telegram/Discord embeds.',
-      `3. Test your Living Receipt preview route at ${APPDISTRO_ORIGIN}/d/${slug}/featured once approved.`,
+      `3. Test your Living Receipt preview route at ${appStoreOrigin}/d/${slug}/featured once approved.`,
       '4. Connect Telegram BotFather Mini App (?startapp=), WhatsApp Cloud API CTA URL, or Apple Messages Universal Links using the returned spec.',
     ],
   };
+}
+
+function normalizeReceiptCtaUrl(
+  rawCtaUrl: unknown,
+  docAppId: string,
+  hiphopOrigin: string,
+): string {
+  if (typeof rawCtaUrl !== 'string' || !rawCtaUrl.startsWith('https://')) {
+    return `${hiphopOrigin}/app/`;
+  }
+  const trimmed = rawCtaUrl.trim();
+  if (docAppId === HIPHOP_MAPS_APP_MANIFEST.appId) {
+    const legacyWebAppOrigin = ['https://', 'crimemaps-515702', '.web.app'].join('');
+    if (trimmed === legacyWebAppOrigin || trimmed.startsWith(`${legacyWebAppOrigin}/`)) {
+      return `${hiphopOrigin}${trimmed.slice(legacyWebAppOrigin.length)}`;
+    }
+  }
+  return trimmed;
 }
 
 export async function getAppDistroReceipt(
@@ -2786,6 +2859,8 @@ export async function getAppDistroReceipt(
   rawAppId: string,
   rawReceiptId: string,
 ): Promise<AppDistroReceipt | null> {
+  const hiphopOrigin = getHipHopMapsOrigin();
+  const appStoreOrigin = getAppStore411Origin();
   const appId = rawAppId.trim().toLowerCase();
   const receiptId = rawReceiptId.trim();
   if (!VALID_SLUG_PATTERN.test(appId) || !VALID_ID_PATTERN.test(receiptId)) {
@@ -2839,19 +2914,16 @@ export async function getAppDistroReceipt(
             ? 'HipHop Maps'
             : docAppId,
       action: typeof data['action'] === 'string' ? data['action'] : 'city_top20',
-      title: typeof data['title'] === 'string' ? data['title'] : 'AppDistro Living Receipt',
+      title: typeof data['title'] === 'string' ? data['title'] : '411 AppStore Living Receipt',
       subtitle:
         typeof data['subtitle'] === 'string'
           ? data['subtitle']
-          : 'Zero-install interactive messenger app receipt powered by AppDistro.',
+          : 'Zero-install interactive messenger app receipt powered by 411 AppStore.',
       cityLabel: typeof data['cityLabel'] === 'string' ? data['cityLabel'] : 'UNITED STATES',
       highlights,
-      ctaUrl:
-        typeof data['ctaUrl'] === 'string' && data['ctaUrl'].startsWith('https://')
-          ? data['ctaUrl']
-          : `${APPDISTRO_ORIGIN}/app/`,
-      shareUrl: `${APPDISTRO_ORIGIN}/d/${encodeURIComponent(docAppId)}/${encodeURIComponent(receiptId)}`,
-      ogImageUrl: `${APPDISTRO_ORIGIN}/api/og/appdistro/${encodeURIComponent(docAppId)}/${encodeURIComponent(receiptId)}.png`,
+      ctaUrl: normalizeReceiptCtaUrl(data['ctaUrl'], docAppId, hiphopOrigin),
+      shareUrl: `${appStoreOrigin}/d/${encodeURIComponent(docAppId)}/${encodeURIComponent(receiptId)}`,
+      ogImageUrl: `${appStoreOrigin}/api/og/appdistro/${encodeURIComponent(docAppId)}/${encodeURIComponent(receiptId)}.png`,
       billingRail,
       stateRev:
         typeof data['stateRev'] === 'number' && Number.isFinite(data['stateRev'])
@@ -2875,6 +2947,8 @@ export function buildDefaultAppDistroReceipt(
   rawAppId: string,
   rawReceiptId: string,
 ): AppDistroReceipt {
+  const hiphopOrigin = getHipHopMapsOrigin();
+  const appStoreOrigin = getAppStore411Origin();
   const appId = VALID_SLUG_PATTERN.test(rawAppId.trim().toLowerCase())
     ? rawAppId.trim().toLowerCase()
     : HIPHOP_MAPS_APP_MANIFEST.appId;
@@ -2901,12 +2975,12 @@ export function buildDefaultAppDistroReceipt(
       appName,
       action: 'city_top20',
       title: 'Top 20 Atlanta Rappers',
-      subtitle: `${atlanta.sceneTagline} • Distributed via AppDistro`,
+      subtitle: `${atlanta.sceneTagline} • Distributed via 411 AppStore`,
       cityLabel: 'Atlanta, GA',
       highlights: atlanta.top20Rappers.map((a, idx) => `#${idx + 1} ${a}`),
-      ctaUrl: `${APPDISTRO_ORIGIN}/app/#/roots`,
-      shareUrl: `${APPDISTRO_ORIGIN}/d/${encodeURIComponent(appId)}/${encodeURIComponent(receiptId)}`,
-      ogImageUrl: `${APPDISTRO_ORIGIN}/api/og/appdistro/${encodeURIComponent(appId)}/${encodeURIComponent(receiptId)}.png`,
+      ctaUrl: `${hiphopOrigin}/app/#/roots`,
+      shareUrl: `${appStoreOrigin}/d/${encodeURIComponent(appId)}/${encodeURIComponent(receiptId)}`,
+      ogImageUrl: `${appStoreOrigin}/api/og/appdistro/${encodeURIComponent(appId)}/${encodeURIComponent(receiptId)}.png`,
       billingRail: 'stripe_payment_element',
       stateRev: 1,
       capUid: 'cap_t0_featured',
@@ -2923,16 +2997,16 @@ export function buildDefaultAppDistroReceipt(
     appId,
     appName,
     action: 'open_card',
-    title: `${appName} — Live AppDistro Receipt`,
+    title: `${appName} — Live 411 AppStore Receipt`,
     subtitle: app?.tagline ?? 'Instant zero-install messenger app receipt.',
     cityLabel: 'UNIVERSAL WEB',
     highlights: [
-      `Distributed via AppDistro (${APPDISTRO_PROTOCOL})`,
+      `Distributed via 411 AppStore (${APPDISTRO_PROTOCOL})`,
       'Supports iMessage, RCS, WhatsApp, Telegram, Discord & SMS',
     ],
-    ctaUrl: app?.entryUrl ?? `${APPDISTRO_ORIGIN}/appdistro`,
-    shareUrl: `${APPDISTRO_ORIGIN}/d/${encodeURIComponent(appId)}/${encodeURIComponent(receiptId)}`,
-    ogImageUrl: `${APPDISTRO_ORIGIN}/api/og/appdistro/${encodeURIComponent(appId)}/${encodeURIComponent(receiptId)}.png`,
+    ctaUrl: app?.entryUrl ?? `${appStoreOrigin}/`,
+    shareUrl: `${appStoreOrigin}/d/${encodeURIComponent(appId)}/${encodeURIComponent(receiptId)}`,
+    ogImageUrl: `${appStoreOrigin}/api/og/appdistro/${encodeURIComponent(appId)}/${encodeURIComponent(receiptId)}.png`,
     billingRail: 'stripe_payment_element',
     stateRev: 1,
     capUid: 'cap_t0_featured',

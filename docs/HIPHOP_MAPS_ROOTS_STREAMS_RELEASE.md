@@ -1,5 +1,7 @@
 # HipHop Maps — `1.0.0+11` Release Report (Brand Upgrade + 35-City Roots & Streams MVP)
 
+> Domain Update (Dec 27, 2026): Production custom domains are now `https://hiphopmaps.com` (HipHop Maps) and `https://411appstore.com` (411 AppStore); Firebase fallback origins `crimemaps-515702.web.app` and `appstore-411.web.app` remain active.
+
 - **Release Version:** `1.0.0+11` (`versionName: 1.0.0`, `versionCode: 11`)
 - **Release Date:** 2026-12-20
 - **Firebase / GCP Project:** `crimemaps-515702`

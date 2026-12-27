@@ -8,11 +8,11 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Live Pin Thread — HipHop Maps">
   <meta property="og:description" content="Open this real-time HipHop Maps Live Pin to vote, comment, stream indie drops, and explore cultural landmarks & live civic alerts instantly.">
-  <meta property="og:image" content="https://crimemaps-515702.web.app/og-card.png">
+  <meta property="og:image" content="https://hiphopmaps.com/og-card.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Live Pin Thread — HipHop Maps">
   <meta name="twitter:description" content="Real-time HipHop Maps Live Pin thread — updates automatically.">
-  <meta name="twitter:image" content="https://crimemaps-515702.web.app/og-card.png">
+  <meta name="twitter:image" content="https://hiphopmaps.com/og-card.png">
   <link rel="stylesheet" href="/styles.css">
   <style>
     .live-banner {
@@ -211,7 +211,7 @@
       </a>
       <nav aria-label="Primary navigation">
         <a href="/">Overview</a>
-        <a href="/appdistro">AppDistro</a>
+        <a href="https://411appstore.com" target="_blank" rel="noopener">411 AppStore</a>
         <a href="/app/#/live-pins" class="active">Live Pins</a>
         <a href="/app/">Full 3D Map</a>
         <a href="/creators">Creators</a>
@@ -336,7 +336,7 @@
   <footer>
     &copy; 2026 HipHop Maps &middot;
     <a href="/">Overview</a> &middot;
-    <a href="/appdistro">AppDistro</a> &middot;
+    <a href="https://411appstore.com" target="_blank" rel="noopener">411 AppStore</a> &middot;
     <a href="/app/">Full App</a> &middot;
     <a href="/creators">Creators</a> &middot;
     <a href="/privacy.html">Privacy</a> &middot;
@@ -458,7 +458,7 @@
       };
 
       function buildShareUrl(targetCh) {
-        var base = 'https://crimemaps-515702.web.app/p/' + encodeURIComponent(currentPinId || 'live');
+        var base = 'https://hiphopmaps.com/p/' + encodeURIComponent(currentPinId || 'live');
         return base + '?r=' + encodeURIComponent(myRefCode) + '&h=' + String(incomingHop + 1) + '&ch=' + encodeURIComponent(targetCh || 'web');
       }
 
@@ -514,7 +514,7 @@
         if (!rawUrl || typeof rawUrl !== 'string') return '';
         var u = rawUrl.trim();
         if (u.indexOf('https://') !== 0) return '';
-        if (u.indexOf('crimemaps-515702.web.app') !== -1 || u.indexOf('firebasestorage.googleapis.com') !== -1) return u;
+        if (u.indexOf('hiphopmaps.com') !== -1 || u.indexOf('crimemaps-515702.web.app') !== -1 || u.indexOf('firebasestorage.googleapis.com') !== -1) return u;
         return '/api/mugshot-proxy?url=' + encodeURIComponent(u);
       }
 

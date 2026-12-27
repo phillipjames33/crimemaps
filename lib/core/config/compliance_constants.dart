@@ -168,13 +168,16 @@ class ComplianceConstants {
   /// Current version identifier for the 100% indie music ownership attestation.
   static const String rightsAttestationVersion = '2026-v1.0';
 
+  /// Canonical HipHop Maps web root, live web app, and Creator Portal URLs.
+  static const String webRootUrl = 'https://hiphopmaps.com/';
+  static const String webAppUrl = 'https://hiphopmaps.com/app/';
+  static const String creatorPortalUrl = 'https://hiphopmaps.com/creators';
+
   /// Hosted legal & compliance URLs (deployed on Firebase Hosting).
-  static const String privacyPolicyUrl =
-      'https://crimemaps-515702.web.app/privacy.html';
-  static const String termsOfServiceUrl =
-      'https://crimemaps-515702.web.app/terms.html';
+  static const String privacyPolicyUrl = 'https://hiphopmaps.com/privacy.html';
+  static const String termsOfServiceUrl = 'https://hiphopmaps.com/terms.html';
   static const String freeRemovalPortalUrl =
-      'https://crimemaps-515702.web.app/removal.html';
+      'https://hiphopmaps.com/removal.html';
 
   /// Maximum allowed audio file size (25 MB) for creator uploads.
   static const int maxAudioUploadBytes = 25 * 1024 * 1024;
@@ -182,10 +185,10 @@ class ComplianceConstants {
   /// Maximum allowed cover art image size (5 MB) for creator uploads.
   static const int maxCoverImageUploadBytes = 5 * 1024 * 1024;
 
-  /// Official generic Crime Maps cover artwork used when no custom photo is
+  /// Official generic HipHop Maps cover artwork used when no custom photo is
   /// provided or when automated no-nudity screening blocks an explicit image.
   static const String genericTrackCoverUrl =
-      'https://crimemaps-515702.web.app/generic-cover.png';
+      'https://hiphopmaps.com/generic-cover.png';
 
   /// Policy version identifier for Creator Portal no-nudity artwork enforcement.
   static const String noNudityPolicyVersion = '2026-v1.0';

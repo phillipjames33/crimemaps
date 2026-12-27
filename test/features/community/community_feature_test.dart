@@ -65,7 +65,7 @@ void main() {
 
         expect(
           created.shareUrl,
-          equals('https://crimemaps-515702.web.app/pin/${created.id}'),
+          equals('https://hiphopmaps.com/p/${created.id}'),
         );
         expect(created.commentCount, equals(0));
         expect(created.isRedacted, isFalse);
@@ -393,7 +393,7 @@ void main() {
 
         expect(find.byKey(const Key('live_pin_published_card')), findsOneWidget);
         expect(
-          find.textContaining('https://crimemaps-515702.web.app/pin/'),
+          find.textContaining('https://hiphopmaps.com/p/'),
           findsOneWidget,
         );
 
@@ -401,7 +401,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           copiedClipboardText,
-          startsWith('https://crimemaps-515702.web.app/pin/'),
+          startsWith('https://hiphopmaps.com/p/'),
         );
       },
     );

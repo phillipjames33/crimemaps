@@ -1,33 +1,34 @@
-# AppDistro — Messenger-Native App Distribution: Master Blueprint
+# 411 AppStore (AppDistro Protocol) — Messenger-Native App Distribution: Master Blueprint
 
-**Official Platform Name: `AppDistro` | Live Flagship App #1: `HipHop Maps` (`hiphop-maps`), then a neutral platform for millions of chat-native apps**
+**Official Platform Name: `411 AppStore` (`https://411appstore.com`, powered by the `AppDistro` / CAP Protocol) | Live Flagship App #1: `HipHop Maps` (`hiphop-maps`, `https://hiphopmaps.com`), then a neutral platform for millions of chat-native apps**
 
 | | |
 |---|---|
-| **Platform** | **`AppDistro`** (`https://crimemaps-515702.web.app/appdistro`, `/.well-known/chatapp.json`) |
+| **Platform** | **`411 AppStore`** (`https://411appstore.com`, `https://411appstore.com/.well-known/chatapp.json`; Firebase Hosting site `appstore-411`, target `appstore411`, fallback `https://appstore-411.web.app`) — powered by the backwards-compatible **AppDistro Protocol** (`appDistro*` Gen2 Cloud Functions & `/api/appdistro/*` endpoints) |
+| **Flagship App #1** | **`HipHop Maps`** (`https://hiphopmaps.com`, `/app/`, `/creators`; Firebase Hosting site `crimemaps-515702`, target `hiphopmaps`, fallback `https://crimemaps-515702.web.app`) |
 | **Core Architecture** | **1 Core Service Layer** (Identity, Permissions, State, Payments, Agent-Callable Actions, **Receipts**) rendered into **3 Surfaces** (**Preview**, **WebView**, **OS Layer**) |
-| **Author** | `master-synthesizer` (Chief Architect / Devil's Advocate), synthesizing swarm reports #176 (`viral-monetization`), #177 (`platform-architect`), #178 (`apple-google-proto`), #179 (`wildcard-moonshot`), #180 (`whatsapp-tg-proto`), aligned with Wave 1 `AppDistro` launch |
-| **Date** | 2026-12-22 |
-| **Scope** | Strategy + architecture + compliance + live Firebase AppDistro Core Service Layer (`functions/src/appdistro/`). |
-| **Live assets referenced** | `crimemaps-515702.web.app`, [appdistro.html](file:///c:/Users/phill/Downloads/crimemaps/hosting/appdistro.html), [chatapp.json](file:///c:/Users/phill/Downloads/crimemaps/hosting/.well-known/chatapp.json), [pin.html](file:///c:/Users/phill/Downloads/crimemaps/hosting/pin.html), [firebase.json](file:///c:/Users/phill/Downloads/crimemaps/firebase.json), [functions/src/index.ts](file:///c:/Users/phill/Downloads/crimemaps/functions/src/index.ts), [firestore.rules](file:///c:/Users/phill/Downloads/crimemaps/firestore.rules) |
+| **Author** | `master-synthesizer` (Chief Architect / Devil's Advocate), synthesizing swarm reports #176 (`viral-monetization`), #177 (`platform-architect`), #178 (`apple-google-proto`), #179 (`wildcard-moonshot`), #180 (`whatsapp-tg-proto`), aligned with **411 AppStore** (`411appstore.com`) & **HipHop Maps** (`hiphopmaps.com`) production launch |
+| **Date** | 2026-12-22 *(Domains & 411 AppStore Branding Updated 2026-12-27)* |
+| **Scope** | Strategy + architecture + compliance + live Firebase 411 AppStore / AppDistro Core Service Layer (`functions/src/appdistro/`). |
+| **Live assets referenced** | `411appstore.com` (fallback `appstore-411.web.app`), `hiphopmaps.com` (fallback `crimemaps-515702.web.app`), [CUSTOM_DOMAINS_SETUP.md](./CUSTOM_DOMAINS_SETUP.md), [hosting_411/index.html](file:///c:/Users/phill/Downloads/crimemaps/hosting_411/index.html), [appdistro.html](file:///c:/Users/phill/Downloads/crimemaps/hosting/appdistro.html), [chatapp.json](file:///c:/Users/phill/Downloads/crimemaps/hosting/.well-known/chatapp.json), [pin.html](file:///c:/Users/phill/Downloads/crimemaps/hosting/pin.html), [firebase.json](file:///c:/Users/phill/Downloads/crimemaps/firebase.json), [functions/src/index.ts](file:///c:/Users/phill/Downloads/crimemaps/functions/src/index.ts), [firestore.rules](file:///c:/Users/phill/Downloads/crimemaps/firestore.rules) |
 
 > [!IMPORTANT]
-> **The one-sentence answer to the "impossible" challenge:** You can't put an app store inside six messengers, and you don't need to. **AppDistro** puts **1 Core Service Layer** (**Identity, Permissions, State, Payments, Agent-Callable Actions, Receipts**) behind the **3 Surfaces** every messenger is forced to render: a **Preview** (`1200x630` Living Receipt OG PNG), an **in-app WebView** (`< 50 KB` Micro-Shell), and the **OS Layer** around it (Universal/App Links, `chatapp.json`, Wallet, keyboard, share sheet). Add one native adapter per messenger where its API allows it, and **HipHop Maps (App #1)** — and later any web app — is "installed" in every chat **without anyone being asked to visit an app store**.
+> **The one-sentence answer to the "impossible" challenge:** You can't put an app store inside six messengers, and you don't need to. **411 AppStore (`https://411appstore.com`, AppDistro Protocol)** puts **1 Core Service Layer** (**Identity, Permissions, State, Payments, Agent-Callable Actions, Receipts**) behind the **3 Surfaces** every messenger is forced to render: a **Preview** (`1200x630` Living Receipt OG PNG), an **in-app WebView** (`< 50 KB` Micro-Shell), and the **OS Layer** around it (Universal/App Links, `chatapp.json`, Wallet, keyboard, share sheet). Add one native adapter per messenger where its API allows it, and **HipHop Maps (`https://hiphopmaps.com`, Flagship App #1)** — and later any web app — is "installed" in every chat **without anyone being asked to visit an app store**.
 
 ---
 
 ## 0. Executive Summary
 
-**The unified solution: `AppDistro` (powered by CAP — Chat-App Protocol), 1 Core Service Layer rendered into 3 Surfaces + Receipts**
+**The unified solution: `411 AppStore` (`https://411appstore.com`, powered by the `AppDistro` / CAP Protocol), 1 Core Service Layer rendered into 3 Surfaces + Receipts**
 
-0. **AppDistro Core Service Layer (`functions/src/appdistro/appDistroService.ts`):**
-   - **Registry (`appdistro_apps/{appId}`):** Built-in flagship App #1 **`hiphop-maps`** (**HipHop Maps** — Top 20 Rappers, **HipHop Family Tree**, Culture Spots & Civic Safety across the Top 10 U.S. Hip-Hop Cities) merged with dynamically onboarded 3rd-party apps via `/api/appdistro/apps`.
+0. **411 AppStore / AppDistro Core Service Layer (`functions/src/appdistro/appDistroService.ts`):**
+   - **Registry (`appdistro_apps/{appId}`):** Built-in Flagship App #1 **`hiphop-maps`** (**HipHop Maps**, `https://hiphopmaps.com` — 200 Top 20 Rappers, 200 Top 20 DJs, 200 Top 20 Producers, **HipHop Family Tree**, 164 Culture Spots, 130 Memorials & isolated 10-city Crime/Civic Safety tab) merged with dynamically onboarded 3rd-party apps via `https://411appstore.com/api/appdistro/apps` and `/api/appdistro/submit`.
    - **Identity (`resolveAppDistroIdentity`):** Progressive `cap_uid` (`t0_guest` signed opaque ID → `t1_messenger` verified hash → `t2_passkey` linked UID).
    - **Permissions (`evaluateAppDistroPermission`):** Action-level auth tier scope, per-`capUid` rate limiting, PII scrubbing, and content-policy enforcement.
    - **Payments (`resolveAppDistroBillingRail`):** Channel-aware billing router (`Telegram` → Telegram Stars, `iMessage` / iOS host → Apple IAP, `Discord` → Discord SKU, `WhatsApp`/`RCS`/`SMS`/`Web` → Stripe Payment Element).
-   - **Agent-Callable Actions (`POST /api/appdistro/execute`):** Structured actions (`city_top20`, `family_tree`, `culture_spots`, `sonic_dna`, `live_pin_share`) that execute deterministically and emit persistent, versioned **Receipts** (`appdistro_receipts/{receiptId}`) with shareable `/d/<appId>/<receiptId>` and `/api/og/appdistro/<appId>/<receiptId>.png` links.
+   - **Agent-Callable Actions (`POST https://411appstore.com/api/appdistro/execute`):** Structured actions (`city_top20`, `city_top20_djs`, `city_top20_producers`, `family_tree`, `culture_spots`, `sonic_dna`, `live_pin_share`) that execute deterministically and emit persistent, versioned **Receipts** (`appdistro_receipts/{receiptId}`) with shareable `https://411appstore.com/d/<appId>/<receiptId>` and `https://411appstore.com/api/og/appdistro/<appId>/<receiptId>.png` links.
 
-1. **Surface 1 & 2 — Universal Layer (Preview + WebView, works in 100% of threads):** A living `1200x630` Receipt OG card is rendered at the edge (`/api/og/appdistro/<appId>/<receiptId>.png`), and tapping it opens a **Tier-A Receipt Micro-Shell of 50 KB or less** (`/d/<appId>/<receiptId>`): instant, no login, interactive, with 1-tap share-back. This is the only rich primitive that works in a **mixed iPhone + Android + SMS/RCS group chat**. Everything else is an upgrade on top of it.
+1. **Surface 1 & 2 — Universal Layer (Preview + WebView, works in 100% of threads):** A living `1200x630` Receipt OG card is rendered at the edge (`https://411appstore.com/api/og/appdistro/<appId>/<receiptId>.png`), and tapping it opens a **Tier-A Receipt Micro-Shell of 50 KB or less** (`https://411appstore.com/d/<appId>/<receiptId>`): instant, no login, interactive, with 1-tap share-back and direct deep-link into **HipHop Maps (`https://hiphopmaps.com/app/`)**. This is the only rich primitive that works in a **mixed iPhone + Android + SMS/RCS group chat**. Everything else is an upgrade on top of it.
 2. **Native adapters (one per messenger, built only where official APIs allow):** Telegram is the richest surface (inline guest mode, full-screen Mini App, Stars). The others:
    - **Apple:** iMessage live layout, App Clip, and Guideline 4.7 mini apps.
    - **Google:** RBM Discover agent with TALL webviews.
@@ -208,7 +209,7 @@ sequenceDiagram
   - Replace the hardcoded `og-card.png` with the per-pin render.
   - Add `<meta name="apple-itunes-app" ... app-clip-bundle-id=...>` once the clip ships (Week 4), so iMessage shows the **native App Clip card**.
   - Add `frame-ancestors https://*.discordsays.com https://web.telegram.org https://*.telegram.org 'self'` on `/m/**`.
-- **Screenshot-proof capsules (fused from Moonshot 4):** every *exported image* (alert card, memorial card, track card) carries a high-contrast `crimemaps.app/<code>` text pill + a small QR. iOS Live Text and Android OCR / Circle-to-Search make the flat JPEG tappable even after it's been forwarded 50 times. Track pins also export a ≤ 1.2 MB square MP4 (artist hook + animated pin + shortlink).
+- **Screenshot-proof capsules (fused from Moonshot 4):** every *exported image* (debate card, alert card, memorial card, track card) carries a high-contrast `411appstore.com/d/...` or `hiphopmaps.com/p/<code>` text pill + a small QR. iOS Live Text and Android OCR / Circle-to-Search make the flat JPEG tappable even after it's been forwarded 50 times. Track pins also export a ≤ 1.2 MB square MP4 (artist hook + animated pin + shortlink).
 - **Guardrail:** no faces on OG cards by default. A redaction tombstones every `-v*` image within 60 s (CDN purge + `s-maxage=60`).
 
 ### Layer 2: Telegram Super-Distribution *(Week 2)*
@@ -314,7 +315,7 @@ sequenceDiagram
 > 5. App Clip + iMessage extension bundle IDs, plus `associated-domains` planning.
 > 6. Discord application (user-install contexts).
 > 7. Apple Mini Apps Partner Program inquiry (platform phase).
-> 8. Domain strategy: a short vanity domain for OCR pills + per-tenant domain reputation plan.
+> 8. Domain strategy: **`411appstore.com`** (411 AppStore platform & `/d/<appId>/<receiptId>` receipts; Firebase fallback `appstore-411.web.app`) + **`hiphopmaps.com`** (Flagship App #1 HipHop Maps & `/p/<id>` pins; Firebase fallback `crimemaps-515702.web.app`) + per-tenant domain reputation plan (see [CUSTOM_DOMAINS_SETUP.md](./CUSTOM_DOMAINS_SETUP.md)).
 
 ### Week 1: Universal Layer ("works in every chat by Friday")
 | Day | Deliverable | Files / functions (new unless noted) |
@@ -406,20 +407,29 @@ sequenceDiagram
 
 ---
 
-## Appendix A: `chatapp.json` v1 (`AppDistro` × `HipHop Maps`)
+## Appendix A: `chatapp.json` v1 (`411 AppStore` [AppDistro Protocol] × `HipHop Maps`)
+
+Served live at `https://411appstore.com/.well-known/chatapp.json` *(Firebase fallback: `https://appstore-411.web.app/.well-known/chatapp.json`)*:
 
 ```json
 {
-  "platform": "AppDistro",
+  "platform": "411 AppStore",
   "protocol": "appdistro/cap/1.0",
   "appId": "hiphop-maps",
   "rank": 1,
   "name": "HipHop Maps",
-  "entryUrl": "https://crimemaps-515702.web.app/app/",
-  "microShellUrl": "https://crimemaps-515702.web.app/d/hiphop-maps/",
-  "allowedOrigins": ["https://crimemaps-515702.web.app"],
+  "entryUrl": "https://hiphopmaps.com/app/",
+  "microShellUrl": "https://411appstore.com/d/hiphop-maps/",
+  "platformUrl": "https://411appstore.com",
+  "allowedOrigins": [
+    "https://411appstore.com",
+    "https://hiphopmaps.com",
+    "https://appstore-411.web.app",
+    "https://crimemaps-515702.web.app"
+  ],
   "endpoints": {
     "registry": "/api/appdistro/apps",
+    "submit": "/api/appdistro/submit",
     "execute": "/api/appdistro/execute",
     "receipt": "/d/{appId}/{receiptId}",
     "ogImage": "/api/og/appdistro/{appId}/{receiptId}.png"
@@ -427,6 +437,8 @@ sequenceDiagram
   "capabilities": ["state_sync", "receipts", "agent_actions", "votes", "comments", "payments", "location", "inline_search", "audio_previews"],
   "actions": [
     { "id": "city_top20", "label": "Top 20 City Rappers", "authTier": 0 },
+    { "id": "city_top20_djs", "label": "Top 20 City DJs", "authTier": 0 },
+    { "id": "city_top20_producers", "label": "Top 20 City Producers", "authTier": 0 },
     { "id": "family_tree", "label": "HipHop Family Tree", "authTier": 0 },
     { "id": "culture_spots", "label": "Culture Spots Guide", "authTier": 0 },
     { "id": "sonic_dna", "label": "Sonic DNA Passport", "authTier": 0 },
@@ -436,9 +448,10 @@ sequenceDiagram
     { "id": "boost_24h_zip", "type": "digital" },
     { "id": "boost_7d_city", "type": "digital" },
     { "id": "boost_30d_metro", "type": "digital" },
-    { "id": "pro_monthly", "type": "subscription" }
+    { "id": "pro_monthly", "type": "subscription" },
+    { "id": "pro_annual", "type": "subscription" }
   ],
-  "safety": { "previewFaces": false, "presumedInnocent": true, "removalUrl": "/removal.html", "removalFee": 0 }
+  "safety": { "previewFaces": false, "presumedInnocent": true, "removalUrl": "https://hiphopmaps.com/removal.html", "removalFee": 0 }
 }
 ```
 
@@ -446,4 +459,4 @@ sequenceDiagram
 
 ---
 
-**Bottom line for the founder:** *We don't need to own the messenger. We need to own the first second after the tap, and the lock screen after that.* In Week 1 Crime Maps becomes an app that lives in every group chat. By Week 4 the same pipes carry App #2, and that's the start of the platform.
+**Bottom line for the founder:** *We don't need to own the messenger. We need to own the first second after the tap, and the lock screen after that.* With **411 AppStore (`https://411appstore.com`)** running the AppDistro protocol and **HipHop Maps (`https://hiphopmaps.com`)** as Flagship App #1, every group chat becomes an app distribution surface—and the exact same pipes onboard App #2 and beyond.

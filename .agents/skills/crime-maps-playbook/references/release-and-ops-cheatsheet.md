@@ -13,7 +13,7 @@ Loaded on demand from [SKILL.md](../SKILL.md). Zero secrets or credentials are s
   - Tester email lists **only accept active Google Accounts** (Play Console returns `HTTP 400: "This email address doesn't exist"` for non-Google emails like unlinked `@yahoo.com`).
   - Browser automation cannot upload binaries/screenshots on Play Console protected auth screens; always hand the owner the verified local `build/app/outputs/bundle/release/app-release.aab` path and a `< 500` character release note.
 - **Policy Compliance (`Misleading Claims` Prevention):**
-  - Keep a prominent **Non-Government Entity Disclaimer** at the top of the Full Description plus all **24 official public data source URLs** mirrored 1-to-1 across Play Store listing, in-app `ComplianceConstants` drawer dialog, and `hosting/index.html`.
+  - Keep a prominent **Non-Government Entity Disclaimer** at the top of the Full Description plus all **30 official public data source URLs** mirrored 1-to-1 across Play Store listing, in-app `ComplianceConstants` drawer dialog, and `hosting/index.html`.
 - **Known Non-Blocking Play Advisories (Audited Safe):**
   - `play-services-safetynet:18.0.0`: Pulled transitively by `firebase_app_check: 0.3.2+10`. Never force-exclude (plugin class imports it directly); release builds use `AndroidProvider.playIntegrity`. Clean removal awaits a future FlutterFire v4 upgrade.
   - Android 15 Edge-to-Edge: `compileSdk = 36`, `targetSdk = 36`, zero deprecated XML/Dart bar-color calls; advisory originates from Flutter 3.38.5 embedding backward-compat guards.
@@ -28,7 +28,7 @@ Loaded on demand from [SKILL.md](../SKILL.md). Zero secrets or credentials are s
   - Webhook: `Crime Maps Boosts & Pro Sync` (`https://us-central1-crimemaps-515702.cloudfunctions.net/revenueCatWebhook`), Both Production & Sandbox, 18/18 events, Bearer token stored solely in Firebase Secret Manager (`REVENUECAT_WEBHOOK_AUTH`).
 - **Google AdMob (`phillip@crimemapsai.com`):**
   - Active console URL is `https://admob.google.com/v2/home` (not `apps.admob.google.com`).
-  - `https://crimemaps-515702.web.app/app-ads.txt` is live. Link the Play Store app (`Add store`) in AdMob once Crime Maps is publicly listed in Production.
+  - `https://hiphopmaps.com/app-ads.txt` (and fallback `https://crimemaps-515702.web.app/app-ads.txt` + `https://411appstore.com/app-ads.txt`) are live. Update Play Console Website to `https://hiphopmaps.com` once SSL is `Connected` (see [CUSTOM_DOMAINS_SETUP.md](../../../../docs/CUSTOM_DOMAINS_SETUP.md)), and link the Play Store app (`Add store`) in AdMob once HipHop Maps is publicly listed in Production.
 
 ---
 
@@ -38,7 +38,7 @@ Full financial model, stress tests, and quarterly P&L live in [MONETIZATION_MAST
 
 1. **Never rely on a single engine:** Citizen (~$35M ARR) caps out on subs alone; Nextdoor/NewsBreak lack recurring sub margins; Life360 hit FTC/AG backlash from selling raw GPS telemetry.
 2. **Stack 5 Synergistic Engines (Q4 2027 Base: 2.65M US MAU → $2.36M Gross → $1.30M/mo NET PROFIT):**
-   - **Consumer Pro & Family Subs (`38.2%`):** `pro_weekly`, `pro_monthly`, `pro_annual` (7–14d trial), 4-seat `family_circle`, plus external **Web2App** checkout on `crimemaps-515702.web.app` (3.5% Stripe vs 15–30% store cut; never inject unauthorized in-app checkout steering).
+   - **Consumer Pro & Family Subs (`38.2%`):** `pro_weekly`, `pro_monthly`, `pro_annual` (7–14d trial), 4-seat `family_circle`, plus external **Web2App** checkout on `hiphopmaps.com` (fallback `crimemaps-515702.web.app`; 3.5% Stripe vs 15–30% store cut; never inject unauthorized in-app checkout steering).
    - **Hyper-Local AdTech, Audio DAI & Direct Sponsors (`31.5%`):** Free tier only — AdMob/MAX mediation, optional Rewarded Video 3D Flyover unlocks, $15–$25 CPM Indie Stream audio DAI, and Waze-style Zero-Speed local sponsor cards (strictly when GPS speed = 0 for ≥4s; never on removal flows).
    - **Creator Economy Negative-CAC Flywheel (`12.1%`):** Geo-targeted ZIP/City/Metro boosts, Creator Pro analytics SaaS, and auto-generated 9:16 social promo cards so indie artists/podcasters market Crime Maps to their fans for free.
    - **Contextual Zero-Store-Fee Affiliates (`13.4%`):** Opt-in home security, auto insurance/dashcams, identity monitoring, and an isolated standalone Legal Resources tab (physically/functionally walled off from Free Record Removal).

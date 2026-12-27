@@ -43,6 +43,19 @@ export interface OgResponseLike {
 
 const PIN_ID_PATTERN = /^[a-zA-Z0-9_-]{1,120}$/;
 
+function getHipHopMapsPinHost(): string {
+  const raw =
+    typeof process.env.HIPHOP_MAPS_ORIGIN === 'string'
+      ? process.env.HIPHOP_MAPS_ORIGIN.trim().replace(/\/+$/, '')
+      : '';
+  const origin = raw.startsWith('https://') || raw.startsWith('http://') ? raw : 'https://hiphopmaps.com';
+  try {
+    return new URL(origin).host;
+  } catch {
+    return 'hiphopmaps.com';
+  }
+}
+
 let wasmInitPromise: Promise<void> | null = null;
 let cachedFontBuffers: Uint8Array[] | null = null;
 
@@ -294,6 +307,7 @@ export function buildPinOgSvg(model: PinOgCardModel): string {
   <!-- Scannable QR Capsule -->
   ${qrBlock}
   <text x="${qrX + qrSize / 2}" y="${qrY - 12}" text-anchor="middle" fill="#CBD5E1" font-family="Roboto" font-size="15" font-weight="700">SCAN OR TAP TO JOIN LIVE</text>
+  <text x="56" y="${height - 32}" fill="#94A3B8" font-family="Roboto" font-size="13" font-weight="700">DISTRIBUTED VIA 411 APPSTORE • 411APPSTORE.COM</text>
 </svg>`;
 }
 
@@ -341,6 +355,7 @@ export async function runRenderPinOgImage(deps: RunRenderPinOgImageDeps): Promis
   const rawPath = req.path ?? req.url ?? '';
   const pinId = extractPinIdFromOgPath(rawPath, req.query['id']);
   const mode: 'og' | 'capsule' = req.query['mode'] === 'capsule' ? 'capsule' : 'og';
+  const hiphopHost = getHipHopMapsPinHost();
 
   let model: PinOgCardModel = {
     pinId: pinId ?? 'live',
@@ -351,7 +366,7 @@ export async function runRenderPinOgImage(deps: RunRenderPinOgImageDeps): Promis
     upvotes: 0,
     commentCount: 0,
     isRedacted: false,
-    shortUrl: pinId !== null ? `crimemaps-515702.web.app/p/${pinId}` : 'crimemaps-515702.web.app/app/',
+    shortUrl: pinId !== null ? `${hiphopHost}/p/${pinId}` : `${hiphopHost}/app/`,
     mode,
   };
 
@@ -386,7 +401,7 @@ export async function runRenderPinOgImage(deps: RunRenderPinOgImageDeps): Promis
               ? data['commentCount']
               : 0,
           isRedacted,
-          shortUrl: `crimemaps-515702.web.app/p/${pinId}`,
+          shortUrl: `${hiphopHost}/p/${pinId}`,
           mode,
         };
       }
@@ -407,7 +422,7 @@ export async function runRenderPinOgImage(deps: RunRenderPinOgImageDeps): Promis
   if (mode === 'capsule') {
     res.setHeader(
       'Content-Disposition',
-      `inline; filename="crimemaps-pin-${model.pinId}.png"`,
+      `inline; filename="hiphopmaps-pin-${model.pinId}.png"`,
     );
   }
   res.status(200).send(req.method === 'HEAD' ? Buffer.alloc(0) : png);

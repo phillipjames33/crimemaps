@@ -49,7 +49,7 @@ describe('Roots & Streams CAP — Sonic DNA 1080x1080 & Trail 1200x630 PNGs, SSR
       primaryRegion: 'Southern Roots',
       artistCount: 9,
       summaryLine: '42% Delta Blues • 28% Memphis Soul • 19% 90s Boom-Bap',
-      shortUrl: 'crimemaps-515702.web.app/r/dna/dna_test1',
+      shortUrl: 'hiphopmaps.com/r/dna/dna_test1',
     });
 
     expect(svg).toContain('HIPHOP MAPS • SONIC DNA PASSPORT');
@@ -58,7 +58,8 @@ describe('Roots & Streams CAP — Sonic DNA 1080x1080 & Trail 1200x630 PNGs, SSR
     expect(svg).toContain('19% 90s Boom-Bap');
     expect(svg).toContain('EARLIEST ROOT IN LINEAGE');
     expect(svg).toContain('Ma Rainey (1923)');
-    expect(svg).toContain('crimemaps-515702.web.app/r/dna/dna_test1');
+    expect(svg).toContain('hiphopmaps.com/r/dna/dna_test1');
+    expect(svg).toContain('DISTRIBUTED VIA 411 APPSTORE • 411APPSTORE.COM');
 
     const png = await renderRootsDnaPng({
       id: 'dna_test1',
@@ -73,7 +74,7 @@ describe('Roots & Streams CAP — Sonic DNA 1080x1080 & Trail 1200x630 PNGs, SSR
       primaryRegion: 'Southern Roots',
       artistCount: 9,
       summaryLine: '42% Delta Blues • 28% Memphis Soul • 19% 90s Boom-Bap',
-      shortUrl: 'crimemaps-515702.web.app/r/dna/dna_test1',
+      shortUrl: 'hiphopmaps.com/r/dna/dna_test1',
     });
 
     expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
@@ -136,13 +137,14 @@ describe('Roots & Streams CAP — Sonic DNA 1080x1080 & Trail 1200x630 PNGs, SSR
       artistChain: ['Ma Rainey', 'Tupac Shakur', 'Kendrick Lamar'],
       trackCount: 3,
       stopCount: 3,
-      shortUrl: 'crimemaps-515702.web.app/trail/tr_99',
+      shortUrl: 'hiphopmaps.com/trail/tr_99',
     });
 
     expect(svg).toContain('HIPHOP MAPS • MUSICAL TRAIL');
     expect(svg).toContain('Ma Rainey -&gt; Tupac Shakur -&gt; Kendrick Lamar');
     expect(svg).toContain('3 TRACKS');
-    expect(svg).toContain('crimemaps-515702.web.app/trail/tr_99');
+    expect(svg).toContain('hiphopmaps.com/trail/tr_99');
+    expect(svg).toContain('DISTRIBUTED VIA 411 APPSTORE • 411APPSTORE.COM');
 
     const png = await renderRootsTrailPng({
       id: 'tr_99',
@@ -152,7 +154,7 @@ describe('Roots & Streams CAP — Sonic DNA 1080x1080 & Trail 1200x630 PNGs, SSR
       artistChain: ['Ma Rainey', 'Tupac Shakur', 'Kendrick Lamar'],
       trackCount: 3,
       stopCount: 3,
-      shortUrl: 'crimemaps-515702.web.app/trail/tr_99',
+      shortUrl: 'hiphopmaps.com/trail/tr_99',
     });
     expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
     expect(readPngDimensions(png)).toEqual({ width: 1200, height: 630 });
@@ -260,7 +262,10 @@ describe('Roots & Streams CAP — Sonic DNA 1080x1080 & Trail 1200x630 PNGs, SSR
     expect(trailStatus).toBe(200);
     expect(Buffer.byteLength(trailHtml, 'utf8')).toBeLessThan(50 * 1024);
     expect(trailHeaders['content-security-policy']).toBe(ROOTS_CAP_CSP);
-    expect(trailHtml).toContain('https://crimemaps-515702.web.app/api/og/roots/trail/tr_demo_1.png');
+    expect(trailHtml).toContain('https://hiphopmaps.com/api/og/roots/trail/tr_demo_1.png');
+    expect(trailHtml).toContain('<meta property="og:url" content="https://hiphopmaps.com/trail/tr_demo_1">');
+    expect(trailHtml).toContain('<link rel="canonical" href="https://hiphopmaps.com/trail/tr_demo_1">');
+    expect(trailHtml).toContain('Distributed via 411 AppStore &bull; 411appstore.com');
     expect(trailHtml).toContain('<meta property="og:image:width" content="1200">');
     expect(trailHtml).toContain('https://audio-ssl.itunes.apple.com/itunes-assets/sample1.m4a');
     expect(trailHtml).toContain('Preview &bull; Apple Music');
@@ -294,7 +299,10 @@ describe('Roots & Streams CAP — Sonic DNA 1080x1080 & Trail 1200x630 PNGs, SSR
     expect(dnaStatus).toBe(200);
     expect(Buffer.byteLength(dnaHtml, 'utf8')).toBeLessThan(50 * 1024);
     expect(dnaHeaders['content-security-policy']).toBe(ROOTS_CAP_CSP);
-    expect(dnaHtml).toContain('https://crimemaps-515702.web.app/api/og/roots/dna/dna_demo_1.png');
+    expect(dnaHtml).toContain('https://hiphopmaps.com/api/og/roots/dna/dna_demo_1.png');
+    expect(dnaHtml).toContain('<meta property="og:url" content="https://hiphopmaps.com/r/dna/dna_demo_1">');
+    expect(dnaHtml).toContain('<link rel="canonical" href="https://hiphopmaps.com/r/dna/dna_demo_1">');
+    expect(dnaHtml).toContain('Distributed via 411 AppStore &bull; 411appstore.com');
     expect(dnaHtml).toContain('<meta property="og:image:width" content="1080">');
     expect(dnaHtml).toContain('42% Delta Blues');
     expect(dnaHtml).toContain('Ma Rainey (1923)');
@@ -390,9 +398,9 @@ describe('Roots & Streams CAP — Sonic DNA 1080x1080 & Trail 1200x630 PNGs, SSR
     expect(trailOk.status).toBe(201);
     expect(trailOk.jsonOut['ok']).toBe(true);
     const trailId = String(trailOk.jsonOut['id']);
-    expect(trailOk.jsonOut['shareUrl']).toBe(`https://crimemaps-515702.web.app/trail/${trailId}`);
+    expect(trailOk.jsonOut['shareUrl']).toBe(`https://hiphopmaps.com/trail/${trailId}`);
     expect(trailOk.jsonOut['ogImageUrl']).toBe(
-      `https://crimemaps-515702.web.app/api/og/roots/trail/${trailId}.png`,
+      `https://hiphopmaps.com/api/og/roots/trail/${trailId}.png`,
     );
     const storedTrail = db.getDoc(`roots_trails/${trailId}`);
     expect(storedTrail?.['isEditorial']).toBe(false);
@@ -414,9 +422,9 @@ describe('Roots & Streams CAP — Sonic DNA 1080x1080 & Trail 1200x630 PNGs, SSR
     });
     expect(dnaOk.status).toBe(201);
     const dnaId = String(dnaOk.jsonOut['id']);
-    expect(dnaOk.jsonOut['shareUrl']).toBe(`https://crimemaps-515702.web.app/r/dna/${dnaId}`);
+    expect(dnaOk.jsonOut['shareUrl']).toBe(`https://hiphopmaps.com/r/dna/${dnaId}`);
     expect(dnaOk.jsonOut['ogImageUrl']).toBe(
-      `https://crimemaps-515702.web.app/api/og/roots/dna/${dnaId}.png`,
+      `https://hiphopmaps.com/api/og/roots/dna/${dnaId}.png`,
     );
     expect(db.getDoc(`roots_dna/${dnaId}`)?.['earliestRootName']).toBe('Ma Rainey');
   });

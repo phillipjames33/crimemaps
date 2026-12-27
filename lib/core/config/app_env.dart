@@ -273,17 +273,70 @@ class AppEnv {
         '&key=$googleMapsApiKey';
   }
 
-  /// Returns true when [rawUrl] already points to our own Firebase Hosting /
-  /// Cloud Functions `mugshotPhotoProxy` endpoint.
-  static bool isMugshotProxyUrl(String rawUrl) {
-    final uri = Uri.tryParse(rawUrl.trim());
-    if (uri == null || uri.scheme.toLowerCase() != 'https') return false;
+  /// Canonical production web origins for HipHop Maps and 411 AppStore.
+  static const String hipHopMapsOrigin = 'https://hiphopmaps.com';
+  static const String appStore411Origin = 'https://411appstore.com';
+
+  static const String _mugshotPhotoProxyUrlOverride = String.fromEnvironment(
+    'MUGSHOT_PROXY_URL',
+  );
+
+  /// Base URL for the CORS-safe `mugshotPhotoProxy` Cloud Function on native
+  /// mobile and local dev harnesses.
+  ///
+  /// Defaults to the Firebase Hosting CDN (`crimemaps-515702.web.app`), which
+  /// serves the exact same Cloud Function rewrite as `hiphopmaps.com`, ensuring
+  /// zero-downtime native portrait & mugshot loading while custom domain DNS
+  /// propagates. Overridable via `--dart-define=MUGSHOT_PROXY_URL`.
+  static String get mugshotPhotoProxyUrl {
+    final override = _mugshotPhotoProxyUrlOverride.trim();
+    if (override.isNotEmpty && !override.startsWith('your_')) {
+      return override.endsWith('/')
+          ? override.substring(0, override.length - 1)
+          : override;
+    }
+    return 'https://$firebaseProjectId.web.app/api/mugshot-proxy';
+  }
+
+  static bool _isLocalOrTestHost(Uri uri) {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != 'http' && scheme != 'https') return true;
     final host = uri.host.toLowerCase();
+    return host.isEmpty ||
+        host == 'localhost' ||
+        host == '127.0.0.1' ||
+        host == '0.0.0.0' ||
+        host == '::1';
+  }
+
+  /// Returns true when [rawUrl] already points to our own Firebase Hosting /
+  /// custom-domain / Cloud Functions `mugshotPhotoProxy` endpoint.
+  static bool isMugshotProxyUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return false;
     final path = uri.path.toLowerCase();
+    final isProxyPath =
+        path == '/api/mugshot-proxy' ||
+        path.startsWith('/api/mugshot-proxy/');
+    if (!uri.hasScheme && trimmed.startsWith('/') && isProxyPath) {
+      return true;
+    }
+    if (uri.scheme.toLowerCase() != 'https') return false;
+    final host = uri.host.toLowerCase();
+    final configuredHost =
+        Uri.tryParse(mugshotPhotoProxyUrl)?.host.toLowerCase() ?? '';
     final isHostingProxy =
         (host == '$firebaseProjectId.web.app' ||
-            host == '$firebaseProjectId.firebaseapp.com') &&
-        (path == '/api/mugshot-proxy' || path.startsWith('/api/mugshot-proxy/'));
+            host == '$firebaseProjectId.firebaseapp.com' ||
+            host == 'hiphopmaps.com' ||
+            host == 'www.hiphopmaps.com' ||
+            host == '411appstore.com' ||
+            host == 'www.411appstore.com' ||
+            host == 'appstore-411.web.app' ||
+            host == 'appstore-411.firebaseapp.com' ||
+            (configuredHost.isNotEmpty && host == configuredHost)) &&
+        isProxyPath;
     final isFunctionsProxy =
         host.endsWith('.cloudfunctions.net') &&
         path.contains('mugshotphotoproxy');
@@ -343,21 +396,33 @@ class AppEnv {
     if (isMugshotProxyUrl(trimmed)) return trimmed;
     if (!isProxyableMugshotUrl(trimmed)) return trimmed;
     final encoded = Uri.encodeQueryComponent(trimmed);
-    return 'https://$firebaseProjectId.web.app/api/mugshot-proxy?url=$encoded';
+    return '$mugshotPhotoProxyUrl?url=$encoded';
   }
 
   /// Resolves the best image URL for rendering a public mugshot photo:
   /// on Web (or when [forceProxy] is true), routes non-CORS official/sheriff
   /// URLs through our CORS-safe proxy without double-wrapping existing proxy
-  /// URLs.
+  /// URLs. On hosted Web origins (e.g. `hiphopmaps.com` or
+  /// `crimemaps-515702.web.app`), resolves relative `/api/mugshot-proxy?url=...`
+  /// so requests stay same-origin across both domains.
   static String resolveMugshotImageUrl(
     String rawUrl, {
     bool forceProxy = false,
+    @visibleForTesting bool? isWebOverride,
+    @visibleForTesting Uri? baseUriOverride,
   }) {
     final trimmed = rawUrl.trim();
     if (trimmed.isEmpty) return trimmed;
     if (isMugshotProxyUrl(trimmed)) return trimmed;
-    if ((kIsWeb || forceProxy) && isProxyableMugshotUrl(trimmed)) {
+    final runningOnWeb = isWebOverride ?? kIsWeb;
+    if ((runningOnWeb || forceProxy) && isProxyableMugshotUrl(trimmed)) {
+      if (runningOnWeb) {
+        final effectiveBase = baseUriOverride ?? Uri.base;
+        if (!_isLocalOrTestHost(effectiveBase)) {
+          final encoded = Uri.encodeQueryComponent(trimmed);
+          return '/api/mugshot-proxy?url=$encoded';
+        }
+      }
       return buildMugshotProxyUrl(trimmed);
     }
     return trimmed;
